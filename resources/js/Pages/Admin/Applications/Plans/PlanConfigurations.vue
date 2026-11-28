@@ -12,6 +12,37 @@ import { buildRows, newArrayItem, parseArrayConfigName, removalMap } from '@/ser
   <Head>
     <title>{{ $t('admin.plans.editPlan') }} - Control Panel</title>
   </Head>
+  <va-card v-if="volumes.length" id="planVolumes" class="mb-4">
+    <va-card-title>{{ $t('admin.volumes.title') }}</va-card-title>
+    <va-card-content>
+      <p class="va-text-secondary mb-3">{{ $t('admin.volumes.plan_note') }}</p>
+      <div v-for="volume in volumes" :key="volume.name" :id="'plan-volume-' + volume.name" class="mb-3">
+        <h4 class="va-h6">{{ $t(volume.label) }}</h4>
+        <ul class="mb-2">
+          <li>{{ $t('admin.volumes.enabled') }}: {{ volume.effective.enabled ? $t('admin.volumes.on') : $t('admin.volumes.off') }}</li>
+          <li v-if="volume.follows_quota">{{ $t('admin.volumes.plan_quota') }}</li>
+          <li v-else>{{ $t('admin.volumes.size') }}: {{ volume.effective.size }}</li>
+          <li>{{ $t('admin.volumes.storage_class') }}: {{ volume.effective.storage_class || $t('admin.volumes.default') }}</li>
+          <li v-if="volume.effective.access_mode">{{ $t('admin.volumes.access_mode') }}: {{ volume.effective.access_mode }}</li>
+        </ul>
+        <va-button :id="'edit-plan-volume-' + volume.name" size="small" @click="openVolume(volume)">{{ $t('admin.volumes.edit_defaults') }}</va-button>
+      </div>
+    </va-card-content>
+  </va-card>
+  <va-modal v-model="showVolumeModal" hide-default-actions no-padding class="p-0">
+    <template #content>
+      <form v-if="editingVolume" id="planVolumeForm" class="p-4" @submit.prevent="volumeForm.put('/admin/apps/' + app.slug + '/plans/' + plan.id + '/volumes/' + editingVolume.name, { onSuccess: () => { showVolumeModal = false } })">
+        <h3 class="va-h5 mb-1">{{ $t(editingVolume.label) }}</h3>
+        <p class="va-text-secondary mb-3">{{ $t('admin.volumes.plan_modal_note') }}</p>
+        <va-switch v-model="volumeForm.enabled" class="mb-3" :label="$t('admin.volumes.enabled')" />
+        <va-input v-if="!editingVolume.follows_quota" v-model="volumeForm.size" type="number" min="1" class="mb-3" :label="$t('admin.volumes.size')" :error="!!volumeForm.errors.size" :error-messages="volumeForm.errors.size" />
+        <va-input v-model="volumeForm.storage_class" class="mb-3" :label="$t('admin.volumes.storage_class')" :error="!!volumeForm.errors.storage_class" :error-messages="volumeForm.errors.storage_class" />
+        <va-select v-model="volumeForm.access_mode" class="mb-3" :options="editingVolume.access_modes" clearable :label="$t('admin.volumes.access_mode')" />
+        <va-button type="submit" id="savePlanVolume" :disabled="volumeForm.processing">{{ $t('common.save') }}</va-button>
+        <va-button preset="secondary" class="ml-2" @click="showVolumeModal = false">{{ $t('common.cancel') }}</va-button>
+      </form>
+    </template>
+  </va-modal>
   <div class="config-editor__toolbar">
     <va-button
       preset="secondary"
@@ -277,7 +308,11 @@ export default {
     plan: Object,
     errors: Object,
     app: Object,
-    configs: Object
+    configs: Object,
+    volumes: {
+      type: Array,
+      default: () => []
+    }
   },
   data () {
     const configs = {}
@@ -288,6 +323,9 @@ export default {
     }
 
     return {
+      editingVolume: null,
+      showVolumeModal: false,
+      volumeForm: useForm({ enabled: null, size: null, storage_class: null, access_mode: null }),
       configList: { ...this.configs },
       // The configs defined by the app's profile, as opposed to the ones added to this plan
       profileConfigs: Object.fromEntries(Object.entries(this.configs).filter(([, config]) => config && ! config.additional)),
@@ -353,6 +391,16 @@ export default {
     this.previewRequestId++
   },
   methods: {
+    openVolume (volume) {
+      this.editingVolume = volume
+      this.volumeForm.defaults({
+        enabled: volume.own.enabled ?? volume.effective.enabled,
+        ...(volume.follows_quota ? {} : { size: volume.own.size ?? null }),
+        storage_class: volume.own.storage_class ?? null,
+        access_mode: volume.own.access_mode ?? null
+      }).reset()
+      this.showVolumeModal = true
+    },
     storedPreviewOpen () {
       try {
         return window.localStorage.getItem('plan-configurations-values-preview') === 'open'

@@ -9,6 +9,7 @@ use App\Support\ExampleAppInstance;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\PlanBreadcrumbs;
 use App\Support\PlanValuesPreview;
+use App\Support\Volumes\PlanVolumes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
@@ -35,8 +36,21 @@ class Configurations extends Controller
                 'tabs' => $plan->tabs(),
             ],
             'configs' => array_merge($configs, $additionalConfigs),
+            'volumes' => PlanVolumes::fields($plan),
             'breadcrumbs' => PlanBreadcrumbs::for($app, $plan),
         ]);
+    }
+
+    public function updateVolume(Request $request, Application $app, AppPlan $plan, string $volume)
+    {
+        abort_unless($plan->hasFullSettings() && $plan->application_id === $app->id, 404);
+
+        $definitions = PlanVolumes::definitions($plan);
+        abort_unless(isset($definitions[$volume]), 404);
+
+        PlanVolumes::apply($plan, $volume, $request->validate(PlanVolumes::rules($definitions[$volume])));
+
+        return redirect()->route('app.plans.configurations.edit', [$app, $plan])->with('success', __('admin.volumes.plan_updated'));
     }
 
     // Renders the Helm values the plan's charts would produce with the form's
