@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Facades\Application;
 use App\Support\Volumes\VolumeSettingsMigrator;
 use App\User;
 use Tests\Support\Applications\VolumeFixtures as Fixtures;
@@ -19,8 +20,13 @@ it('keeps the old volume configurations when the plan\'s configurations are save
     $app_instance = Fixtures::instance('nextcloud', ['persistence-storageClass' => 'fast', 'persistence-accessMode' => 'ReadWriteMany', 'persistence-enabled' => true]);
     $plan = $app_instance->plan;
 
-    $this->put("/admin/apps/{$app_instance->application->slug}/plans/{$plan->id}/configurations", ['configurations' => []])
-        ->assertRedirect();
+    // What the page sends: every configuration it shows, as it is
+    $sent = collect(Application::profileFor($plan)->configurations())
+        ->map(fn ($config) => ($config['type'] ?? null) === 'json' ? json_encode($config['default'] ?? null) : ($config['default'] ?? null))
+        ->all();
+
+    $this->put("/admin/apps/{$app_instance->application->slug}/plans/{$plan->id}/configurations", ['configurations' => $sent])
+        ->assertRedirect()->assertSessionHasNoErrors();
 
     expect($plan->fresh()->setting('configurations'))->toMatchArray([
         'persistence-storageClass' => 'fast',
