@@ -37,7 +37,11 @@ it('keeps an app that was up to date up to date', function () {
 
     runCopyMigration();
 
-    expect(UpdateState::where('app_instance_id', $app_instance->id)->first()->fingerprint)->toBe($aspect->fingerprint($app_instance->fresh()));
+    $now = $aspect->fingerprint($app_instance->fresh());
+
+    // The volumes are in it now, and the release is stamped with it
+    expect($now)->not->toBe($old)
+        ->and(UpdateState::where('app_instance_id', $app_instance->id)->first()->fingerprint)->toBe($now);
 });
 
 it('changes nothing when it is run again, or after the command was run by hand', function () {
