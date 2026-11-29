@@ -2,6 +2,8 @@
 
 return [
     'volumes' => [
+        'claim_missing' => 'No se encontró el reclamo :claim en :namespace',
+        'claim_not_grown' => 'No se pudo ampliar el reclamo :claim a :size Gi: puede que su clase de almacenamiento no lo permita',
         'updated' => 'Volúmenes de :app actualizados',
         'locked' => 'Los ajustes de un volumen en uso no se pueden cambiar',
         'claim_not_allowed' => 'El reclamo solo se puede cambiar mientras la aplicación está activa',

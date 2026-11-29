@@ -321,7 +321,7 @@ which, for a volume that follows the quota, writes the larger size back (the rat
 A page view must not change anything. Split `size()` (what the size is: the largest of what was given and the
 quota, written nowhere) from a `grow()` that only the charts call when they render a release.
 
-**R4. A claim that exists is never grown.** A chart given `existingClaim` makes no claim of its own, so the size
+**R4. A claim that exists is never grown.** *Done: `ClaimGrowth`, before each release, on both drivers.* A chart given `existingClaim` makes no claim of its own, so the size
 it is given is not used by anything: after a move to an existing claim, or a claim changed on the edit page, the
 quota grows, `volumes.data.size` grows and the page says so, and the claim stays the size it was. The customer
 pays for storage the app does not have. After a release, for each enabled volume with a claim: read the claim's

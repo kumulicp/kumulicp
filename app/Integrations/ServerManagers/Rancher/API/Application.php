@@ -108,6 +108,8 @@ class Application extends BaseApplication
             return ['status' => 'failed', 'response' => $secret_result['response']];
         }
 
+        $this->growClaims($app_instance, $chart);
+
         $result = $this->rancher()->action("/v1/catalog.cattle.io.clusterrepos/{$repo_name}?action={$action}", $data);
 
         Log::info(__('messages.api.rancher.log.app_created', ['app' => $app_instance->application->name, 'organization' => $this->organization->name]), ['organization_id' => $this->organization->id]);

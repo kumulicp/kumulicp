@@ -3,6 +3,7 @@
 namespace App\Updates\Aspects;
 
 use App\AppInstance;
+use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
 use App\Support\Volumes\Volumes;
 use App\Updates\AspectInputs;
 use App\Updates\Fingerprint;
@@ -99,6 +100,11 @@ class ReleaseAspect extends Aspect
             if ($volume->followsQuota()) {
                 unset($given['instance'][$name]['size']);
             }
+        }
+
+        // What a release found of the claim, and not what it is to be given
+        foreach (array_keys($given['instance'] ?? []) as $name) {
+            unset($given['instance'][$name][ClaimGrowth::CAPACITY], $given['instance'][$name][ClaimGrowth::PROBLEM]);
         }
 
         return array_filter(array_map(fn ($volumes) => array_filter($volumes), $given));

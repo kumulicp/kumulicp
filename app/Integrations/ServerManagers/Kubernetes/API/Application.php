@@ -55,6 +55,8 @@ class Application extends Kubernetes
             return ['status' => 'failed', 'response' => $secret_result['response']];
         }
 
+        $this->growClaims($app_instance, $chart);
+
         $subcommand = array_merge(['upgrade', '--install', $release_name, $chart_ref], $repo_args);
 
         if ($version = $chart->helmChartVersion()) {
@@ -72,6 +74,19 @@ class Application extends Kubernetes
         }
 
         return ['status' => 'success', 'response' => $result['output']];
+    }
+
+    /**
+     * A claim the chart is given is not made by it, so the chart can't grow it: it is grown here, before the
+     * release, when the volume should be bigger (ClaimGrowth). It never fails the release.
+     */
+    protected function growClaims(AppInstance $app_instance, HelmChart $chart): void
+    {
+        try {
+            (new ClaimGrowth($this->organization, $this->org_server, $this->api()))->grow($app_instance, $chart->namespace(), $chart->app_storage);
+        } catch (\Throwable $exception) {
+            Log::warning("Could not check the claims of app instance {$app_instance->id}: {$exception->getMessage()}");
+        }
     }
 
     public function retrieve(AppInstance $app_instance, HelmChart $chart)

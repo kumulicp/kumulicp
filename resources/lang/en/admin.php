@@ -2,6 +2,8 @@
 
 return [
     'volumes' => [
+        'claim_missing' => 'The claim :claim was not found in :namespace',
+        'claim_not_grown' => 'The claim :claim could not be grown to :size Gi: its storage class may not allow it',
         'updated' => ':app volumes updated',
         'locked' => 'The settings of a volume in use can\'t be changed',
         'claim_not_allowed' => 'The claim can only be changed while the app is active',
