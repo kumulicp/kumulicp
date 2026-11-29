@@ -125,6 +125,11 @@ the instance (what `resetSettings()` does now), so a later plan change doesn't r
 ordinary instance value. The UI says so ("set when the app was activated, the plan no longer changes it") and
 may warn before changing it, as the Volumes card does for a volume in use.
 
+**Overriding a plan value for one app still works, and is now a first-class action.** For a configuration that
+is not persistent, the instance's value is the override: set it on the app's page and it wins over the plan,
+including when it equals the plan's current value; reset it and the app follows the plan again. A plan change
+reaches every instance that has no value of its own, as it does today.
+
 This makes `override` and `configurations` one store, `configurations.<name>`, and removes the silent choice
 between them. Two behaviors change on purpose, both for the better, and the migration is built so that no app
 renders differently (see "The migration"):
@@ -201,8 +206,10 @@ Rules that keep it honest:
 
 - **Only the value that applies is kept.** The migration uses the same test `configuration()` uses today, not a
   guess, so an instance resolves to exactly what it did.
-- **Only what differs is written.** A value that equals what the instance would get from the plan or the profile
-  is not stored, so it follows the plan, as the volume migration does.
+- **Nothing is dropped for being equal to the plan.** An `override` is a deliberate choice, and one that equals the
+  plan's value today is still a pin: if the plan changes later, the instance must keep its own. The same holds
+  for a persistent value, which is fixed at activation. (The volume migration could skip equal values because
+  activation copied every default into every instance; here the instance's value is the choice.)
 - **It copies first.** The old keys stay until a later migration removes them, so rolling the code back finds its
   settings as they were.
 - **The fingerprints are re-stamped** in the same migration, as `restamp_fingerprints_for_version_images` and the
@@ -295,12 +302,18 @@ replicas as typed groups of their own (they fall out of `SettingsGroup` and the 
 profile overhaul may give them more); a "re-sync from plan" action for persistent values; per-field audit
 history.
 
-## Questions that need you
+## Decisions and open questions
 
-1. **Can the textarea go, or must it keep a free-form escape hatch?** I assumed it goes, because the audit will
-   show any key that matters. If you know of an instance that depends on a hand-written key, say so now, and
-   slice 0 looks for it first.
-2. **Is it right that an admin can edit a persistent value after activation?** I assumed yes, with a warning,
-   since today the textarea allows it. The alternative is to lock it, as a volume in use is.
-3. **Do the organization's personalized settings matter?** If nothing uses them in production, slice 5 shrinks to
-   self-registration, and the `personalized` flag can be removed.
+Decided:
+
+1. **The textarea goes**, with no free-form escape hatch. The audit still reports any key that matters, so
+   nothing is lost without being seen.
+2. **An admin can edit a persistent value after activation**, with a warning.
+
+Open:
+
+3. **Should customers be able to edit configuration values themselves?** `personalized` is a flag on a
+   configuration that lets the organization change it from its own app settings page. The code exists
+   (`Account\Applications@update`, `Discover`), but no profile sets it and no admin screen can. If yes, slice 5
+   builds it on `SettingField`, and the plan and profile overhaul gets a way to mark such a setting. If no,
+   the flag and its code are removed and slice 5 shrinks to self-registration.
