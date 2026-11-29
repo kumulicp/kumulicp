@@ -51,3 +51,12 @@ it('is kept at the volume of its item for the generic app, whose volumes are a l
         ->and($app_instance->fresh()->setting('volumes.data.size'))->toBe(10)
         ->and($app_instance->fresh()->setting('chart_storage'))->toBeNull();
 });
+
+it('is the quota, and keeps nothing, for an app with no volume that holds its files', function () {
+    // A catalog chart that was not detected to keep a volume
+    $app_instance = Fixtures::catalogInstance(['replicaCount' => 1], settings: ['storage_quota' => 12]);
+    $before = $app_instance->fresh()->settings;
+
+    expect(Fixtures::chart($app_instance)->appStorage())->toBe(12)
+        ->and($app_instance->fresh()->settings)->toBe($before);
+});

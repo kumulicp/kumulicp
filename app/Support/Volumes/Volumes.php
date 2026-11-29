@@ -3,6 +3,7 @@
 namespace App\Support\Volumes;
 
 use App\AppInstance;
+use App\AppPlan;
 use App\Support\Facades\Application;
 use App\Support\SettingsSnapshot;
 use InvalidArgumentException;
@@ -71,6 +72,21 @@ class Volumes
     public function get(string $name): Volume
     {
         return $this->volumes[$name] ?? throw new InvalidArgumentException("The app has no volume '{$name}'");
+    }
+
+    /**
+     * The volumes of a plan alone, as an app on it that says nothing itself would have them: the plan's values,
+     * else the profile's. The app is one that is not saved and has no settings, so each Volume answers as it
+     * does for an instance (one place decides what a volume is), except the size of one that follows the quota,
+     * which is the quota of an app the plan does not have.
+     */
+    public static function forPlan(AppPlan $plan): self
+    {
+        $app_instance = new AppInstance;
+        $app_instance->settings = [];
+        $app_instance->setRelation('plan', $plan);
+
+        return new self($app_instance, Application::profileFor($plan)->volumes());
     }
 
     /**
