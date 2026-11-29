@@ -15,17 +15,20 @@ profile's `$configurations`). This plan keeps that in view: see "What the next s
 an admin rewrite all of it in one textarea.
 
 1. **What an admin chose for this instance**: configuration values, features.
-2. **What the organization chose**: self-registration, and in principle "personalized" configurations.
+2. **What the organization chose**: self-registration, and "personalized" configurations (the ones a customer may
+   change themselves; used by plugins such as the ERPNext one).
 3. **What the system keeps there for itself**: SSO ids and secrets, availability, maintenance, pending
    changes, the Helm release's name, a move's quiesce flag.
 
 Problems found reading it (each checked in the code, not assumed):
 
-- **A configuration has two stores, chosen silently.** `AppInstanceService::configuration()` reads
-  `override.<name>` if the configuration is *not* `persistent`, and `configurations.<name>` if it *is*
-  `persistent` (or `personalized`). The other store is ignored. So `override.<x>` on a persistent
-  configuration does nothing, and `configurations.<x>` on a non-persistent one does nothing. An admin can't
-  tell which applies without reading the profile.
+- **A configuration has two instance layers, and `persistent` silently decides which is read.**
+  `AppInstanceService::configuration()` reads `override.<name>` (an admin's pin) if the configuration is *not*
+  `persistent`, and `configurations.<name>` (what was copied at activation, or what the customer set) if it *is*
+  `persistent` or `personalized`. The other is ignored: `override.<x>` on a persistent configuration does
+  nothing, and `configurations.<x>` on a non-persistent, non-personalized one does nothing. The two layers are
+  right (for a personalized setting the admin's pin beats the customer's value, which is worth keeping); the
+  silent rule and the ignored keys are the problem. An admin can't tell which applies without reading the profile.
 - **Ignored keys still count.** `ReleaseAspect` and `SettingsAspect` fingerprint every `configurations` and
   `override` key of the instance by its aspect, live or not. A key that changes nothing can put an app out
   of date.
@@ -41,10 +44,12 @@ Problems found reading it (each checked in the code, not assumed):
   `{name, status, override}`, `save()` writes `{name, status, settings}` and drops `override`. I found no
   caller of `save()`. All five features today return `[]` from `admin_settings()`, so feature settings are a
   hook with nothing behind it.
-- **Two flags nobody sets.** `personalized` (org-editable configuration) and `aspect` (which fingerprint a
-  configuration belongs to) are read, but no profile declares either, and no admin screen sets them. They can
-  only arrive through a plan's `additionalConfigs`. The org-facing personalized screen is unreachable unless
-  production data says otherwise (the audit checks).
+- **`personalized` and `aspect` are plugin contract.** Core reads them (`personalized`: the customer may edit it;
+  `aspect`: which fingerprint it belongs to), but none of the built-in profiles declares either and no admin
+  screen sets them. They are for profiles that come from plugin modules, which register through
+  `Application::register()` and are not in this repo. The ERPNext plugin uses `personalized`. So the customer
+  page that reads them is real, reached today only by plugins, and nothing about them may be removed or renamed
+  (see "Plugins").
 - **`persistent` mostly stopped being about volumes.** 31 of the 164 declared configurations are persistent. The
   volume stack removes 12 of the 23 in Nextcloud, CiviCRM and WordPress (the generic chart keeps its
   `persistence-*` list, which is plan data). What is left is the install-time and topology settings: `redis`,
@@ -59,8 +64,8 @@ Every key in `app_instances.settings`, on `main`. "Fingerprint" is whether a cha
 
 | Key | Shape | Written by | Read by | Who | Fingerprint | Fate |
 |---|---|---|---|---|---|---|
-| `configurations.<name>` | scalar, list or map by config `type` | `resetSettings()` (the plan's persistent values, at activation), `ApplicationActivate` (the activation form, any config), `Account\Applications@update` (the org), the textarea | `configuration()` only when `persistent` or `personalized`; `personalized_settings()`; `ShadowedImages`; the aspects | admin, org | yes, by the config's `aspect` (default `release`) | **the one value store** |
-| `override.<name>` | same | the textarea only | `configuration()` only when not `persistent`; `ShadowedImages`; the aspects | admin | yes | **merged into `configurations`** |
+| `configurations.<name>` | scalar, list or map by config `type` | `resetSettings()` (the plan's persistent values, at activation), `ApplicationActivate` (the activation form, any config), `Account\Applications@update` (the customer), the textarea | `configuration()` only when `persistent` or `personalized`; `personalized_settings()`; `ShadowedImages`; the aspects | admin (at activation), customer | yes, by the config's `aspect` (default `release`) | **kept: the instance's own layer**; dead keys dropped |
+| `override.<name>` | same | the textarea only | `configuration()` only when not `persistent`; `ShadowedImages`; the aspects | admin | yes | **kept: the admin's pin**, on any configuration, with a UI |
 | `features.<name>` | `{name, status, override, settings}` | `FeaturesService::update()` (the org's optional features), activation, the textarea | `FeaturesService`, `FeatureAspect`, `AspectInputs`, the five Nextcloud addons (`features.<x>.status`) | org (optional), admin (`override`) | yes | normalize one shape; UI for `override` |
 | `volumes.<name>.*` | `{enabled, size, storage_class, access_mode, claim}` | the Volumes card, `volumes:migrate`, `Volume::size()` | `Volumes`, the charts | admin | yes (since #309) | done by the stack |
 | `self_registration_enabled` | bool | `Account\Applications@update` | `selfRegistrationEnabled()` | org | no | keep; declare it |
@@ -88,8 +93,9 @@ persistence keys inside `redis` and `mariadb`). Listed so the audit below can co
 
 ### Configuration definitions (what `configurations.*` and `override.*` are keyed by)
 
+
 Declared in each profile's `$configurations`, one entry per name (Nextcloud 58, CiviCRM 45, WordPress 26 once
-the stack lands; the generic profile builds its list in code). Every entry has `name`, `type`, `default`,
+the stack lands; the generic profile builds its list in code; plugin profiles are not counted). Every entry has `name`, `type`, `default`,
 `persistent` and `validations`; one has `options`. **None declares a `label`, `description` or `group`**: the
 pages make a label with `Str::headline()` and group by the name's prefix.
 
@@ -110,49 +116,60 @@ Every instance setting is one of four kinds. The kind decides how it is resolved
 
 | Kind | What it is | Resolves | Edited |
 |---|---|---|---|
-| **value** | a configuration | instance, else plan, else profile default | field component, reset to inherit |
+| **value** | a configuration | the admin's pin, else the instance's own, else the plan's, else the profile's default | field component, reset to inherit |
 | **feature** | on, off, or optional, with settings | the plan says; the instance's `override` pins its own | switch plus the feature's `admin_settings()` |
 | **volume** | a persistent volume | instance, else plan, else profile (as built) | the Volumes card (as built) |
 | **system** | the system's bookkeeping | not resolved | not edited; shown read-only |
 
-One rule for values, the one `Volume` already follows:
+One rule for values, which is `configuration()` today with the layers named and the silent choice removed:
 
-> **A value is the instance's own, else the plan's, else the profile's default.** The instance holds a value
-> only when it was chosen for it. Removing it makes the instance follow the plan again.
+> **A value is the admin's pin, else the instance's own, else the plan's, else the profile's default.** Each layer
+> holds a value only when it was chosen. Removing one lets the next show through.
 
-What `persistent` becomes: **fixed when the app is activated.** At activation the plan's value is copied into
-the instance (what `resetSettings()` does now), so a later plan change doesn't reach it. After that it is an
-ordinary instance value. The UI says so ("set when the app was activated, the plan no longer changes it") and
-may warn before changing it, as the Volumes card does for a volume in use.
+| Layer | Key | Set by | Applies to |
+|---|---|---|---|
+| **Pin** | `override.<name>` | an admin, for this app | every configuration |
+| **The instance's own** | `configurations.<name>` | activation (a copy of the plan's value, for a `persistent` configuration) or the customer (a `personalized` one) | `persistent` and `personalized` configurations |
+| **Plan** | the plan's `configurations.<name>` | an admin, for the plan | every configuration |
+| **Default** | the profile | the profile | every configuration |
 
-**Overriding a plan value for one app still works, and is now a first-class action.** For a configuration that
-is not persistent, the instance's value is the override: set it on the app's page and it wins over the plan,
-including when it equals the plan's current value; reset it and the app follows the plan again. A plan change
-reaches every instance that has no value of its own, as it does today.
+**Overriding a plan value for one app is the pin, and it works as it did:** for a configuration that is not
+persistent, set a pin on the app's page and it wins over the plan, including when it equals the plan's current
+value; reset it and the app follows the plan again. A plan change reaches every instance with no pin and no value
+of its own, as it does today. The page shows which layer a value comes from (`pinned`, `set by the customer`,
+`set at activation`, `plan`, `default`) with the layers below it as hints, and "reset" removes the pin, so the
+value underneath shows again.
 
-This makes `override` and `configurations` one store, `configurations.<name>`, and removes the silent choice
-between them. Two behaviors change on purpose, both for the better, and the migration is built so that no app
-renders differently (see "The migration"):
+What `persistent` becomes: **fixed when the app is activated.** At activation the plan's value is copied into the
+instance (what `resetSettings()` does now), so a later plan change doesn't reach it. The UI says so and warns
+before a pin is set over it, as the Volumes card does for a volume in use.
 
-- An instance value for a non-persistent configuration, which is written in `configurations` today and
-  ignored, would start to apply. The migration drops those, since they have no effect now.
-- `override.<x>` on a persistent configuration, ignored today, is dropped and listed.
+What changes, on purpose, with the migration built so that no app renders differently (see "The migration"):
+
+- **A pin now applies to a persistent configuration too.** Today it is ignored. The pins that exist on persistent
+  configurations are dropped and listed, so none starts to apply by surprise.
+- **A value in `configurations` on a configuration that is neither persistent nor personalized**, ignored today, is
+  dropped, so it can neither start to apply nor keep counting in a fingerprint.
+- **`override` holds only what an admin pinned.** The release's name, which the charts keep there, moves.
 
 ## The pieces
 
 ### Backend
 
-- **`InstanceSettings` (the registry).** Knows every key an instance may hold, from three sources: the profile's
-  `$configurations` (and the plan's `additionalConfigs`), the profile's features, and a short fixed list for the
+- **`InstanceSettings` (the registry).** Knows every key an instance may hold, from four sources: the profile's
+  `$configurations` (with what an extension adds through `addConfiguration()`, and the plan's `additionalConfigs`),
+  the profile's features, the extra keys a plugin profile declares (see "Plugins"), and a short fixed list for the
   rest (`self_registration_enabled`, the system keys above). Each entry says its kind, who manages it
-  (`admin`, `org`, `system`), its aspect and its validation. It is the only place that knows the list.
-- **`SettingValue`.** One resolved value: `value`, `source` (`instance`, `plan` or `default`), the instance's own,
-  the plan's and the default, and whether it is fixed at activation. `AppInstanceService::configuration()`
-  becomes `SettingValue::for(...)->value`, so there is one resolver. This is `Volume`'s shape, for any setting.
+  (`admin`, `customer`, `system`; a `personalized` configuration is `customer` as well as `admin`), its aspect and
+  its validation. It is the only place that knows the list.
+- **`SettingValue`.** One resolved value: `value`, `source` (`pin`, `instance`, `plan` or `default`), what each
+  layer holds, and whether it is fixed at activation. `AppInstanceService::configuration()` becomes
+  `SettingValue::for(...)->value`, so there is one resolver. This is `Volume`'s shape, for any setting.
 - **`InstanceSettingsForm`.** What `VolumesForm` is for volumes: `fields($app)` gives the page what to show,
   `rules($app)` what it accepts, `update($app, $changes)` writes. It writes **only the keys it is given**,
   through `SettingsSnapshot::apply()` (already in the stack), under a row lock, and **rejects any key the
-  registry doesn't list as admin- or org-managed**. A `null` removes the instance's value.
+  registry doesn't list as admin-managed**. An admin's write goes to the pin (`override.<name>`); a `null` removes
+  it. The customer's page uses the same class and writes `configurations.<name>`, only for `personalized` ones.
 - **One route**, `PUT .../apps/{app}/settings`, takes `{configurations: {name: value|null}, features: {...}}`.
   The volume routes stay: a volume's rules (set once, then locked; the claim) are its own. Both go through the
   same form class pattern; the point is the same page parts, not one endpoint.
@@ -160,14 +177,15 @@ renders differently (see "The migration"):
   `configurations`, `override`, `features` and `volumes` by hand, and the registry only offers *live* values: a
   key that is not declared, or not a value the instance holds, is not in it.
 - **A guard against new loose keys.** `AppInstance::updateSetting()` checks the top-level key against the
-  registry: it throws under test and local, and logs in production. A new key has to be declared, with its
-  kind and owner, before it can be written.
+  registry: it throws under test and local for the built-in apps, and only logs otherwise, and always for a plugin's
+  app, until plugins have had a release to declare theirs. A new key has to be declared, with its kind and owner,
+  before it can be written.
 
 ### Frontend (`resources/js/components/Settings/`)
 
 - **`SettingField.vue`**: one field for any definition. Chooses the input by `type`, shows a **source badge**
-  (`this app`, `plan`, `default`), the plan's value as a hint when the instance differs, the validation errors,
-  and a **reset icon** that removes the instance's value. This is what `PlanConfigurations.vue` repeats by hand
+  (`pinned`, `set by the customer`, `set at activation`, `plan`, `default`), the value underneath as a hint,
+  the validation errors, and a **reset icon** that removes the pin. This is what `PlanConfigurations.vue` repeats by hand
   for each type (the reset icon is copied five times); it is extracted from it, not rewritten.
 - **`SettingsGroup.vue`**: a collapsible card for one group (Resources, Ingress, Mail, OIDC...), with a count of
   what differs from the plan. Groups come from the name's prefix, as on the plan page, until a definition
@@ -185,6 +203,30 @@ The textarea is replaced by, in order: **Configuration** (groups, a filter for "
 plan", search), **Features**, **Volumes** (as built, restyled onto the same parts), **Organization options**
 (self-registration), **System** (collapsed, read only). The same components serve the plan page next session.
 
+## Plugins
+
+Plugins are separate modules (installed by `PackageManagerService`, gated with `CoreVersion::satisfies()`) that
+register their own profiles with `Application::register()`. Their code is not in this repo, so what they rely on
+is a contract, and this plan only adds to it.
+
+- **Relied on, and so kept as is:** the `$configurations` entry shape including `personalized`, `aspect` and
+  `persistent`; `AppProfile::addConfiguration()` for an extension's own setting; `AppFeature` (`aspect`,
+  `admin_settings()`); `$volumes`; and on `AppInstance`: `setting()`, `updateSetting()`, `getOverride()`,
+  `setOverrideIfEmpty()`, `feature()`. A plugin's chart class is likely to call
+  `setOverrideIfEmpty('chart.values.fullNameOverride', ...)` as every built-in chart does.
+- **`getOverride()` and `setOverrideIfEmpty()` keep working.** For the release's name (`chart.*`) they read and
+  write `release.*`, so a plugin's chart finds the same name after the move; for anything else they are the pin
+  layer. They are marked deprecated in `docs/versioning.md` and removed no sooner than a documented core version
+  bump.
+- **A plugin may keep its own top-level keys** in an instance's settings, which I can't see. A plugin profile can
+  declare them through an optional `AppProfile::instanceSettings()` (default `[]`: `[key => [owner, aspect]]`).
+  Until it does, they are logged, never refused, and shown read-only under System as "From the plugin".
+- **The audit groups what it finds by where the app comes from** (built in, or a plugin module), so a key that
+  belongs to a plugin is not mistaken for a stray one.
+- **The migration covers plugin apps' data** (same columns), proved by `backup:charts`, which includes them. Tests
+  use a plugin-style profile (like `tests/Support/Applications/DemoAppProfile`) that declares `personalized`.
+- **Before slice 3, read the ERPNext plugin's profile and charts** for the keys it writes and reads.
+
 ## The migration
 
 Same method as the volumes, because the volumes plan's proof is the right proof here: `backup:charts` before,
@@ -194,21 +236,21 @@ with the old name kept as an alias for one release.)
 
 | From | To |
 |---|---|
-| `override.<name>`, for a configuration that is **not** persistent | `configurations.<name>` (it wins over an existing `configurations.<name>`, which is what the code does today) |
-| `override.<name>`, for a configuration that **is** persistent | dropped, and listed: it never applied |
-| `configurations.<name>`, for a configuration that is **not** persistent and **not** personalized, with no `override.<name>` | dropped: it never applied |
-| `configurations.<name>` for a persistent or personalized configuration | kept |
+| `override.<name>`, for a configuration that is **not** persistent | kept: it is the pin |
+| `override.<name>`, for a configuration that **is** persistent | dropped, and listed: it never applied, and would start to |
+| `configurations.<name>`, for a configuration that is **not** persistent and **not** personalized | dropped: it never applied |
+| `configurations.<name>` for a persistent or personalized configuration | kept: it is the instance's own |
 | `override.chart.*` | `release.*` (`release.name`, `release.<chart>.name`, `release.full_name`) |
 | `features.<name>` in the `save()` shape | `{status, override, settings}`; `name` (the key says it) is dropped |
 | a key in none of the above and not in the registry | listed, **left where it is**; the audit decides |
 
 Rules that keep it honest:
 
-- **Only the value that applies is kept.** The migration uses the same test `configuration()` uses today, not a
-  guess, so an instance resolves to exactly what it did.
+- **Only a value that applies is kept.** The migration uses the same test `configuration()` uses today, not a
+  guess, so an instance resolves to exactly what it did. Plugin configurations go through it the same way.
 - **Nothing is dropped for being equal to the plan.** An `override` is a deliberate choice, and one that equals the
   plan's value today is still a pin: if the plan changes later, the instance must keep its own. The same holds
-  for a persistent value, which is fixed at activation. (The volume migration could skip equal values because
+  for the instance's own value, which is fixed at activation or chosen by the customer. (The volume migration could skip equal values because
   activation copied every default into every instance; here the instance's value is the choice.)
 - **It copies first.** The old keys stay until a later migration removes them, so rolling the code back finds its
   settings as they were.
@@ -222,29 +264,32 @@ Rules that keep it honest:
 ## Build order
 
 0. **Pin the behavior and read production.** Tests for today's precedence (persistent ignores `override`,
-   non-persistent ignores instance `configurations`, personalized, the aspects counting dead keys) *before*
-   anything changes, as the volumes' Slice 0 did. And `settings:audit`, a read-only command that prints, for the
-   instances in the database: every top-level key and how many instances have it; keys the registry wouldn't
-   know; dead keys (a `configurations` or `override` key that doesn't apply); instances with both stores for one
+   non-persistent ignores instance `configurations`, personalized with both layers, the aspects counting dead
+   keys, a plugin-style profile) *before* anything changes, as the volumes' Slice 0 did. And `settings:audit`, a read-only command that prints, for the
+   instances in the database: every top-level key and how many instances have it, by whether the app is built in or
+   from a plugin; keys the registry wouldn't know; dead keys (a `configurations` or `override` key that doesn't apply); instances with both stores for one
    name and which wins; features in each shape; any `personalized` or `aspect` in a plan's `additionalConfigs`;
    and any `override.pvc`, `existing_claim` or `chart_storage` the stack should have removed. **Run it on a copy
    of production before slice 3 is written.** It answers whether anyone relies on a free-form key, which is the
    one thing that could keep the textarea.
 1. **The registry and `SettingValue`.** `configuration()` is rebuilt on it and every test from slice 0 still
    passes: no behavior change. `AppInstance::updateSetting()` gets the guard (logging, not throwing, until the
-   audit is clean).
+   audit is clean), and `AppProfile::instanceSettings()` is added, for plugins.
 2. **The components and the new page, beside the textarea.** `SettingField`, `SettingsGroup`, `KeyValueEditor`,
    `SystemSettings`, the settings route and form, and the page sections. The textarea becomes read-only and
    redacted (its posted `settings` is no longer accepted), so there is one writer from here. `PlanConfigurations`
    is not changed; it is the next session's, and #306 touches it. The Volumes card moves onto the shared parts.
-3. **The migration, the chart identity move, the fingerprint change.** Together in one release, since the code
-   stops reading `override` in the release that fills `configurations` (the reason volumes slices 2 and 3 ship
-   together). With the proof above.
+3. **The migration, the chart identity move, the fingerprint change.** Together in one release: the release's name
+   moves out of `override`, the fingerprints stop counting it and the ignored keys, and the code reads the new place,
+   so all three must agree (the reason volumes slices 2 and 3 ship together). With the proof above, and with the
+   plugin's profile read first.
 4. **Features.** One writer, one shape, `override` as a switch, the feature's settings rendered from
    `admin_settings()`.
-5. **Organization options.** The account page renders self-registration and any `personalized` configuration
-   with the same `SettingField`.
-6. **Cleanup.** Delete the old `override` keys and the `settings` param, turn the guard into a throw in
+5. **Customer-editable settings.** The account page renders self-registration and every `personalized`
+   configuration, for any app, with `SettingField`, validated by the definition's own rules, passwords never sent
+   back. Not yet traced, and to check first: what happens after a customer changes one (the fingerprint says the
+   app is out of date; whether `Account\Applications@update` leads to the update, and who is told).
+6. **Cleanup.** Delete the old `override.chart.*` keys and the `settings` param, turn the guard into a throw in
    production, remove the dead `FeaturesService::save()`.
 7. **System settings, last, view only.** SSO (provider, slug, whether a client is set, never the secret),
    availability (since, previous status), maintenance, pending changes, the move flag. A structured view in
@@ -269,6 +314,11 @@ plan fixes, so the next session builds on it:
   `additionalConfigs`) are not instance settings. They are the plan overhaul's to inventory the same way: this
   plan covers only `plan.settings.configurations`, `.features` and `.volumes`, the three that instances resolve
   against.
+- **Plan-level control of what customers can edit.** `personalized` is decided by the profile today, which means a
+  plugin author. A plan switch per configuration, "customers can change this", defaulting to the definition's flag,
+  gives current apps the same ability with no profile change (a Nextcloud's mail settings, say). It is the plan
+  overhaul's to build; slice 5 makes the customer's page ready for it, and the registry reads the plan's choice
+  before the definition's.
 - **Plan-enforced values.** The model lets a plan say "this value is fixed for all instances" (the instance can't
   hold its own). Nothing here builds it; the registry's `managed` and the "set by plan" badge leave a place for it.
 - **App profile overhaul**: the `$configurations` arrays are the largest file content in each profile (Nextcloud's
@@ -277,14 +327,18 @@ plan fixes, so the next session builds on it:
 
 ## Decisions I made, which you can overrule
 
-- **One store for values, `configurations`.** `override` goes away rather than being renamed, since everything
-  it did is "the instance's own value".
+- **Two instance layers, named by who set them.** The admin's pin (`override`) and the instance's own
+  (`configurations`) are not merged, because for a personalized setting the pin must beat the customer's value, as
+  it does now. What changes is that both are visible and editable in the UI, a pin applies to persistent
+  configurations too, and `override` no longer holds bookkeeping.
+- **Plugin compatibility is additive.** Nothing a plugin may call or declare is removed or renamed; the old names
+  keep working and are deprecated.
 - **System keys stay where they are.** They are declared and shown read only, and the textarea can no longer
   touch them. Moving them to columns (as `db_password` was) or under a `system` key is not needed to make them
   safe, and each key has many readers (`ClearSso::KEYS` alone is used by three actions). The chart identity is
   the exception, because it is mixed into `override`.
-- **No free-form keys.** An instance can hold only a value for a declared configuration (the profile's or the
-  plan's `additionalConfigs`). An admin who needs one more adds it to the plan, which is where it belongs and
+- **No free-form keys.** An instance can hold only a value for a declared configuration (the profile's, an extension's
+  or the plan's `additionalConfigs`). An admin who needs one more adds it to the plan, which is where it belongs and
   where it is visible to every instance. The audit says whether this loses anything.
 - **`persistent` keeps its name**, meaning "fixed when activated". Renaming it touches every declaration for
   no behavior.
@@ -310,10 +364,11 @@ Decided:
    nothing is lost without being seen.
 2. **An admin can edit a persistent value after activation**, with a warning.
 
+3. **`personalized` stays.** Plugins use it (the ERPNext one), and it is worth having for the built-in apps. Slice 5
+   builds the customer's page for it, and the plan overhaul adds plan-level control.
+
 Open:
 
-3. **Should customers be able to edit configuration values themselves?** `personalized` is a flag on a
-   configuration that lets the organization change it from its own app settings page. The code exists
-   (`Account\Applications@update`, `Discover`), but no profile sets it and no admin screen can. If yes, slice 5
-   builds it on `SettingField`, and the plan and profile overhaul gets a way to mark such a setting. If no,
-   the flag and its code are removed and slice 5 shrinks to self-registration.
+4. **Does the ERPNext plugin write its own keys into an instance's settings?** I can't see its code. The audit will
+   find out from data, but if you know, tell me now, and slice 0 and `AppProfile::instanceSettings()` are
+   shaped around it.
