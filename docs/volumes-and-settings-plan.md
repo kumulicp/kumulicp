@@ -184,7 +184,10 @@ php artisan backup:charts                      # on the release AFTER: the "afte
 2. Release the code that reads `volumes.<name>`. The charts stop reading the old keys at once.
 3. `php artisan volumes:migrate --dry-run`, and read what it prints: a claim that may have been found and not
    chosen (WordPress and catalog charts), a size that is not whole Gi, several access modes, a claim that can't be kept.
-   Then `php artisan volumes:migrate`. It can be run again; it never writes over a value that is there.
+   Then `php artisan volumes:migrate`. It can be run again; it never writes over a value that is there. The
+   volumes are part of the release's fingerprint, so it also stamps each release that was up to date with the one
+   that has them: an app that renders as it did is not shown as out of date. (One that was already out of date is
+   left as it was.)
 4. `php artisan volumes:verify <archive> --ignore=...`, with the patterns below, and look at every difference
    that is left. **Steps 2 to 4 are one maintenance window: until step 3 has run, the apps render without
    their claims.**
