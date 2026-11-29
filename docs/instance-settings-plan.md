@@ -74,8 +74,8 @@ Every key in `app_instances.settings`, on `main`. "Fingerprint" is whether a cha
 
 | Key | Shape | Written by | Read by | Fingerprint | Fate |
 |---|---|---|---|---|---|
-| `override.chart.name`, `.chart.<chart>.name`, `.chart.values.fullNameOverride` | strings | `HelmChart::name()`, each chart's `setOverrideIfEmpty()` | the charts, the job charts, `RedirectChart` | yes (inside `override`) | **move to `release.*`**, out of the fingerprint |
-| `override.chart.{wordpress,nextcloud,civicrm-standalone}.name` | strings | same | the job charts | yes | same |
+| `override.chart.name`, `.chart.<chart>.name`, `.chart.values.fullNameOverride` | strings | `HelmChart::name()`, each chart's `setOverrideIfEmpty()` | the charts, the job charts, `RedirectChart` | yes (inside `override`) | **stays, reserved**: declared `system`, never offered as a pin, out of the fingerprint |
+| `override.chart.{wordpress,nextcloud,civicrm-standalone}.name` | strings | same | the job charts, read directly with `setting('override.chart.<chart>.name')` | yes | same |
 | `sso` | the SSO provider's object (`slug`, `pk`, `provider_obj.pk`, ...) | the Authentik jobs and interface, `ApplicationDelete`, `ClearSso` | `NextcloudEnvVars`, the WordPress and Nextcloud jobs, the Authentik API | no (`SsoAspect` uses the server ids) | view only; keep the key |
 | `sso_client_id`, `sso_client_secret` | encrypted strings | `Authentik\API\Providers` | the env vars of the jobs | no | view only, masked |
 | `site_api_key` | encrypted string | `AppInstance::siteApiKey()` | the same | no | view only, masked |
@@ -150,7 +150,8 @@ What changes, on purpose, with the migration built so that no app renders differ
   configurations are dropped and listed, so none starts to apply by surprise.
 - **A value in `configurations` on a configuration that is neither persistent nor personalized**, ignored today, is
   dropped, so it can neither start to apply nor keep counting in a fingerprint.
-- **`override` holds only what an admin pinned.** The release's name, which the charts keep there, moves.
+- **`override.chart` is reserved for the release's name.** It stays where it is (see "Decisions"), but the registry
+  declares it `system`: the page never shows it as a pin, and the fingerprints stop counting it.
 
 ## The pieces
 
@@ -167,7 +168,7 @@ What changes, on purpose, with the migration built so that no app renders differ
   `SettingValue::for(...)->value`, so there is one resolver. This is `Volume`'s shape, for any setting.
 - **`InstanceSettingsForm`.** What `VolumesForm` is for volumes: `fields($app)` gives the page what to show,
   `rules($app)` what it accepts, `update($app, $changes)` writes. It writes **only the keys it is given**,
-  through `SettingsSnapshot::apply()` (already in the stack), under a row lock, and **rejects any key the
+  through `SettingsSnapshot::apply()` (already in the stack), re-reading the row under `lockForUpdate()` first, and **rejects any key the
   registry doesn't list as admin-managed**. An admin's write goes to the pin (`override.<name>`); a `null` removes
   it. The customer's page uses the same class and writes `configurations.<name>`, only for `personalized` ones.
 - **One route**, `PUT .../apps/{app}/settings`, takes `{configurations: {name: value|null}, features: {...}}`.
@@ -176,6 +177,14 @@ What changes, on purpose, with the migration built so that no app renders differ
 - **Fingerprints read the registry.** Each aspect asks the registry for its inputs instead of naming
   `configurations`, `override`, `features` and `volumes` by hand, and the registry only offers *live* values: a
   key that is not declared, or not a value the instance holds, is not in it.
+- **Writes that don't lose each other.** Every writer today reads the settings the model holds, changes one path
+  and saves the whole column (`updateSetting()` has 45 callers; `SettingsSnapshot`, `ClearSso`, `PendingAppChanges`
+  and the textarea assign the column whole). Jobs write it while a release is being built (`setOverrideIfEmpty()`,
+  `Volume::size()`), while availability checks and SSO jobs run, so two writers can each erase the other's change.
+  Only `AvailabilityService` and `PendingAppChanges` guard against it. `updateSetting()` and
+  `SettingsSnapshot::apply()` move to the same pattern: in a transaction, re-read the row with `lockForUpdate()`, set
+  the one path, save, and put the fresh settings back on the model. (A JSON path update in SQL would be lighter, but
+  MySQL's `JSON_SET` neither creates a missing parent nor works on a `NULL` column, so it is not a drop-in.)
 - **A guard against new loose keys.** `AppInstance::updateSetting()` checks the top-level key against the
   registry: it throws under test and local for the built-in apps, and only logs otherwise, and always for a plugin's
   app, until plugins have had a release to declare theirs. A new key has to be declared, with its kind and owner,
@@ -261,13 +270,12 @@ is a contract, and this plan only adds to it.
 
 - **Relied on, and so kept as is:** the `$configurations` entry shape including `personalized`, `aspect` and
   `persistent`; `AppProfile::addConfiguration()` for an extension's own setting; `AppFeature` (`aspect`,
-  `admin_settings()`); `$volumes`; and on `AppInstance`: `setting()`, `updateSetting()`, `getOverride()`,
-  `setOverrideIfEmpty()`, `feature()`. A plugin's chart class is likely to call
-  `setOverrideIfEmpty('chart.values.fullNameOverride', ...)` as every built-in chart does.
-- **`getOverride()` and `setOverrideIfEmpty()` keep working.** For the release's name (`chart.*`) they read and
-  write `release.*`, so a plugin's chart finds the same name after the move; for anything else they are the pin
-  layer. They are marked deprecated in `docs/versioning.md` and removed no sooner than a documented core version
-  bump.
+  `admin_settings()`); `$volumes`; on `AppInstance`: `setting()`, `updateSetting()`, `getOverride()`,
+  `setOverrideIfEmpty()`, `feature()`; and through `Application::instance($app)`: `configuration()` (the model has
+  none of its own; ERPNext calls it on its hub this way) and `features()->isActive()`. A plugin's chart class is
+  likely to call `setOverrideIfEmpty('chart.values.fullNameOverride', ...)` as every built-in chart does.
+- **`getOverride()` and `setOverrideIfEmpty()` keep working unchanged**, because nothing they read moves: for a
+  configuration's name they are the pin layer, and under `chart.*` the release's name.
 - **A plugin may keep its own top-level keys** in an instance's settings, which I can't see. A plugin profile can
   declare them through an optional `AppProfile::instanceSettings()` (default `[]`: `[key => [owner, aspect]]`).
   Until it does, they are logged, never refused, and shown read-only under System as "From the plugin".
@@ -295,9 +303,8 @@ is a contract, and this plan only adds to it.
 - **It still reads the old volume keys** (`chart_storage`, `override.pvc.*`, `persistence-*`). It moves to
   `Volumes` in its own update, gated with `CoreVersion::satisfies()`; this plan doesn't depend on it, but the
   cleanup slice (which deletes old keys) must wait for that release.
-- **Slice 3 still reads the plugin's charts again** before the chart identity move: they call
-  `setOverrideIfEmpty("chart.{$chart}.name", ...)` and `getOverride('chart.values.fullNameOverride')`, which is the
-  compatibility the wrappers above exist for.
+- **Its charts find their release as before.** They call `setOverrideIfEmpty("chart.{$chart}.name", ...)` and
+  `getOverride('chart.values.fullNameOverride')`, and the release's name stays where those read it.
 
 ## The migration
 
@@ -309,10 +316,10 @@ with the old name kept as an alias for one release.)
 | From | To |
 |---|---|
 | `override.<name>`, for a configuration that is **not** persistent | kept: it is the pin |
-| `override.<name>`, for a configuration that **is** persistent | dropped, and listed: it never applied, and would start to |
-| `configurations.<name>`, for a configuration that is **not** persistent and **not** personalized | dropped: it never applied |
+| `override.<name>`, for a configuration that **is** persistent | set aside under `legacy.ignored_pins.<name>`, and listed: it never applied, and would start to |
+| `configurations.<name>`, for a configuration that is **not** persistent and **not** personalized | left where it is: the rule for it doesn't change, so it still doesn't apply; it stops counting in the fingerprints |
 | `configurations.<name>` for a persistent or personalized configuration | kept: it is the instance's own |
-| `override.chart.*` | `release.*` (`release.name`, `release.<chart>.name`, `release.full_name`) |
+| `override.chart.*` | left where it is, declared `system` |
 | `features.<name>` in the `save()` shape | `{status, override, settings}`; `name` (the key says it) is dropped |
 | a key in none of the above and not in the registry | listed, **left where it is**; the audit decides |
 
@@ -329,47 +336,52 @@ Rules that keep it honest:
 - **The fingerprints are re-stamped** in the same migration, as `restamp_fingerprints_for_version_images` and the
   volumes migration do, so an app that renders as it did is not shown as out of date, and one that already
   was out of date is left alone.
-- **The chart identity move is the sensitive part.** The release name must come out identical or Helm loses the
-  release. It has its own test per chart (`ChartIdentityTest` and `ChartIdentityMigrationTest` are the model), and it runs only after the
-  instance's current name has been copied, never recomputed.
+- **The only data that moves is the ignored pins.** Everything else is a change in what is read and fingerprinted,
+  which is why the proof (render before and after) is enough.
 
 ## Build order
 
 0. **Pin the behavior and read production.** Tests for today's precedence (persistent ignores `override`,
    non-persistent ignores instance `configurations`, personalized with both layers, the aspects counting dead
-   keys, a plugin-style profile) *before* anything changes, as the volumes' Slice 0 did. And `settings:audit`, a read-only command that prints, for the
-   instances in the database: every top-level key and how many instances have it, by whether the app is built in or
-   from a plugin; keys the registry wouldn't know; dead keys (a `configurations` or `override` key that doesn't apply); instances with both stores for one
-   name and which wins; features in each shape; any `personalized` or `aspect` in a plan's `additionalConfigs`;
-   and any `override.pvc`, `existing_claim` or `chart_storage` the stack should have removed. **Run it on a copy
-   of production before slice 3 is written.** It answers whether anyone relies on a free-form key, which is the
-   one thing that could keep the textarea.
-1. **The registry and `SettingValue`.** `configuration()` is rebuilt on it and every test from slice 0 still
-   passes: no behavior change. `AppInstance::updateSetting()` gets the guard (logging, not throwing, until the
-   audit is clean), and `AppProfile::instanceSettings()` is added, for plugins.
-2. **The components and the new page, beside the textarea.** `SettingField`, `SettingsGroup`, `KeyValueEditor`,
-   `SystemSettings`, the settings route and form, and the page sections. The textarea becomes read-only and
-   redacted (its posted `settings` is no longer accepted), so there is one writer from here. `PlanConfigurations`
-   is not changed; it is the next session's, and #306 touches it. The Volumes card moves onto the shared parts.
-3. **The migration, the chart identity move, the fingerprint change.** Together in one release: the release's name
-   moves out of `override`, the fingerprints stop counting it and the ignored keys, and the code reads the new place,
-   so all three must agree (the reason volumes slices 2 and 3 ship together). With the proof above, and with the
-   plugin's profile read first.
+   keys, a plugin-style profile) *before* anything changes, as the volumes' Slice 0 did. And `settings:audit`, a
+   read-only command that prints, for the instances in the database: every top-level key and how many instances have
+   it, by whether the app is built in or from a plugin; keys the registry wouldn't know; dead keys (a
+   `configurations` or `override` key that doesn't apply); pins on persistent configurations; instances with both
+   layers for one name and which wins; features in each shape, and with `override: true`; any `persistent` or
+   `aspect` in a plan's `additionalConfigs`; and any `override.pvc`, `existing_claim` or `chart_storage` the stack
+   should have removed. **Run it on a copy of production before slice 2 is written.**
+1. **The registry, `SettingValue`, and writes that don't lose each other.** `configuration()` is rebuilt on it and
+   every test from slice 0 still passes: no behavior change. `updateSetting()` and `SettingsSnapshot::apply()` take
+   the row lock. `ShadowedImages` and `PlanValuesPreview` ask the resolver instead of reading `override` and
+   `configurations` themselves (the preview strips only the pins the plan sets, so a pin on another name shows in
+   the plan's preview today). `updateSetting()` gets the guard (logging, not throwing, until the audit is clean),
+   and `AppProfile::instanceSettings()` is added, for plugins.
+2. **The rule change, the migration, the fingerprint change.** Together in one release: pins start to apply to
+   persistent configurations, the ignored ones are set aside, the fingerprints read the registry (live values only,
+   without `override.chart`), and the fingerprints are re-stamped. With the proof above. It comes before the page,
+   so the page never offers a pin the code would ignore.
+3. **The components and the configuration section.** `SettingField`, `SettingsGroup`, `KeyValueEditor`,
+   `SystemSettings`, the settings route and form, and the page's Configuration, Organization options and System
+   sections. The Volumes card moves onto the shared parts. `PlanConfigurations` is not changed; it is the next
+   session's, and #306 touches it. **The textarea stays editable**, since it is still the only way to set a
+   feature's override, but from here it is given and accepts the settings without the system keys (secrets
+   included), and saves through the locked writer, so it can no longer erase what the system wrote.
 4. **Features** (see "Features, and overriding the plan's"). The Features section with the override switch and the
    feature's settings; one method for the override and the same follow-ups as the customer's change; the
-   customer's page showing an overridden feature read-only; one shape.
+   customer's page showing an overridden feature read-only; one shape. **With this the textarea becomes read-only**
+   (redacted, under System), since everything it was used for now has a place.
 5. **Customer-editable settings.** The account page renders self-registration and every `personalized`
    configuration, for any app, with `SettingField`, validated by the definition's own rules, passwords never sent
    back. Not yet traced, and to check first: what happens after a customer changes one (the fingerprint says the
    app is out of date; whether `Account\Applications@update` leads to the update, and who is told).
-6. **Cleanup.** Delete the old `override.chart.*` keys and the `settings` param, turn the guard into a throw in
-   production, remove the dead `FeaturesService::save()`.
+6. **Cleanup.** Delete `legacy.ignored_pins` and the `settings` param, turn the guard into a throw in production,
+   remove the dead `FeaturesService::save()`. After the plugins' releases that declare their keys and use `Volumes`.
 7. **System settings, last, view only.** SSO (provider, slug, whether a client is set, never the secret),
-   availability (since, previous status), maintenance, pending changes, the move flag. A structured view in
-   place of the redacted raw one. Any action stays where it is (maintenance has its button).
+   availability (since, previous status), maintenance, pending changes, the move flag, the plugin's keys. A
+   structured view in place of the redacted raw one. Any action stays where it is (maintenance has its button).
 
-Slices 0 and 1 are safe to merge on their own. 2 can ship alone. 3 is the one with risk and the proof. 4 to 7
-are independent of each other.
+0 and 1 are safe to merge on their own. 2 is the one with risk and the proof, and is much smaller than a data
+move: only the ignored pins move. 3 and 4 build on 1's registry and need 2 merged. 5 and 7 need 3's components.
 
 ## What the next session inherits
 
@@ -406,10 +418,13 @@ plan fixes, so the next session builds on it:
   configurations too, and `override` no longer holds bookkeeping.
 - **Plugin compatibility is additive.** Nothing a plugin may call or declare is removed or renamed; the old names
   keep working and are deprecated.
-- **System keys stay where they are.** They are declared and shown read only, and the textarea can no longer
-  touch them. Moving them to columns (as `db_password` was) or under a `system` key is not needed to make them
-  safe, and each key has many readers (`ClearSso::KEYS` alone is used by three actions). The chart identity is
-  the exception, because it is mixed into `override`.
+- **System keys stay where they are**, the release's name included. They are declared and shown read only, and
+  the textarea can no longer touch them. Moving them to columns (as `db_password` was) or under a `system` key is
+  not needed to make them safe, and each key has many readers (`ClearSso::KEYS` alone is used by three actions).
+  The release's name was the tempting one to move, out of `override` into `release.*`, but a name that comes out
+  different makes Helm lose the release, only Nextcloud's full name is pinned by a test (`NextcloudChartTest`), core reads them directly with
+  `setting('override.chart.<chart>.name')` as well as through `getOverride()`, and a plugin may do either. Reserving
+  `override.chart` gets the same clarity with none of that risk.
 - **No new free-form keys.** The page writes a pin or a value only for a declared configuration (the profile's, an
   extension's or the plan's `additionalConfigs`). An admin who needs one more adds it to the plan, which is where it
   belongs and where it is visible to every instance. Pins that exist already on undeclared names (ERPNext's
