@@ -3,6 +3,7 @@
 namespace App\Updates\Aspects;
 
 use App\AppInstance;
+use App\Support\Volumes\Volumes;
 use App\Updates\AspectInputs;
 use App\Updates\Fingerprint;
 use Illuminate\Support\Arr;
@@ -33,8 +34,9 @@ class ReleaseAspect extends Aspect
 
     /**
      * @param  bool  $with_images  false gives the fingerprint from before the images were part of it
+     * @param  bool  $with_volumes  false gives the fingerprint from before the volumes were part of it
      */
-    public function fingerprint(AppInstance $app_instance, bool $with_images = true): string
+    public function fingerprint(AppInstance $app_instance, bool $with_images = true, bool $with_volumes = true): string
     {
         $version = $app_instance->version;
         $plan = $app_instance->plan;
@@ -73,6 +75,32 @@ class ReleaseAspect extends Aspect
             $payload['images'] = $images;
         }
 
+        // The volumes the plan and the instance give, left out when there are none, so an app that has none is
+        // not out of date for a change that was made to the fingerprint. Not the size of a volume that follows
+        // the quota: that is written back by the release itself, as it grows
+        if ($with_volumes && $volumes = $this->volumes($app_instance)) {
+            $payload['volumes'] = $volumes;
+        }
+
         return Fingerprint::of($payload);
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function volumes(AppInstance $app_instance): array
+    {
+        $given = array_filter([
+            'plan' => (array) $app_instance->plan?->setting('volumes'),
+            'instance' => (array) $app_instance->setting('volumes'),
+        ]);
+
+        foreach (Volumes::for($app_instance)->all() as $name => $volume) {
+            if ($volume->followsQuota()) {
+                unset($given['instance'][$name]['size']);
+            }
+        }
+
+        return array_filter(array_map(fn ($volumes) => array_filter($volumes), $given));
     }
 }

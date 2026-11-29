@@ -11,6 +11,8 @@ use App\Integrations\ServerManagers\Kubernetes\Charts\NextcloudChart;
 use App\Integrations\ServerManagers\Kubernetes\Charts\WordpressChart;
 use App\Support\Facades\Application;
 use App\Support\Volumes\VolumeSettingsMigrator;
+use App\Updates\Aspects\ReleaseAspect;
+use App\UpdateState;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -58,13 +60,58 @@ class MigrateVolumes extends Command
             $this->collect("instance {$instance->id} ({$instance->label}, organization {$instance->organization_id})", $result['notes'], $notes);
         }
 
-        $this->components->info(($dry_run ? 'Would write ' : 'Wrote ')."volumes to {$counts['plans']} plans and {$counts['instances']} instances; {$counts['unchanged']} had nothing to add; {$counts['skipped']} skipped.");
+        if (! $dry_run) {
+            $counts['restamped'] = $this->restamp();
+        }
+
+        $this->components->info(($dry_run ? 'Would write ' : 'Wrote ')."volumes to {$counts['plans']} plans and {$counts['instances']} instances; {$counts['unchanged']} had nothing to add; {$counts['skipped']} skipped.".(isset($counts['restamped']) ? " {$counts['restamped']} up-to-date releases stamped with the volumes." : ''));
 
         foreach ($notes as $note) {
             $this->components->warn($note);
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The volumes are part of what a release is deployed as, and the apps that were up to date are still up to
+     * date: they render as they did. So each release that was current under the fingerprint without volumes is
+     * stamped with the one that has them. What was already out of date is left as it was.
+     */
+    private function restamp(): int
+    {
+        $aspect = new ReleaseAspect;
+        $restamped = 0;
+
+        AppInstance::query()->with('plan')->chunkById(100, function ($instances) use ($aspect, &$restamped) {
+            foreach ($instances as $instance) {
+                $state = UpdateState::where('app_instance_id', $instance->id)->where('aspect', $aspect->key())->first();
+
+                if (! $state) {
+                    continue;
+                }
+
+                try {
+                    if ($state->fingerprint !== $aspect->fingerprint($instance, true, false)) {
+                        continue;
+                    }
+
+                    $now = $aspect->fingerprint($instance);
+                } catch (\Throwable $exception) {
+                    // Worked out again by the next scan, which flags it if it did change
+                    $this->components->warn("Could not restamp the release of {$instance->label}: {$exception->getMessage()}");
+
+                    continue;
+                }
+
+                if ($now !== $state->fingerprint) {
+                    UpdateState::whereKey($state->id)->update(['fingerprint' => $now, 'current_fingerprint' => $now]);
+                    $restamped++;
+                }
+            }
+        });
+
+        return $restamped;
     }
 
     /**
