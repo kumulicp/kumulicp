@@ -5,6 +5,7 @@ return [
         'updated' => ':app volumes updated',
         'locked' => 'The settings of a volume in use can\'t be changed',
         'claim_not_allowed' => 'The claim can only be changed while the app is active',
+        'plan_updated' => 'Plan volumes updated. Apps already using a volume keep the settings it has.',
         'unknown' => 'The app has no such volume',
     ],
     'dashboard' => [

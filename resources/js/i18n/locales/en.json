@@ -738,6 +738,10 @@
       "massUpgradeConfirm": "Upgrade apps"
     },
     "volumes": {
+      "edit_defaults": "Edit defaults",
+      "plan_note": "What an app on this plan gets when it says nothing itself. An app already using a volume keeps the settings it has.",
+      "plan_quota": "Size follows the plan's storage",
+      "plan_modal_note": "Blank follows the app. These apply to apps whose volume is not in use yet.",
       "on": "On",
       "off": "Off",
       "default": "Cluster default",
