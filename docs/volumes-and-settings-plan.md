@@ -190,7 +190,7 @@ php artisan backup:charts                      # on the release AFTER: the "afte
    left as it was.)
 4. `php artisan volumes:verify <archive> --ignore=...`, with the patterns below, and look at every difference
    that is left. **Steps 2 to 4 are one maintenance window: until step 3 has run, the apps render without
-   their claims.**
+   their claims.** (R1, in the review, removes the window by running step 3 at deploy.)
 5. `php artisan backup:charts` again, and compare an app's file with its Helm values page.
 
 These differences are meant, and are what `--ignore` is for:
@@ -270,18 +270,115 @@ nothing written by opening it).
    `$volume->…()`; `appStorage()` is rewritten on the store; the profiles declare `$volumes` and lose their
    `persistence-*` configurations. **Slices 2 and 3 ship in one release**, since the code stops reading the
    old places in the same release that fills the new ones.
-4. **Replace `StorageHandover`.** The move, `AwaitVolume`, `SwitchServer` and the form use `Volumes`; a
-   handover for each volume the app has; the old class and `storageHandover()` go.
+4. **Replace `StorageHandover`.** The move, `AwaitVolume`, `SwitchServer` and the form use `Volumes`
+   (`VolumeHandover`): the one volume that takes a claim is given it, and an app with none, or several (the
+   generic app with more than one item), can only start with a new volume. The old class and `storageHandover()` go.
 5. **The forms.** A Volumes card on the plan page and a Volumes panel on the instance page, both built
    from the profile's `$volumes`, in place of `persistence-*` configurations and the JSON textarea for
    volumes.
 6. **The generic chart.** Its volumes are a list the plan defines (`persistence-N-name`, `mountPath`, ...),
    which does not fit a profile's fixed `$volumes`. It keeps its array configurations for the list, reads each
    volume's claim, class, mode and size from `volumes.<item name>`, and has its own migration.
-7. **Cleanup.** A later release deletes the old keys, and `ReleaseAspect` stops excluding `override.pvc`.
+7. **The fingerprint.** `ReleaseAspect` includes the plan's and the instance's `volumes` (left out when there
+   are none, and without the size of a volume that follows the quota, which the release writes back), so a
+   changed claim, class or mode shows the app as out of date. `volumes:migrate` stamps each release that was up
+   to date with the new fingerprint.
+8. **Fixes from the review** (below, "Review"), before the stack is merged: R1 to R4.
+9. **Claims that exist are grown** (R4): a release resizes a claim it was given when the volume should be bigger.
+10. **Cleanup.** A later release deletes the old keys, and `ReleaseAspect` stops excluding `override.pvc`;
+    `HelmChart::appStorage()`'s `chart_storage` ratchet goes (R13), and the generic plans' per-item
+    configurations that are no longer read (R9).
 
-The release fingerprint (`ReleaseAspect`) includes `volumes` from slice 3, with a re-stamp migration as
-`restamp_fingerprints_for_version_images` did, so a changed claim shows the app as out of date.
+**Where it is.** 0 is merged (#298). 1 to 7 are built and open as a stack, each PR based on the one before:
+#299 (store), #300 (migration), #301 to #303 (charts), #304 (verify), #305 and #306 (forms), #307 (handover),
+#308 (generic), #309 (fingerprint). They ship as one release. 8 to 10 are not built.
+
+## Review
+
+A review of the plan and of the stack (#299 to #309), once it was built, and what to change. **R1 to R4 should be
+done before the stack is merged**; the rest can follow.
+
+### Must fix
+
+**R1. Copy the settings when the code is deployed, not by hand after it.** Today the runbook has a window: from
+the release until someone runs `volumes:migrate`, every chart renders without its claim, class and mode, and an
+automatic rollout or any release in that window gives an app a new, empty volume. Instead, the copy runs in a
+database migration (it is already idempotent, writes with the query builder and never overwrites), with the
+re-stamp in the same migration, so `php artisan migrate` at deploy does both before anything renders.
+`volumes:migrate --dry-run` stays, to be run on a copy of production with the new code beforehand, and the
+command can still be run again. (The earlier note that a re-stamp in a database migration runs too early is only
+true when the copy is not in the same migration.)
+
+**R2. Saving a plan's configurations deletes its old volume keys.** `Configurations@update` replaces the plan's
+`configurations` with what the form sent, which is only the configurations the profile still lists, so the
+`persistence-*` keys are dropped the first time a plan is saved after the release. Before the copy has run that
+loses them; after it, it takes away the rollback the migration promises ("it never deletes"). Until the cleanup
+release, `update` keeps the stored keys the profile no longer lists (merge, not replace). R1 removes the first
+case, not the second.
+
+**R3. Opening the app edit page writes the instance's settings.** `VolumesForm::fields()` calls `Volume::size()`,
+which, for a volume that follows the quota, writes the larger size back (the ratchet) and saves the instance.
+A page view must not change anything. Split `size()` (what the size is: the largest of what was given and the
+quota, written nowhere) from a `grow()` that only the charts call when they render a release.
+
+**R4. A claim that exists is never grown.** A chart given `existingClaim` makes no claim of its own, so the size
+it is given is not used by anything: after a move to an existing claim, or a claim changed on the edit page, the
+quota grows, `volumes.data.size` grows and the page says so, and the claim stays the size it was. The customer
+pays for storage the app does not have. After a release, for each enabled volume with a claim: read the claim's
+`status.capacity.storage`; when the volume should be bigger, patch `spec.resources.requests.storage` (never
+smaller). This needs the class to allow expansion (`allowVolumeExpansion: true`), and some drivers grow the
+filesystem only when the pod restarts; when it can't, say so on the app (not fail the release). The edit page
+shows the claim's real size beside the size it should be.
+
+### Should fix
+
+**R5. "In use" is "enabled".** A volume that is turned off and on again is offered its settings again, though
+its old claim can still be there with the old class (a StatefulSet's claims are kept when it is deleted, by
+default) and would be used as it is. Record when a release first made the volume (`volumes.<name>.made_at`,
+written when a release with it on succeeds) and lock on that, or ask the cluster whether the claim exists.
+
+**R6. Changing the claim isn't checked.** The edit page's *Change claim* saves any name. Check that the claim is
+there and `Bound` in the app's namespace before saving, else the next release leaves the pod `Pending`; and say
+that the app restarts on the new claim at its next release, which, now that the volumes are in the fingerprint,
+may be an automatic one, as the app's update policy says.
+
+**R7. The fingerprint counts an empty field.** A volume whose claim was cleared (`claim: null`, as a move to a
+new volume leaves it) has a different fingerprint from one that never had a claim. Leave out null fields.
+
+**R8. `AppPlan::updateSetting()` writes a dotted name as one key** (`'volumes.data.size'` is a key of its own, not
+a path), and `Arr::get` finds that key first, so it would shadow what `PlanVolumes` writes as a path and never be
+cleared. Nothing in `app/` writes a plan's volumes that way today; it is a trap. It should use `Arr::set`, as
+`AppInstance::updateSetting()` does (check its other callers first).
+
+**R9. The generic app's plan has no Volumes card**, since its volumes are made per instance from the plan's
+items. Make the plan's volumes from the plan's items (the migrator already resolves them: share it). Also, a
+generic plan's extra items (`persistence-1-*` and on, in `additionalConfigs`) still have `size`, `accessMode`,
+`storageClass` and `existingClaim` configurations, which are no longer read and show on the configurations
+page; hide them now and delete them in the cleanup.
+
+**R10. A generic instance's own item size now grows with the quota.** Before, a size set on an instance stayed
+that size. It never shrinks, so nothing breaks, but `volumes:verify` will show the size for an instance whose
+quota is larger than the size it had. Add it to the runbook's meant differences, or keep an instance's own size
+as a fixed one.
+
+### Simpler
+
+**R11.** `PlanVolumes::fields()` works out a volume's plan value and default itself, the way `Volume` does; make
+`Volume` work from a plan alone (no instance) and use it, so there is one place that decides what a volume is.
+
+**R12.** `volumes:migrate` still counts and prints `skipped`, which is always 0 now that the generic app is
+migrated.
+
+**R13.** `HelmChart::appStorage()` keeps the `chart_storage` ratchet for an app with no `data` volume. Every
+profile has one by default; only a profile that removes it (the generic app, a catalog chart with no volume) can
+get there, and neither calls it. Remove it in the cleanup.
+
+### How it is merged
+
+**R14.** Eleven PRs that only work together. Merge them, in order, into one branch (`volumes/release`) and
+let CI run the whole suite there: many tests could not be run while building this (the update drift and rollout
+tests, `ChartIdentityTest`, `NextcloudEnvVarsTest` need LDAP), and one move test ("stops the app, waits for its
+volume, installs it on the new server") fails before and after. Then merge that one branch to `main`.
 
 ## Decisions I made, which you can overrule
 
