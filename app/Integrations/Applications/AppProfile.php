@@ -110,28 +110,6 @@ class AppProfile
         return collect($features);
     }
 
-    /**
-     * Where the volume that holds the app's files, and can be given a claim that exists, keeps what a move gives it
-     * (App\Support\StorageHandover), in the instance's settings; null when the app has none. It is the same for every
-     * app, since they all keep a volume at `volumes.<name>` (see App\Support\Volumes\Volumes). Each entry has a `path`
-     * (dot notation).
-     *
-     * @return array<string, array<string, mixed>>|null
-     */
-    public function storageHandover(AppInstance $app_instance): ?array
-    {
-        if (! ($this->volumes()['data']['claim'] ?? false)) {
-            return null;
-        }
-
-        return [
-            'claim' => ['path' => 'volumes.data.claim'],
-            'access_mode' => ['path' => 'volumes.data.access_mode'],
-            'storage_class' => ['path' => 'volumes.data.storage_class'],
-            'size' => ['path' => 'volumes.data.size'],
-        ];
-    }
-
     public function configuration(string $config)
     {
         return Arr::get($this->configurations, $config);

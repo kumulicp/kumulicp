@@ -256,7 +256,7 @@ changes the hub's app; nothing here is allowed to fail the move:
 | Nextcloud hub (`NextcloudEnvVars`, `NextcloudJobChart`) | The directory-reader account (`ldap:provision-directory-reader`) is reachable from the new cluster, and its secrets exist in the new namespace (the hub's organization slug). Group folders are on the volume, so they move with it. |
 | Ingress host list | Rebuilt from the non-deactivated children on the first release on the new cluster. Add a child-host check to `Verify` (log a warning per host that does not answer, do not fail the move). |
 | TLS | One certificate per child host. cert-manager on the new cluster only issues them once DNS points there, so they appear after `RefreshDns`. Say so in the runbook. |
-| Volume handover | Same as any app (`StorageHandover`). The volume holds every child's data, so the confirm message names the children. The hub's quota is what `StorageHandover::fields()` uses; children's `storage_quota` must not be added on top. |
+| Volume handover | Same as any app (`VolumeHandover`). The volume holds every child's data, so the confirm message names the children. The hub's quota is what `VolumeHandover::fields()` uses; children's `storage_quota` must not be added on top. |
 
 ## Phase 4: database and SSO moves for a hub
 

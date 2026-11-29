@@ -31,7 +31,7 @@ uses(TestsApplicationLifecycle::class, TestsWithServerInterfaces::class);
 
 afterEach(function () {
     $this->restoreServerInterfaces();
-    DemoAppProfile::$storage_handover = null;
+    DemoAppProfile::$claims = false;
 });
 
 beforeEach(function () {
@@ -267,7 +267,7 @@ it('refuses to move the app to an app server that can\'t reach its database yet'
 });
 
 it('starts the move with the volume chosen', function () {
-    DemoAppProfile::$storage_handover = (new NextcloudProfile)->storageHandover(new AppInstance);
+    DemoAppProfile::$claims = true;
     $new = moveWebServer('new-cluster');
     $storage = ['volume' => 'existing', 'claim' => 'restored-data', 'access_mode' => 'ReadWriteMany'];
 
@@ -282,7 +282,7 @@ it('starts the move with the volume chosen', function () {
 });
 
 it('does not start the move with a volume that is not chosen properly', function () {
-    DemoAppProfile::$storage_handover = (new NextcloudProfile)->storageHandover(new AppInstance);
+    DemoAppProfile::$claims = true;
     $new = moveWebServer('new-cluster');
 
     Action::shouldReceive('execute')->never();
@@ -297,7 +297,7 @@ it('does not start the move with a volume that is not chosen properly', function
         ->assertSessionHasErrors('storage.volume');
 
     // A chart that can't be given one that exists
-    DemoAppProfile::$storage_handover = null;
+    DemoAppProfile::$claims = false;
 
     $this->actingAs($this->admin)
         ->post(moveWebUrl($this).'/move-web', ['web_server_id' => $new->id, 'storage' => ['volume' => 'existing', 'claim' => 'restored-data']])

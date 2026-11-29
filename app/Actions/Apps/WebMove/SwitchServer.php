@@ -6,7 +6,7 @@ use App\Actions\ActionResult;
 use App\Actions\Apps\ApplicationWebMove;
 use App\Actions\Steps\Step;
 use App\OrgServer;
-use App\Support\StorageHandover;
+use App\Support\Volumes\VolumeHandover;
 use App\Task;
 
 /**
@@ -43,9 +43,9 @@ class SwitchServer extends Step
         $volume = AwaitVolume::chosen($task) ?? [];
 
         // What was there is saved on the task as soon as it is changed, for the rollback
-        if (StorageHandover::supports($app_instance) && ! empty($volume['volume'])) {
+        if (VolumeHandover::supports($app_instance) && ! empty($volume['volume'])) {
             $task->custom_values = array_merge($task->customValues(), [
-                'storage_snapshot' => StorageHandover::apply($app_instance, $volume),
+                'storage_snapshot' => VolumeHandover::apply($app_instance, $volume),
             ]);
             $task->save();
         }
@@ -84,7 +84,7 @@ class SwitchServer extends Step
         $snapshot = $task->getValue('storage_snapshot');
 
         if (is_array($snapshot)) {
-            StorageHandover::restore($task->app_instance, $snapshot);
+            VolumeHandover::restore($task->app_instance, $snapshot);
         }
 
         return null;

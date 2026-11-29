@@ -3,7 +3,7 @@
 use App\Integrations\Applications\HelmForge\HelmForgeChart;
 use App\Integrations\Applications\HelmForge\HelmForgeProfile;
 use App\Support\Facades\Application;
-use App\Support\StorageHandover;
+use App\Support\Volumes\VolumeHandover;
 use Tests\Support\Applications\DemoAppProfile;
 use Tests\Support\Applications\VolumeFixtures as Fixtures;
 use Tests\Support\TestSupports;
@@ -23,7 +23,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    DemoAppProfile::$storage_handover = null;
+    DemoAppProfile::$claims = false;
 });
 
 it('deploys each instance with the chart it runs, though they are the same app', function () {
@@ -36,12 +36,11 @@ it('deploys each instance with the chart it runs, though they are the same app',
 
 it('reads the volume layout of the instance from the chart it runs, not from its app', function () {
     // What the app's own chart says, which the demo profile is told
-    DemoAppProfile::$storage_handover = ['claim' => ['path' => 'existing_claim'], 'access_mode' => ['path' => 'existing_mode']];
+    DemoAppProfile::$claims = true;
 
     // The added catalog chart says its own: it is never given an access mode
-    expect(StorageHandover::fields($this->own))->toBe(['claim', 'access_mode'])
-        ->and(StorageHandover::fields($this->added))->toBe(['claim', 'storage_class', 'size'])
-        ->and(StorageHandover::map($this->added)['claim'])->toBe(['path' => 'volumes.data.claim']);
+    expect(VolumeHandover::fields($this->own))->toBe(['claim', 'access_mode', 'storage_class', 'size'])
+        ->and(VolumeHandover::fields($this->added))->toBe(['claim', 'storage_class', 'size']);
 });
 
 it('gives the instance on the added chart its claim at the place that chart was detected to take it', function () {

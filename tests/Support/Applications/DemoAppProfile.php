@@ -14,11 +14,14 @@ class DemoAppProfile extends AppProfile
     public static bool $multisite = false;
 
     // Set while a test needs the app's chart to be one that can be given a volume that already exists
-    public static ?array $storage_handover = null;
+    public static bool $claims = false;
 
-    public function storageHandover(AppInstance $app_instance): ?array
+    public function volumes(): array
     {
-        return static::$storage_handover;
+        $volumes = parent::volumes();
+        $volumes['data']['claim'] = static::$claims;
+
+        return $volumes;
     }
 
     // Set while a test needs the app to be one that signs people in through an SSO server

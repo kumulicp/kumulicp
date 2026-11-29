@@ -3,7 +3,6 @@
 namespace App\Integrations\Applications\HelmForge;
 
 use App\AppChart;
-use App\AppInstance;
 use App\Application;
 use App\Integrations\Applications\AppProfile;
 use Illuminate\Support\Arr;
@@ -42,16 +41,15 @@ class HelmForgeProfile extends AppProfile
      */
     public function volumes(): array
     {
-        return $this->has_volume ? parent::volumes() : [];
-    }
+        if (! $this->has_volume) {
+            return [];
+        }
 
-    public function storageHandover(AppInstance $app_instance): ?array
-    {
+        $volumes = parent::volumes();
+
         // Its chart is never given an access mode
-        $handover = parent::storageHandover($app_instance);
+        unset($volumes['data']['access_mode']);
 
-        unset($handover['access_mode']);
-
-        return $handover;
+        return $volumes;
     }
 }
