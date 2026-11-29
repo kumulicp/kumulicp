@@ -225,7 +225,29 @@ is a contract, and this plan only adds to it.
   belongs to a plugin is not mistaken for a stray one.
 - **The migration covers plugin apps' data** (same columns), proved by `backup:charts`, which includes them. Tests
   use a plugin-style profile (like `tests/Support/Applications/DemoAppProfile`) that declares `personalized`.
-- **Before slice 3, read the ERPNext plugin's profile and charts** for the keys it writes and reads.
+
+### What the ERPNext plugin does (read from `kumulicp-plugins/erpnext-app`)
+
+- **Its own top-level keys**, all written with `updateSetting()`: `initial_setup_complete` (bool),
+  `social_login_key.name`, `erpnext_api_key` (plain; it is an id) and `erpnext_api_secret` (encrypted). These are
+  what `AppProfile::instanceSettings()` is for: the plugin declares them as `system`, and they show read-only under
+  System.
+- **`personalized` is used on two configurations**, `timezone` and `currency`, both `enum`s with long option lists,
+  so `SettingField`'s select has to be searchable. This is the customer page's first real case.
+- **A free-form pin.** `adminUsername()` and `ApiToken` read `getOverride('username')`, and `username` is **not** a
+  declared configuration in that profile: the pin is hand-written JSON today. So "no free-form keys" has an
+  exception to handle: `getOverride()` keeps reading undeclared pins, they are listed under System as "pinned, not
+  declared" so they are not invisible, and the plugin declares `username` (persistent, default `Administrator`) in
+  its next release so the page can edit it.
+- **Shared-app hubs.** The chart reads the hub's settings (`$hub->configuration(...)`, `$hub->setting(...)`), not the
+  child's. `SettingValue` resolves for the instance it is given, as `configuration()` does, and the page for a child
+  says which values come from its hub (read-only, with a link) and which are its own.
+- **It still reads the old volume keys** (`chart_storage`, `override.pvc.*`, `persistence-*`). It moves to
+  `Volumes` in its own update, gated with `CoreVersion::satisfies()`; this plan doesn't depend on it, but the
+  cleanup slice (which deletes old keys) must wait for that release.
+- **Slice 3 still reads the plugin's charts again** before the chart identity move: they call
+  `setOverrideIfEmpty("chart.{$chart}.name", ...)` and `getOverride('chart.values.fullNameOverride')`, which is the
+  compatibility the wrappers above exist for.
 
 ## The migration
 
@@ -337,9 +359,10 @@ plan fixes, so the next session builds on it:
   touch them. Moving them to columns (as `db_password` was) or under a `system` key is not needed to make them
   safe, and each key has many readers (`ClearSso::KEYS` alone is used by three actions). The chart identity is
   the exception, because it is mixed into `override`.
-- **No free-form keys.** An instance can hold only a value for a declared configuration (the profile's, an extension's
-  or the plan's `additionalConfigs`). An admin who needs one more adds it to the plan, which is where it belongs and
-  where it is visible to every instance. The audit says whether this loses anything.
+- **No new free-form keys.** The page writes a pin or a value only for a declared configuration (the profile's, an
+  extension's or the plan's `additionalConfigs`). An admin who needs one more adds it to the plan, which is where it
+  belongs and where it is visible to every instance. Pins that exist already on undeclared names (ERPNext's
+  `username`) keep working through `getOverride()` and are listed read-only until declared.
 - **`persistent` keeps its name**, meaning "fixed when activated". Renaming it touches every declaration for
   no behavior.
 - **The YAML editor stays for the Helm subchart blobs** (`redis`, `mariadb`), which are real nested values. The
@@ -367,8 +390,8 @@ Decided:
 3. **`personalized` stays.** Plugins use it (the ERPNext one), and it is worth having for the built-in apps. Slice 5
    builds the customer's page for it, and the plan overhaul adds plan-level control.
 
-Open:
+Resolved by reading the ERPNext plugin: it keeps four keys of its own (see "Plugins"), uses `personalized` for
+`timezone` and `currency`, and reads one undeclared pin (`username`). Nothing in it needs the textarea, once
+`username` is declared.
 
-4. **Does the ERPNext plugin write its own keys into an instance's settings?** I can't see its code. The audit will
-   find out from data, but if you know, tell me now, and slice 0 and `AppProfile::instanceSettings()` are
-   shaped around it.
+Open: none.
