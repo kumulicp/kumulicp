@@ -84,7 +84,7 @@ class ApplicationWebMove extends ApplicationServerMove
 
     /**
      * @param  array<string, mixed>  $storage  What the app's chart is to be given for its volume
-     *                                         (StorageHandover): chosen here, so that the move does
+     *                                         (VolumeHandover): chosen here, so that the move does
      *                                         not have to stop and ask for it
      */
     public function __construct(AppInstance $app_instance, Server $target_server, array $storage, ?Server $database_server = null, ?Server $sso_server = null)

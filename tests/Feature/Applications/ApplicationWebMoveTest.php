@@ -46,11 +46,11 @@ beforeEach(function () {
     $this->setupFakeServerInterfaces();
     $this->fakeNotificationsAndMail();
     // The chart can be given a volume that exists, unless a test says it can't
-    DemoAppProfile::$storage_handover = (new NextcloudProfile)->storageHandover(new AppInstance);
+    DemoAppProfile::$claims = true;
 });
 
 afterEach(function () {
-    DemoAppProfile::$storage_handover = null;
+    DemoAppProfile::$claims = false;
     DemoAppProfile::$sso = false;
     $this->restoreServerInterfaces();
 });
@@ -506,7 +506,7 @@ it('does not wait at all for an app that is to start with a new volume', functio
     // Nothing to restore: it goes straight on, and the old volume's claim is not looked for there
     expect($task->status)->toBe(TaskStatus::COMPLETE)
         ->and(AwaitConfirmation::waiting($instance))->toBeNull()
-        ->and($instance->fresh()->setting('volumes.data.claim'))->toBe('');
+        ->and($instance->fresh()->setting('volumes.data.claim'))->toBeNull();
 });
 
 it('keeps the volume that was chosen when it is started over', function () {

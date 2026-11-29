@@ -75,6 +75,9 @@ it('sanitizes label values to be valid kubernetes labels', function () {
 });
 
 it('points the nextcloud job at the release claim without asking the cluster', function () {
+    // Nextcloud's volume takes a claim, which the demo app's does not unless it is told
+    DemoAppProfile::$claims = true;
+
     $organization = Organization::factory()->create();
     $app_instance = chartLabelsAppInstance($organization);
     $app_instance->updateSetting('override.chart.values.fullNameOverride', "{$organization->slug}-nextcloud-{$app_instance->id}");
@@ -86,4 +89,6 @@ it('points the nextcloud job at the release claim without asking the cluster', f
     $app_instance->updateSetting('volumes.data.claim', 'my-claim');
 
     expect((new NextcloudJobChart($organization, $app_instance))->persistentVolumeClaim())->toBe('my-claim');
+
+    DemoAppProfile::$claims = false;
 });

@@ -12,7 +12,7 @@ use App\Task;
  * one, under a claim of its own (a restore that comes back under the name the chart would make
  * collides with the claim the chart makes).
  *
- * What the chart is to be given (StorageHandover) is chosen when the move is started, and is on the
+ * What the chart is to be given (VolumeHandover) is chosen when the move is started, and is on the
  * task (`storage`); an app that is to start with a new, empty volume has nothing to restore, so it
  * does not wait at all. For an existing one, this only waits to be told it has been restored.
  */

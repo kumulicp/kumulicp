@@ -28,8 +28,9 @@ use App\Support\SafeErrorMessage;
 use App\Support\ServerChoices;
 use App\Support\ServerReach;
 use App\Support\SharedAppContext;
-use App\Support\StorageHandover;
 use App\Support\Volumes\Volume;
+use App\Support\Volumes\VolumeHandover;
+use App\Support\Volumes\VolumeRules;
 use App\Support\Volumes\Volumes;
 use App\Support\Volumes\VolumesForm;
 use App\Task;
@@ -591,9 +592,9 @@ class Applications extends Controller
                 'ready' => $requirements->every(fn (array $requirement) => $requirement['reachable']),
                 // What the chart can be given for its volume
                 'storage' => [
-                    'supports_existing' => StorageHandover::supports($app),
-                    'fields' => StorageHandover::fields($app),
-                    'access_modes' => StorageHandover::ACCESS_MODES,
+                    'supports_existing' => VolumeHandover::supports($app),
+                    'fields' => VolumeHandover::fields($app),
+                    'access_modes' => VolumeRules::ACCESS_MODES,
                 ],
             ],
         ];
@@ -666,7 +667,7 @@ class Applications extends Controller
             'sso_server_id' => 'nullable|integer|exists:servers,id',
             // What the chart is to be given for the app's volume, chosen now so that the move does not stop to ask
             'storage' => 'required|array',
-            ...StorageHandover::rulesFor($app, 'storage.'),
+            ...VolumeHandover::rulesFor($app, 'storage.'),
             // The apps that run in its release are stopped with it, which is agreed to
             'acknowledge' => $app->children()->notDeactivated()->exists() ? 'accepted' : 'nullable|boolean',
         ]);

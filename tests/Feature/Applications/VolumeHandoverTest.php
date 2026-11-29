@@ -2,12 +2,11 @@
 
 use App\AppInstance;
 use App\Application;
-use App\Integrations\Applications\CiviCRMStandalone\CiviCRMStandaloneProfile;
 use App\Integrations\Applications\HelmForge\HelmForgeProfile;
-use App\Integrations\Applications\Nextcloud\NextcloudProfile;
-use App\Integrations\Applications\Wordpress\WordpressProfile;
-use App\Support\StorageHandover;
+use App\Support\Volumes\VolumeHandover;
+use App\Support\Volumes\VolumeRules;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Tests\Support\Applications\DemoAppProfile;
 use Tests\Support\TestSupports;
 
@@ -27,14 +26,8 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    DemoAppProfile::$storage_handover = null;
+    DemoAppProfile::$claims = false;
 });
-
-// What every app is given, as the demo app's chart
-function dataVolumeMap(): array
-{
-    return (new NextcloudProfile)->storageHandover(new AppInstance);
-}
 
 // A catalog chart that was detected to keep a volume
 function catalogProfile(): HelmForgeProfile
@@ -45,43 +38,28 @@ function catalogProfile(): HelmForgeProfile
     return new HelmForgeProfile($application);
 }
 
-it('is the same place for every app, since they all keep a volume at volumes.<name>', function () {
-    $map = [
-        'claim' => ['path' => 'volumes.data.claim'],
-        'access_mode' => ['path' => 'volumes.data.access_mode'],
-        'storage_class' => ['path' => 'volumes.data.storage_class'],
-        'size' => ['path' => 'volumes.data.size'],
-    ];
-
-    expect((new NextcloudProfile)->storageHandover(new AppInstance))->toBe($map)
-        ->and((new WordpressProfile)->storageHandover(new AppInstance))->toBe($map)
-        ->and((new CiviCRMStandaloneProfile)->storageHandover(new AppInstance))->toBe($map);
+it('never gives a catalog chart an access mode, and has no volume for a chart with none', function () {
+    expect(catalogProfile()->volumes()['data'])->not->toHaveKey('access_mode')
+        ->and((new HelmForgeProfile(new Application))->volumes())->toBe([]);
 });
 
-it('never gives a catalog chart an access mode, and has no way to give a claim to a chart with no volume', function () {
-    expect(catalogProfile()->storageHandover(new AppInstance))->not->toHaveKey('access_mode')
-        ->toHaveKeys(['claim', 'storage_class', 'size'])
-        ->and((new HelmForgeProfile(new Application))->storageHandover(new AppInstance))->toBeNull();
-});
+it('has no way to give a claim to an app whose volume takes none', function () {
+    expect(VolumeHandover::supports($this->appInstance))->toBeFalse()
+        ->and(VolumeHandover::fields($this->appInstance))->toBe([])
+        ->and(VolumeHandover::rulesFor($this->appInstance)['volume'])->toEqual(['required', Rule::in(['new'])]);
 
-it('has no way to give a claim to a profile that does not say', function () {
-    DemoAppProfile::$storage_handover = null;
-
-    expect(StorageHandover::supports($this->appInstance))->toBeFalse()
-        ->and(StorageHandover::fields($this->appInstance))->toBe([]);
-
-    StorageHandover::apply($this->appInstance, ['volume' => 'new']);
+    VolumeHandover::apply($this->appInstance, ['volume' => 'new']);
 })->throws(LogicException::class);
 
-it('lists the fields the chart can be given', function () {
-    DemoAppProfile::$storage_handover = catalogProfile()->storageHandover(new AppInstance);
+it('lists the fields the chart can be given, which are the same for every app that keeps its volume at volumes.data', function () {
+    DemoAppProfile::$claims = true;
 
-    expect(StorageHandover::supports($this->appInstance))->toBeTrue()
-        ->and(StorageHandover::fields($this->appInstance))->toBe(['claim', 'storage_class', 'size']);
+    expect(VolumeHandover::supports($this->appInstance))->toBeTrue()
+        ->and(VolumeHandover::fields($this->appInstance))->toBe(['claim', 'access_mode', 'storage_class', 'size']);
 });
 
 it('needs a claim for an existing volume, and a decision between existing and new', function (array $data, bool $valid) {
-    expect(Validator::make($data, StorageHandover::rules())->passes())->toBe($valid);
+    expect(Validator::make($data, VolumeRules::rules())->passes())->toBe($valid);
 })->with([
     'existing with a claim' => [['volume' => 'existing', 'claim' => 'restored-data'], true],
     'existing without one' => [['volume' => 'existing'], false],
@@ -95,11 +73,11 @@ it('needs a claim for an existing volume, and a decision between existing and ne
 ]);
 
 it('writes the claim and the volume settings where the chart reads them', function () {
-    DemoAppProfile::$storage_handover = dataVolumeMap();
+    DemoAppProfile::$claims = true;
     $this->appInstance->settings = ['volumes' => ['data' => ['claim' => 'old-claim', 'storage_class' => 'old-class']]];
     $this->appInstance->save();
 
-    $before = StorageHandover::apply($this->appInstance, [
+    $before = VolumeHandover::apply($this->appInstance, [
         'volume' => 'existing',
         'claim' => 'restored-data',
         'access_mode' => 'ReadWriteMany',
@@ -122,36 +100,36 @@ it('writes the claim and the volume settings where the chart reads them', functi
 });
 
 it('clears a claim kept from the old volume when the app is to have a new one', function () {
-    DemoAppProfile::$storage_handover = dataVolumeMap();
+    DemoAppProfile::$claims = true;
     $this->appInstance->settings = ['volumes' => ['data' => ['claim' => 'old-claim']]];
     $this->appInstance->save();
 
-    StorageHandover::apply($this->appInstance, ['volume' => 'new']);
+    VolumeHandover::apply($this->appInstance, ['volume' => 'new']);
 
-    expect($this->appInstance->fresh()->settings['volumes']['data']['claim'])->toBe('');
+    expect($this->appInstance->fresh()->settings['volumes']['data']['claim'])->toBeNull();
 });
 
 it('leaves what is not given alone', function () {
-    DemoAppProfile::$storage_handover = dataVolumeMap();
+    DemoAppProfile::$claims = true;
     $this->appInstance->settings = ['volumes' => ['data' => ['access_mode' => 'ReadWriteOnce']]];
     $this->appInstance->save();
 
-    StorageHandover::apply($this->appInstance, ['volume' => 'existing', 'claim' => 'restored-data']);
+    VolumeHandover::apply($this->appInstance, ['volume' => 'existing', 'claim' => 'restored-data']);
 
     expect($this->appInstance->fresh()->settings['volumes']['data'])->toBe(['access_mode' => 'ReadWriteOnce', 'claim' => 'restored-data']);
 });
 
 it('puts back exactly what was there', function () {
-    DemoAppProfile::$storage_handover = dataVolumeMap();
+    DemoAppProfile::$claims = true;
     $original = ['volumes' => ['data' => ['claim' => 'old-claim', 'access_mode' => 'ReadWriteOnce']], 'other' => 'kept'];
     $this->appInstance->settings = $original;
     $this->appInstance->save();
 
-    $before = StorageHandover::apply($this->appInstance, ['volume' => 'existing', 'claim' => 'restored-data', 'access_mode' => 'ReadWriteMany', 'size' => 50]);
+    $before = VolumeHandover::apply($this->appInstance, ['volume' => 'existing', 'claim' => 'restored-data', 'access_mode' => 'ReadWriteMany', 'size' => 50]);
     // It goes through the task's saved values on the way
     $before = json_decode(json_encode($before), true);
 
-    StorageHandover::restore($this->appInstance->fresh(), $before);
+    VolumeHandover::restore($this->appInstance->fresh(), $before);
 
     expect($this->appInstance->fresh()->settings)->toBe($original);
 });
