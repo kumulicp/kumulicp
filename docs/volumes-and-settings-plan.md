@@ -316,7 +316,7 @@ loses them; after it, it takes away the rollback the migration promises ("it nev
 release, `update` keeps the stored keys the profile no longer lists (merge, not replace). R1 removes the first
 case, not the second.
 
-**R3. Opening the app edit page writes the instance's settings.** `VolumesForm::fields()` calls `Volume::size()`,
+**R3. Opening the app edit page writes the instance's settings.** *Done: `size()` writes nothing; the charts call `grow()`.* `VolumesForm::fields()` calls `Volume::size()`,
 which, for a volume that follows the quota, writes the larger size back (the ratchet) and saves the instance.
 A page view must not change anything. Split `size()` (what the size is: the largest of what was given and the
 quota, written nowhere) from a `grow()` that only the charts call when they render a release.

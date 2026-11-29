@@ -188,7 +188,7 @@ abstract class HelmChart extends Chart
 
         foreach ($workloads as $key => [$name, $takes_access_mode]) {
             $volume = $volumes->get($name);
-            $persistence = ['enabled' => $volume->enabled(), 'size' => $volume->size().'Gi', 'storageClass' => $volume->storageClass()];
+            $persistence = ['enabled' => $volume->enabled(), 'size' => $volume->grow().'Gi', 'storageClass' => $volume->storageClass()];
 
             if ($takes_access_mode) {
                 $persistence['accessMode'] = $volume->accessMode();
@@ -213,7 +213,7 @@ abstract class HelmChart extends Chart
         $volumes = Volumes::for($this->app_instance, $this->app_storage);
 
         if ($volumes->has('data')) {
-            return $volumes->get('data')->size();
+            return $volumes->get('data')->grow();
         }
 
         // The generic app has no volume of that name: its volumes are a list the plan defines, and the ones

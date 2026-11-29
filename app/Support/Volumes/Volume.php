@@ -55,11 +55,11 @@ final class Volume
     }
 
     /**
-     * The size, in Gi, the volume is made with.
+     * The size, in Gi, the volume is made with. It writes nothing, so a page or a fingerprint can ask.
      *
      * One with a size of its own is the instance's, else the plan's, else the profile's. One that follows the
      * quota is the quota, which only ever grows: a claim can't be made smaller, so the largest size it has been
-     * given is kept. A chart given the storage of its release (a shared app's) is that, and keeps nothing.
+     * given is kept (see grow()). A chart given the storage of its release (a shared app's) is that, and keeps nothing.
      */
     public function size(): int
     {
@@ -71,16 +71,22 @@ final class Volume
             return $release_storage;
         }
 
-        $given = (int) $this->own('size');
-        $quota = $this->volumes->quota();
+        return max(1, (int) $this->own('size'), $this->volumes->quota());
+    }
 
-        // Not a 0: the next release would take it for the size
-        if ($quota > $given) {
-            $this->volumes->assign($this->name, ['size' => $quota]);
-            $given = $quota;
+    /**
+     * The size, as size(), for a chart that renders a release: a volume that follows the quota keeps the
+     * largest size it has been given, so the next release does not make it smaller when the quota is.
+     */
+    public function grow(): int
+    {
+        $size = $this->size();
+
+        if ($this->followsQuota() && ! $this->volumes->releaseStorage() && $size > (int) $this->own('size') && $this->volumes->quota() > 0) {
+            $this->volumes->assign($this->name, ['size' => $size]);
         }
 
-        return max(1, $given);
+        return $size;
     }
 
     public function storageClass(): string
