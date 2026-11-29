@@ -50,6 +50,25 @@ final class VolumeSettingsMigrator
     public function __construct(private string $layout) {}
 
     /**
+     * The configurations of `$stored` that are a place a chart used to keep a volume in. They are no longer on
+     * the plan's configurations page, so a save of it would drop them; they are kept until the cleanup release
+     * deletes them, so the code from before the migration can still be rolled back to.
+     *
+     * @param  array<string, mixed>  $stored
+     * @return array<string, mixed>
+     */
+    public static function legacyConfigurations(array $stored): array
+    {
+        $names = array_unique(array_merge(...array_map('array_values', array_values(self::DATA))));
+
+        return array_filter(
+            $stored,
+            fn ($name) => in_array($name, $names, true) || preg_match('/^persistence-\d+-(size|accessMode|storageClass|existingClaim)$/', (string) $name),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
      * What to add to a plan's settings.
      *
      * @param  array<string, mixed>  $settings  the plan's, as stored

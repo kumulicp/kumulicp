@@ -309,7 +309,7 @@ re-stamp in the same migration, so `php artisan migrate` at deploy does both bef
 command can still be run again. (The earlier note that a re-stamp in a database migration runs too early is only
 true when the copy is not in the same migration.)
 
-**R2. Saving a plan's configurations deletes its old volume keys.** `Configurations@update` replaces the plan's
+**R2. Saving a plan's configurations deletes its old volume keys.** *Done: both the plan's page and the bulk edit keep them.* `Configurations@update` replaces the plan's
 `configurations` with what the form sent, which is only the configurations the profile still lists, so the
 `persistence-*` keys are dropped the first time a plan is saved after the release. Before the copy has run that
 loses them; after it, it takes away the rollback the migration promises ("it never deletes"). Until the cleanup
