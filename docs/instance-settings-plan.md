@@ -66,7 +66,7 @@ Every key in `app_instances.settings`, on `main`. "Fingerprint" is whether a cha
 |---|---|---|---|---|---|---|
 | `configurations.<name>` | scalar, list or map by config `type` | `resetSettings()` (the plan's persistent values, at activation), `ApplicationActivate` (the activation form, any config), `Account\Applications@update` (the customer), the textarea | `configuration()` only when `persistent` or `personalized`; `personalized_settings()`; `ShadowedImages`; the aspects | admin (at activation), customer | yes, by the config's `aspect` (default `release`) | **kept: the instance's own layer**; dead keys dropped |
 | `override.<name>` | same | the textarea only | `configuration()` only when not `persistent`; `ShadowedImages`; the aspects | admin | yes | **kept: the admin's pin**, on any configuration, with a UI |
-| `features.<name>` | `{name, status, override, settings}` | `FeaturesService::update()` (the org's optional features), activation, the textarea | `FeaturesService`, `FeatureAspect`, `AspectInputs`, the five Nextcloud addons (`features.<x>.status`) | org (optional), admin (`override`) | yes | normalize one shape; UI for `override` |
+| `features.<name>` | `{name, status, override, settings}` | `FeaturesService::update()` (the customer's optional features, and a snapshot of every feature's effective status), activation, the textarea | `FeaturesService`, `FeatureAspect`, `AspectInputs`, the five Nextcloud addons (`features.<x>.status`) | customer (optional), admin (`override`) | yes | **kept and built out**: the admin's override of the plan, per app (see "Features") |
 | `volumes.<name>.*` | `{enabled, size, storage_class, access_mode, claim}` | the Volumes card, `volumes:migrate`, `Volume::size()` | `Volumes`, the charts | admin | yes (since #309) | done by the stack |
 | `self_registration_enabled` | bool | `Account\Applications@update` | `selfRegistrationEnabled()` | org | no | keep; declare it |
 
@@ -117,7 +117,7 @@ Every instance setting is one of four kinds. The kind decides how it is resolved
 | Kind | What it is | Resolves | Edited |
 |---|---|---|---|
 | **value** | a configuration | the admin's pin, else the instance's own, else the plan's, else the profile's default | field component, reset to inherit |
-| **feature** | on, off, or optional, with settings | the plan says; the instance's `override` pins its own | switch plus the feature's `admin_settings()` |
+| **feature** | on, off, or optional, with settings | the admin's override, else the customer's choice (when the plan says optional), else the plan | override switch, status and the feature's `admin_settings()` |
 | **volume** | a persistent volume | instance, else plan, else profile (as built) | the Volumes card (as built) |
 | **system** | the system's bookkeeping | not resolved | not edited; shown read-only |
 
@@ -192,8 +192,8 @@ What changes, on purpose, with the migration built so that no app renders differ
   declares its own `group` (see the next session).
 - **`KeyValueEditor.vue`**: for the flat maps (`ingress-annotations`, the generic `env`), so they are rows, not
   text. `YamlEditor` stays for what is truly structured: the `redis` and `mariadb` subchart blobs.
-- **`FeatureField.vue`**: the plan's status, the effective status, and "set for this app" with the feature's own
-  `admin_settings()` rendered with `SettingField`.
+- **`FeatureField.vue`**: what the plan says (status, price), what the app has, and "override the plan for this
+  app", with the status and the feature's own `admin_settings()` rendered with `SettingField` (see "Features").
 - **`SystemSettings.vue`**: the system keys, read only, secrets masked. A redacted raw view sits here for support,
   so nothing the admin could see in the textarea is lost, and none of it can be edited.
 
@@ -202,6 +202,56 @@ What changes, on purpose, with the migration built so that no app renders differ
 The textarea is replaced by, in order: **Configuration** (groups, a filter for "only what differs from the
 plan", search), **Features**, **Volumes** (as built, restyled onto the same parts), **Organization options**
 (self-registration), **System** (collapsed, read only). The same components serve the plan page next session.
+
+## Features, and overriding the plan's
+
+A feature is the same idea as a value, with the same layers: **the admin's override, else the customer's choice
+(only where the plan says `optional`), else the plan's, else off.** The override exists so that an admin can give
+one app something other than its plan says (a feature on that the plan has off, or off where the plan has it on)
+and have the plan's later changes leave that app alone. Today it works in the code (`FeaturesService`
+checks `override` in `status()`, `isActive()`, `settings()` and `update()`) but can only be set by writing
+`features.<name>.override: true` into the textarea, so the plan removes the textarea and builds the real thing.
+
+**What it does now, which stays:**
+
+- An overridden feature's `status` and `settings` are the instance's, whatever the plan says, and a later plan change
+  doesn't touch them. The customer's save skips it (`update()` leaves it as it is).
+- It counts everywhere `isActive()` is used: permissions (`PermissionsManager`, roles that need a feature), the
+  chart's feature env vars, billing (`featureOptions()`), the install apps (ERPNext's `hr`, `oidc_extended`).
+- The feature's own fingerprint (`FeatureAspect`) includes the instance's `features.<name>`, so changing it puts the
+  app out of date.
+
+**What is built:**
+
+1. **The Features section of the admin edit page.** One row per feature the profile has: what the plan says
+   (status, price), what the app has now, and a switch **"Override the plan for this app"**. Switched on, it shows
+   a status (on or off) and the feature's `admin_settings()` fields (secrets masked, "leave blank to keep"). A
+   reset puts back what the app had before: `features.<name>.previous` keeps the customer's choice and settings
+   while an override is set, and reset restores them (without it the pinned value would become the customer's
+   choice, which is wrong).
+2. **One method, `FeaturesService::override($name, $status, $settings)` and `clearOverride($name)`**, written
+   under a row lock, through the one writer. They reject a feature the profile doesn't have, and a setting the
+   feature doesn't declare.
+3. **The same follow-ups as when the customer changes a feature.** `Account\Applications@update` does more than
+   write the setting: it runs `updateCustomizations()` (each feature's action), `SubscriptionUpdate`,
+   `UpdateLDAPGroups`, and `updateAllUsersAccessType()` when a role needs the feature. Written into the textarea,
+   none of that ran. That code moves out of the controller into one method that both pages call, so an override
+   is a real change. Slice 4 starts by tracing which of these the update steps (`FeatureActionStep`) already cover,
+   so nothing runs twice.
+4. **The customer's page tells the truth.** An overridden feature that is `optional` in the plan shows today as a
+   toggle that is silently ignored on save. It shows read-only, "set by your administrator", instead.
+5. **One shape.** `{status, override, settings, previous}`; the dead `FeaturesService::save()` (no caller; it writes
+   a different shape and drops `override`) and the redundant `name` are removed.
+6. **Billing is unchanged:** a feature that is active, and has a price in the plan, is charged at the plan's price,
+   override or not. An override that turns a priced feature on adds the charge; one that turns it off removes it.
+   A "complimentary" override (on, not charged) is not built; it would be a decision for the plan overhaul.
+
+**Tests:** the override beats the plan in both directions; a plan change doesn't move an overridden app, and moves
+one that isn't; the customer can't change it and the page says so; reset restores what was before; the follow-ups run
+once; the Nextcloud addons' `features.<x>.status` still says what the feature is; billing follows `isActive()`;
+a plugin's feature (ERPNext's `initial_setup`) still works.
+
+**For the plan overhaul:** the plan's feature page shows how many apps override each feature, and lists them.
 
 ## Plugins
 
@@ -305,8 +355,9 @@ Rules that keep it honest:
    moves out of `override`, the fingerprints stop counting it and the ignored keys, and the code reads the new place,
    so all three must agree (the reason volumes slices 2 and 3 ship together). With the proof above, and with the
    plugin's profile read first.
-4. **Features.** One writer, one shape, `override` as a switch, the feature's settings rendered from
-   `admin_settings()`.
+4. **Features** (see "Features, and overriding the plan's"). The Features section with the override switch and the
+   feature's settings; one method for the override and the same follow-ups as the customer's change; the
+   customer's page showing an overridden feature read-only; one shape.
 5. **Customer-editable settings.** The account page renders self-registration and every `personalized`
    configuration, for any app, with `SettingField`, validated by the definition's own rules, passwords never sent
    back. Not yet traced, and to check first: what happens after a customer changes one (the fingerprint says the
