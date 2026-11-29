@@ -738,6 +738,7 @@
       "massUpgradeConfirm": "Upgrade apps"
     },
     "volumes": {
+      "claim_size": "The claim's size, at the last release: {size} Gi",
       "edit_defaults": "Edit defaults",
       "plan_note": "What an app on this plan gets when it says nothing itself. An app already using a volume keeps the settings it has.",
       "plan_quota": "Size follows the plan's storage",

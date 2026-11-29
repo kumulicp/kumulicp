@@ -3,6 +3,7 @@
 namespace App\Support\Volumes;
 
 use App\AppInstance;
+use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
 use Illuminate\Support\Arr;
 
 /**
@@ -53,6 +54,9 @@ final class VolumesForm
                 'access_mode' => $volume->accessMode(),
                 'claim' => $volume->claim(),
             ],
+            // What the last release found of the claim it was given (ClaimGrowth)
+            'claim_capacity' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::CAPACITY),
+            'claim_problem' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::PROBLEM),
             'access_modes' => VolumeRules::ACCESS_MODES,
         ])->values()->all();
     }
