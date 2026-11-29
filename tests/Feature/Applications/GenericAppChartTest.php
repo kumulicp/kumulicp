@@ -132,15 +132,13 @@ it('builds one volume per persistence array item', function () {
             'additionalConfigs' => [
                 'persistence-1-name' => $extra('name'),
                 'persistence-1-mountPath' => $extra('mountPath'),
-                'persistence-1-size' => $extra('size', 'int'),
-                'persistence-1-existingClaim' => $extra('existingClaim'),
             ],
+            // The size an item is given, which makes it one that does not follow the quota
+            'volumes' => ['uploads' => ['size' => 5]],
             'configurations' => [
                 'persistence-enabled' => true,
                 'persistence-1-name' => 'uploads',
                 'persistence-1-mountPath' => '/uploads',
-                'persistence-1-size' => 5,
-                'persistence-1-existingClaim' => '',
             ],
         ],
     ]);
@@ -161,11 +159,7 @@ it('builds one volume per persistence array item', function () {
         ->not->toHaveKey(1);
 
     // An existing claim is mounted but not created
-    $app_instance->plan->updateSettings(['configurations' => array_merge(
-        $app_instance->plan->setting('configurations'),
-        ['persistence-1-existingClaim' => 'shared-uploads'],
-    )]);
-    $app_instance->plan->save();
+    $app_instance->updateSetting('volumes', ['uploads' => ['claim' => 'shared-uploads']]);
     $values = (new GenericChart($organization, $app_instance->fresh()))->values();
 
     expect($values['persistence']['persistentVolumeClaims'])->toHaveCount(1);

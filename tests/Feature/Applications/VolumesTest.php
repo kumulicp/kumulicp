@@ -43,8 +43,8 @@ describe('which volumes an app has', function () {
             ->and(array_keys(array_filter($volumes->all(), fn ($volume) => $volume->optional())))->toBe(['redis-master', 'redis-replica', 'mariadb']);
     });
 
-    it('is none for the generic app, whose volumes are a list the plan defines', function () {
-        expect(Volumes::for(Fixtures::instance('generic'))->all())->toBe([]);
+    it('is one for each item of the generic app\'s list, by its name', function () {
+        expect(array_keys(Volumes::for(Fixtures::instance('generic'))->all()))->toBe(['data']);
     });
 
     it('is the one volume of a catalog chart that was detected to have one, and none for one that was not', function () {

@@ -102,13 +102,12 @@ describe('what it writes', function () {
         expect(storedSettings($app_instance)['volumes'])->toBe(['data' => ['size' => 30]]);
     });
 
-    it('leaves the generic app alone, whose volumes are migrated on their own', function () {
+    it('gives the generic app the size it was given to the volume of its item, by its name', function () {
         $app_instance = Fixtures::instance('generic', ['persistence-enabled' => true], ['chart_storage' => 30]);
-        $before = storedSettings($app_instance);
 
         $this->artisan('volumes:migrate')->assertSuccessful();
 
-        expect(storedSettings($app_instance))->toBe($before);
+        expect(storedSettings($app_instance)['volumes'])->toBe(['data' => ['size' => 30]]);
     });
 });
 

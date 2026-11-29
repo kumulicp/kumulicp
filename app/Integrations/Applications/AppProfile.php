@@ -129,6 +129,16 @@ class AppProfile
     }
 
     /**
+     * The volumes of one instance: the profile's, unless the app's volumes are a list its plan defines.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function volumesFor(AppInstance $app_instance): array
+    {
+        return $this->volumes();
+    }
+
+    /**
      * Adds a configuration (a plan setting), for an extension that brings a
      * setting of its own. Same shape as the entries of the profile's $configurations.
      *

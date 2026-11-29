@@ -42,12 +42,6 @@ class MigrateVolumes extends Command
         foreach (AppPlan::query()->lazyById() as $plan) {
             $layout = $this->layout($plan);
 
-            if ($layout === 'generic') {
-                $counts['skipped']++;
-
-                continue;
-            }
-
             $result = (new VolumeSettingsMigrator($layout))->plan($plan->settings ?? []);
             $plan_volumes[$plan->id] = $this->merged($plan->settings ?? [], $result['volumes'])['volumes'] ?? [];
 
@@ -58,19 +52,13 @@ class MigrateVolumes extends Command
         foreach (AppInstance::query()->with('plan')->lazyById() as $instance) {
             $layout = $this->layout($instance);
 
-            if ($layout === 'generic') {
-                $counts['skipped']++;
-
-                continue;
-            }
-
-            $result = (new VolumeSettingsMigrator($layout))->instance($instance->settings ?? [], $plan_volumes[$instance->plan_id] ?? []);
+            $result = (new VolumeSettingsMigrator($layout))->instance($instance->settings ?? [], $plan_volumes[$instance->plan_id] ?? [], $instance->plan?->settings ?? []);
 
             $this->write('app_instances', $instance->id, $instance->settings ?? [], $result['volumes'], $dry_run, $counts, 'instances');
             $this->collect("instance {$instance->id} ({$instance->label}, organization {$instance->organization_id})", $result['notes'], $notes);
         }
 
-        $this->components->info(($dry_run ? 'Would write ' : 'Wrote ')."volumes to {$counts['plans']} plans and {$counts['instances']} instances; {$counts['unchanged']} had nothing to add; {$counts['skipped']} are the generic app's, which is migrated on its own.");
+        $this->components->info(($dry_run ? 'Would write ' : 'Wrote ')."volumes to {$counts['plans']} plans and {$counts['instances']} instances; {$counts['unchanged']} had nothing to add; {$counts['skipped']} skipped.");
 
         foreach ($notes as $note) {
             $this->components->warn($note);
