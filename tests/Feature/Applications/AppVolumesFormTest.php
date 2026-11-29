@@ -122,3 +122,13 @@ describe('changing the claim', function () {
         $this->put(volumeUrl($app_instance, 'data', '/claim'), ['claim' => $claim])->assertSessionHasErrors('claim');
     })->with([[null], ['Not A Name']]);
 });
+
+it('writes nothing when the page is opened', function () {
+    $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true]], 'storage_quota' => 30]);
+    $before = $app_instance->fresh()->settings;
+
+    $this->get("/admin/organizations/{$app_instance->organization_id}/apps/{$app_instance->id}/edit")
+        ->assertInertia(fn ($page) => $page->where('volumes.0.effective.size', 30));
+
+    expect($app_instance->fresh()->settings)->toBe($before);
+});

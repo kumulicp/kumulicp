@@ -170,7 +170,7 @@ class GenericChart extends HelmChart
             if (! $existing_claim) {
                 $claims[] = array_filter([
                     'name' => $name,
-                    'storage' => $volume->size().'Gi',
+                    'storage' => $volume->grow().'Gi',
                     'accessModes' => [$volume->accessMode() ?? 'ReadWriteOnce'],
                     'storageClassName' => $volume->storageClass() ?: null,
                 ]);

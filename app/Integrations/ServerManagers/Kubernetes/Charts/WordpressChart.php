@@ -75,7 +75,7 @@ class WordpressChart extends HelmChart
             ],
             'mariadb' => $this->withVolumes($app_instance->configuration('mariadb', true), ['primary' => ['mariadb', false]], $volumes),
             'persistence' => [
-                'size' => $data->size().'Gi',
+                'size' => $data->grow().'Gi',
                 'accessModes' => array_filter([$data->accessMode()]),
                 'storageClass' => $data->storageClass(),
                 'enabled' => $data->enabled(),
