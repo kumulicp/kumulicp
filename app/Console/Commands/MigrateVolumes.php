@@ -35,7 +35,7 @@ class MigrateVolumes extends Command
     public function handle(): int
     {
         $dry_run = (bool) $this->option('dry-run');
-        $counts = ['plans' => 0, 'instances' => 0, 'skipped' => 0, 'unchanged' => 0];
+        $counts = ['plans' => 0, 'instances' => 0, 'unchanged' => 0];
         $notes = [];
 
         // What each plan's volumes are once it is migrated, for the instances that follow it
@@ -64,7 +64,7 @@ class MigrateVolumes extends Command
             $counts['restamped'] = $this->restamp();
         }
 
-        $this->components->info(($dry_run ? 'Would write ' : 'Wrote ')."volumes to {$counts['plans']} plans and {$counts['instances']} instances; {$counts['unchanged']} had nothing to add; {$counts['skipped']} skipped.".(isset($counts['restamped']) ? " {$counts['restamped']} up-to-date releases stamped with the volumes." : ''));
+        $this->components->info(($dry_run ? 'Would write ' : 'Wrote ')."volumes to {$counts['plans']} plans and {$counts['instances']} instances; {$counts['unchanged']} had nothing to add.".(isset($counts['restamped']) ? " {$counts['restamped']} up-to-date releases stamped with the volumes." : ''));
 
         foreach ($notes as $note) {
             $this->components->warn($note);

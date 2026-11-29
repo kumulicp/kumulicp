@@ -216,23 +216,9 @@ abstract class HelmChart extends Chart
             return $volumes->get('data')->grow();
         }
 
-        // The generic app has no volume of that name: its volumes are a list the plan defines, and the ones
-        // with no size of their own are sized as the app was
-        if (is_int($this->app_storage) && $this->app_storage > 0) {
-            return $this->app_storage;
-        }
-
-        $storage = Application::instance($this->app_instance)->storage();
-        $total_storage = (int) $storage->totalAppStorage();
-
-        $chart_storage = (int) $this->app_instance->setting('chart_storage');
-        // Not a 0: the next chart built for this instance would take it for the size
-        if ($total_storage > 0 && (! $chart_storage || $chart_storage < $total_storage)) {
-            $this->app_instance->updateSetting('chart_storage', $total_storage);
-            $chart_storage = $total_storage;
-        }
-
-        return $chart_storage > 0 ? $chart_storage : 1;
+        // An app with no volume of that name (a profile that has none, or the generic app's list with none named
+        // `data`) keeps no size for it: it is the release's storage, else the quota
+        return $volumes->releaseStorage() ?? max(1, $volumes->quota());
     }
 
     public function clusterIssuer()
