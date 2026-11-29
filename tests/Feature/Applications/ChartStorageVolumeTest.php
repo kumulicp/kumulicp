@@ -43,11 +43,11 @@ it('is the smallest size, not 0, when nothing is worked out yet', function () {
     expect($chart->appStorage())->toBeGreaterThanOrEqual(1);
 });
 
-it('is still kept in chart_storage for the generic app, whose volumes are a list the plan defines', function () {
+it('is kept at the volume of its item for the generic app, whose volumes are a list the plan defines', function () {
     $app_instance = Fixtures::instance('generic', ['persistence-enabled' => true], ['storage_quota' => 10]);
     $chart = Fixtures::chart($app_instance);
 
     expect($chart->appStorage())->toBe(10)
-        ->and($app_instance->fresh()->setting('chart_storage'))->toBe(10)
-        ->and($app_instance->fresh()->setting('volumes'))->toBeNull();
+        ->and($app_instance->fresh()->setting('volumes.data.size'))->toBe(10)
+        ->and($app_instance->fresh()->setting('chart_storage'))->toBeNull();
 });

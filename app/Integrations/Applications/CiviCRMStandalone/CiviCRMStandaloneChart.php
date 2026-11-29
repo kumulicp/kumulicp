@@ -72,7 +72,7 @@ class CiviCRMStandaloneChart extends HelmChart
             ],
             'mariadb' => $app_instance->configuration('mariadb', true),
             'persistence' => [
-                'size' => $data->size().'Gi',
+                'size' => $data->grow().'Gi',
                 'accessModes' => array_filter([$data->accessMode()]),
                 'storageClass' => $data->storageClass(),
                 'enabled' => $data->enabled(),

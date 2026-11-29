@@ -186,6 +186,7 @@ describe('what it lets through', function () {
         $app_instance->plan->updateSettings(['configurations' => array_merge($app_instance->plan->setting('configurations'), ['persistence-0-mountPath' => ''])]);
         $app_instance->plan->save();
         $app_instance->updateSetting('configurations.persistence-0-mountPath', '');
+        newProcess();
 
         $this->artisan('volumes:verify', ['archive' => $archive])->assertFailed()->expectsOutputToContain('can not be rendered now');
     });

@@ -94,7 +94,7 @@ class HelmForgeChart extends HelmChart
     {
         $data = Volumes::for($this->app_instance, $this->app_storage)->get('data');
 
-        Arr::set($values, $persistence['size'], $data->size().'Gi');
+        Arr::set($values, $persistence['size'], $data->grow().'Gi');
 
         // Only what there is a key for and a value for: the chart's own defaults stay for the rest
         if (($path = $persistence['storage_class']) && $data->storageClass() !== '') {

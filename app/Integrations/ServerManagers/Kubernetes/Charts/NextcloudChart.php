@@ -157,7 +157,7 @@ class NextcloudChart extends HelmChart
             'persistence' => [
                 'enabled' => $data->enabled(),
                 'storageClass' => $data->storageClass(),
-                'size' => $data->size().'Gi',
+                'size' => $data->grow().'Gi',
                 'existingClaim' => $data->claim(),
                 'accessMode' => $data->accessMode(),
             ],
