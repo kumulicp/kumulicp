@@ -20,13 +20,10 @@ final class VolumeHandover
     /** The volume of the app that can be given a claim that exists, if it has one */
     public static function volume(AppInstance $app_instance): ?Volume
     {
-        foreach (Volumes::for($app_instance)->all() as $volume) {
-            if ($volume->takesClaim()) {
-                return $volume;
-            }
-        }
+        $takes = array_filter(Volumes::for($app_instance)->all(), fn (Volume $volume) => $volume->takesClaim());
 
-        return null;
+        // With several, which one the claim is for is not something to guess
+        return count($takes) === 1 ? reset($takes) : null;
     }
 
     public static function supports(AppInstance $app_instance): bool

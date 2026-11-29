@@ -2,7 +2,9 @@
 
 namespace App\Integrations\Applications;
 
+use App\AppInstance;
 use App\Integrations\ServerManagers\Kubernetes\Charts\GenericChart;
+use App\Support\Facades\Application;
 
 class GenericAppProfile extends AppProfile
 {
@@ -99,36 +101,6 @@ class GenericAppProfile extends AppProfile
             'default' => '/data',
             'validations' => 'nullable|string',
         ],
-        // Size in Gi. Empty uses the instance's app storage.
-        'persistence-0-size' => [
-            'name' => 'persistence-0-size',
-            'type' => 'int',
-            'persistent' => true,
-            'default' => null,
-            'validations' => 'nullable|integer|min:1',
-        ],
-        'persistence-0-accessMode' => [
-            'name' => 'persistence-0-accessMode',
-            'type' => 'enum',
-            'options' => ['ReadWriteOnce', 'ReadWriteMany'],
-            'persistent' => true,
-            'default' => 'ReadWriteOnce',
-            'validations' => 'nullable|in:ReadWriteOnce,ReadWriteMany',
-        ],
-        'persistence-0-storageClass' => [
-            'name' => 'persistence-0-storageClass',
-            'type' => 'string',
-            'persistent' => true,
-            'default' => '',
-            'validations' => 'nullable|string',
-        ],
-        'persistence-0-existingClaim' => [
-            'name' => 'persistence-0-existingClaim',
-            'type' => 'string',
-            'persistent' => true,
-            'default' => '',
-            'validations' => 'nullable|string',
-        ],
         // HTTP path (e.g. /health) for the readiness and startup probes on the
         // app port. Empty disables probing.
         'probe-path' => [
@@ -185,11 +157,43 @@ class GenericAppProfile extends AppProfile
     ];
 
     /**
-     * None yet: its volumes are a list the plan defines (`persistence-<index>-*`), not a fixed few, so
-     * they do not fit a profile's `$volumes`. See docs/volumes-and-settings-plan.md.
+     * None of its own: the volumes are a list the plan defines (`persistence-<index>-name` and `mountPath`),
+     * so they are made for the instance (volumesFor()).
      */
     public function volumes(): array
     {
         return [];
+    }
+
+    /**
+     * One volume for each item of the plan's list, by the item's name. Each takes a claim, and follows the
+     * quota unless the plan gives it a size of its own. The class, the access mode and the size are the
+     * volume's, at `volumes.<name>`, like every app's.
+     */
+    public function volumesFor(AppInstance $app_instance): array
+    {
+        $volumes = [];
+
+        foreach (Application::instance($app_instance)->arrayConfiguration('persistence') as $item) {
+            $name = $item['name'] ?? null;
+
+            // The chart says so when the name is not one
+            if (! is_string($name) || ! preg_match('/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/', $name)) {
+                continue;
+            }
+
+            $fixed = $app_instance->plan?->setting("volumes.{$name}.size");
+
+            $volumes[$name] = [
+                'label' => $name,
+                'size' => is_numeric($fixed) && (int) $fixed >= 1 ? (int) $fixed : 'quota',
+                'claim' => true,
+                'enabled' => true,
+                'storage_class' => '',
+                'access_mode' => 'ReadWriteOnce',
+            ];
+        }
+
+        return $volumes;
     }
 }

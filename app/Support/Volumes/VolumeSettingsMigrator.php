@@ -13,7 +13,8 @@ use Illuminate\Support\Arr;
  *
  * Which keys a chart used is decided by the chart class that deploys the app, as a layout:
  * 'nextcloud', 'wordpress', 'civicrm', 'catalog', or 'other' for any other, which only ever had `chart_storage`.
- * The generic chart's volumes are a list the plan defines and are migrated on their own.
+ * The generic chart's volumes are a list the plan defines (`persistence-<index>-*`): layout 'generic', where each
+ * item becomes the volume of its name.
  *
  * The old places are frozen here, on purpose, so that a later change to a profile can't change what an old
  * migration does.
@@ -60,6 +61,7 @@ final class VolumeSettingsMigrator
         $notes = [];
 
         $this->fromConfigurations($settings, $volumes, $notes);
+        $this->fromItems($settings, $settings, null, $volumes, $notes);
 
         return ['volumes' => $volumes, 'notes' => $notes];
     }
@@ -70,15 +72,17 @@ final class VolumeSettingsMigrator
      *
      * @param  array<string, mixed>  $settings  the instance's, as stored
      * @param  array<string, array<string, mixed>>  $plan_volumes  what the plan's `volumes` will be once it is migrated
+     * @param  array<string, mixed>  $plan_settings  the plan's, as stored (the generic app's items are named there)
      * @return array{volumes: array<string, array<string, mixed>>, notes: array<int, string>}
      */
-    public function instance(array $settings, array $plan_volumes = []): array
+    public function instance(array $settings, array $plan_volumes = [], array $plan_settings = []): array
     {
         $volumes = [];
         $notes = [];
 
         $this->fromConfigurations($settings, $volumes, $notes);
         $this->fromInstance($settings, $volumes, $notes);
+        $this->fromItems($settings, $plan_settings, $plan_volumes, $volumes, $notes);
 
         foreach ($volumes as $name => $fields) {
             $volumes[$name] = array_filter($fields, fn ($value, $field) => ! (array_key_exists($field, $plan_volumes[$name] ?? []) && $plan_volumes[$name][$field] === $value), ARRAY_FILTER_USE_BOTH);
@@ -184,6 +188,86 @@ final class VolumeSettingsMigrator
 
         if (is_numeric($size) && (int) $size >= 1) {
             $volumes['data']['size'] = (int) $size;
+        }
+    }
+
+    /** What the generic chart read for an item that has none of its own set */
+    private const ITEM_DEFAULTS = ['name' => 'data'];
+
+    private const ITEM_FIELDS = ['size' => 'size', 'accessMode' => 'access_mode', 'storageClass' => 'storage_class'];
+
+    /**
+     * The generic app: each item of the list is the volume of its name. `$settings` is what is being migrated; `$plan_settings`
+     * is the plan's, which names the items the instance follows. A plan (`$plan_volumes` null) is read as it is; an
+     * instance keeps what is its own: a class, a mode, a size and the claim it chose, and the size the app has been given
+     * (`chart_storage`) for an item that has no size set.
+     *
+     * @param  array<string, mixed>  $settings
+     * @param  array<string, mixed>  $plan_settings
+     * @param  array<string, array<string, mixed>>|null  $plan_volumes
+     * @param  array<string, array<string, mixed>>  $volumes
+     * @param  array<int, string>  $notes
+     */
+    private function fromItems(array $settings, array $plan_settings, ?array $plan_volumes, array &$volumes, array &$notes): void
+    {
+        if ($this->layout !== 'generic') {
+            return;
+        }
+
+        $is_plan = $plan_volumes === null;
+        $indexes = [0];
+
+        foreach ([$settings, $plan_settings] as $source) {
+            foreach ([...array_keys((array) Arr::get($source, 'configurations', [])), ...array_keys((array) Arr::get($source, 'additionalConfigs', []))] as $key) {
+                if (preg_match('/^persistence-(\d+)-/', (string) $key, $match)) {
+                    $indexes[] = (int) $match[1];
+                }
+            }
+        }
+
+        foreach (array_unique($indexes) as $index) {
+            $item = fn (string $field, array $from) => Arr::get($from, "configurations.persistence-{$index}-{$field}") ?? Arr::get($from, "additionalConfigs.persistence-{$index}-{$field}.default");
+
+            $name = $item('name', $settings) ?? $item('name', $plan_settings) ?? ($index === 0 ? self::ITEM_DEFAULTS['name'] : null);
+
+            if (! is_string($name) || ! preg_match('/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/', $name)) {
+                continue;
+            }
+
+            foreach (self::ITEM_FIELDS as $old => $field) {
+                $value = $item($old, $settings);
+
+                if ($field === 'size') {
+                    $value = is_numeric($value) && (int) $value >= 1 ? (int) $value : null;
+
+                    // The plan's size is one the item is fixed at. An instance's is where its volume starts, and it only
+                    // grows with the quota from there: it can't be made smaller
+                    if ($value !== null) {
+                        $volumes[$name]['size'] = $value;
+                    }
+
+                    continue;
+                }
+
+                if (is_string($value) && $value !== '' && ($is_plan || Arr::has($settings, "configurations.persistence-{$index}-{$old}"))) {
+                    $volumes[$name][$field] = $value;
+                }
+            }
+
+            $claim = Arr::get($settings, "configurations.persistence-{$index}-existingClaim");
+
+            if (is_string($claim) && $claim !== '') {
+                $is_plan
+                    ? $notes[] = "configurations.persistence-{$index}-existingClaim is not kept: a plan holds no claim"
+                    : $volumes[$name]['claim'] = trim($claim);
+            }
+
+            // What the app was given is what a volume that follows the quota must not be made smaller than
+            $size = Arr::get($settings, 'chart_storage');
+
+            if (! $is_plan && is_numeric($size) && (int) $size >= 1 && ! isset($volumes[$name]['size']) && ! isset($plan_volumes[$name]['size']) && ! is_numeric($item('size', $plan_settings))) {
+                $volumes[$name]['size'] = (int) $size;
+            }
         }
     }
 

@@ -52,7 +52,7 @@ class Volumes
      */
     public static function for(AppInstance $app_instance, ?int $storage = null): self
     {
-        return new self($app_instance, Application::profileFor($app_instance)->volumes(), $storage);
+        return new self($app_instance, Application::profileFor($app_instance)->volumesFor($app_instance), $storage);
     }
 
     /**

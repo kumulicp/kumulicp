@@ -3,6 +3,7 @@
 namespace App\Integrations\ServerManagers\Kubernetes\Charts;
 
 use App\Support\Facades\Application;
+use App\Support\Volumes\Volumes;
 use Illuminate\Support\Arr;
 
 // Values builder for the third-party "generic" chart published at
@@ -149,6 +150,7 @@ class GenericChart extends HelmChart
         }
 
         $claims = $volumes = $mounts = [];
+        $store = Volumes::for($this->app_instance, $this->app_storage);
 
         foreach ($app_instance->arrayConfiguration('persistence') as $index => $item) {
             $name = $item['name'] ?? null;
@@ -162,14 +164,15 @@ class GenericChart extends HelmChart
                 throw new \Exception("Generic app persistence item $index repeats the name or mountPath of an earlier item");
             }
 
-            $existing_claim = $item['existingClaim'] ?? null;
+            $volume = $store->has($name) ? $store->get($name) : throw new \Exception("Generic app persistence item $index has a name that is not a volume's: lowercase letters, digits and dashes");
+            $existing_claim = $volume->claim();
 
             if (! $existing_claim) {
                 $claims[] = array_filter([
                     'name' => $name,
-                    'storage' => (($item['size'] ?? null) ?: $this->appStorage()).'Gi',
-                    'accessModes' => [$item['accessMode'] ?? 'ReadWriteOnce'],
-                    'storageClassName' => $item['storageClass'] ?? null,
+                    'storage' => $volume->size().'Gi',
+                    'accessModes' => [$volume->accessMode() ?? 'ReadWriteOnce'],
+                    'storageClassName' => $volume->storageClass() ?: null,
                 ]);
             }
 
