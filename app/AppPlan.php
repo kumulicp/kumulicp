@@ -7,7 +7,6 @@ use App\Enums\ApplicationSource;
 use App\Services\Application\PlanSecretsService;
 use App\Support\Billing\HasPlanPrices;
 use App\Support\Facades\Application as ApplicationFacade;
-use App\Support\Facades\Settings as SettingsFacade;
 use App\Support\Facades\Subscription;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -319,9 +318,11 @@ class AppPlan extends Model
 
     public function updateSetting($setting, $value)
     {
-        $settings = $this->settings;
+        $settings = $this->settings ?? [];
 
-        $settings[$setting] = $value;
+        // A path, as setting() reads it: a dotted name as one key would be found first by Arr::get, and shadow
+        // what is written as a path
+        Arr::set($settings, $setting, $value);
 
         $this->settings = $settings;
         $this->save();

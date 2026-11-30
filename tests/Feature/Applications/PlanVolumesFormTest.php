@@ -106,3 +106,39 @@ it('says of each volume what an app on the plan that says nothing itself gets', 
         ->toBe([$instance_volume->enabled(), $instance_volume->size(), $instance_volume->storageClass(), $instance_volume->accessMode()])
         ->toBe([true, 3, 'fast', null]);
 });
+
+it('writes a plan setting given by a path as a path', function () {
+    $app_instance = Fixtures::instance('nextcloud');
+    $plan = $app_instance->plan;
+
+    $plan->updateSetting('volumes.data.storage_class', 'fast');
+
+    expect($plan->fresh()->settings['volumes'])->toBe(['data' => ['storage_class' => 'fast']])
+        // No key of that name (toHaveKey would read it as a path)
+        ->and(array_key_exists('volumes.data.storage_class', $plan->fresh()->settings))->toBeFalse();
+});
+
+describe('the generic app', function () {
+    it('has its plan\'s items as the plan\'s volumes, without the item configurations no longer read', function () {
+        $additional = collect(['name', 'mountPath', 'size'])->mapWithKeys(fn ($field) => ["persistence-1-{$field}" => ['name' => "persistence-1-{$field}", 'type' => 'string', 'persistent' => false, 'additional' => true, 'default' => null]])->all();
+        $app_instance = Fixtures::instance('generic', ['persistence-enabled' => true, 'persistence-1-name' => 'uploads', 'persistence-1-mountPath' => '/uploads'], additional_configs: $additional);
+
+        $this->get("/admin/apps/{$app_instance->application->slug}/plans/{$app_instance->plan_id}/configurations")
+            ->assertInertia(fn ($page) => $page
+                ->where('volumes.0.name', 'data')
+                ->where('volumes.1.name', 'uploads')
+                ->where('volumes.1.size_settable', true)
+                ->has('configs.persistence-1-mountPath')
+                ->missing('configs.persistence-1-size'));
+    });
+
+    it('fixes an item\'s size when the plan gives it one', function () {
+        $app_instance = Fixtures::instance('generic', ['persistence-enabled' => true]);
+
+        $this->put(planVolumeUrl($app_instance, 'data'), ['size' => 6])->assertSessionHasNoErrors();
+
+        $volume = Volumes::for($app_instance->fresh())->get('data');
+
+        expect($volume->followsQuota())->toBeFalse()->and($volume->size())->toBe(6);
+    });
+});

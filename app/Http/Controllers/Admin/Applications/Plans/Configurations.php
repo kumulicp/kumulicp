@@ -36,7 +36,12 @@ class Configurations extends Controller
                 'full_settings' => $plan->hasFullSettings(),
                 'tabs' => $plan->tabs(),
             ],
-            'configs' => array_merge($configs, $additionalConfigs),
+            // An item's size, mode, class and claim are its volume's now (the Volumes card), and no longer read
+            'configs' => array_filter(
+                array_merge($configs, $additionalConfigs),
+                fn ($name) => ! VolumeSettingsMigrator::legacyConfigurations([$name => true]),
+                ARRAY_FILTER_USE_KEY,
+            ),
             'volumes' => PlanVolumes::fields($plan),
             'breadcrumbs' => PlanBreadcrumbs::for($app, $plan),
         ]);
@@ -49,7 +54,7 @@ class Configurations extends Controller
         $definitions = PlanVolumes::definitions($plan);
         abort_unless(isset($definitions[$volume]), 404);
 
-        PlanVolumes::apply($plan, $volume, $request->validate(PlanVolumes::rules($definitions[$volume])));
+        PlanVolumes::apply($plan, $volume, $request->validate(PlanVolumes::rules($definitions[$volume], ApplicationFacade::profileFor($plan)->planSetsSizes())));
 
         return redirect()->route('app.plans.configurations.edit', [$app, $plan])->with('success', __('admin.volumes.plan_updated'));
     }
