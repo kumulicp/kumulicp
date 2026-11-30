@@ -22,7 +22,7 @@ final class PlanVolumes
      */
     public static function definitions(AppPlan $plan): array
     {
-        return Application::profileFor($plan)->volumes();
+        return Application::profileFor($plan)->volumesForPlan($plan);
     }
 
     /**
@@ -35,6 +35,8 @@ final class PlanVolumes
             'label' => $volume->label(),
             'optional' => $volume->optional(),
             'follows_quota' => $volume->followsQuota(),
+            // The generic app's plan fixes an item's size by giving it one
+            'size_settable' => ! $volume->followsQuota() || Application::profileFor($plan)->planSetsSizes(),
             'own' => Arr::only($plan->setting("volumes.{$name}", []) ?? [], self::FIELDS),
             'effective' => [
                 'enabled' => $volume->enabled(),
@@ -53,14 +55,14 @@ final class PlanVolumes
      * @param  array<string, mixed>  $definition
      * @return array<string, mixed>
      */
-    public static function rules(array $definition): array
+    public static function rules(array $definition, bool $sets_sizes = false): array
     {
         $rules = VolumeRules::rules();
 
         return [
             'enabled' => ['nullable', 'boolean'],
             // A quota volume's size is the quota, and what a plan gives is its storage
-            'size' => ($definition['size'] ?? null) === 'quota' ? ['prohibited'] : $rules['size'],
+            'size' => ($definition['size'] ?? null) === 'quota' && ! $sets_sizes ? ['prohibited'] : $rules['size'],
             'storage_class' => $rules['storage_class'],
             'access_mode' => $rules['access_mode'],
         ];

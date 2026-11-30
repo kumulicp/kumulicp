@@ -200,6 +200,7 @@ These differences are meant, and are what `--ignore` is for:
 | A claim kept in a MariaDB configuration is cleared: only the volume that holds the files takes a claim | `mariadb.primary.persistence.existingClaim` |
 | CiviCRM told to use a claim with no name gets `''` where it got `null` | `persistence.existingClaim` (only for that case) |
 | A WordPress list of several access modes is cut to the first | `persistence.accessModes` (only where the migration said so) |
+| A generic instance's own item size is where its volume starts, and grows with the quota from there (it used to stay that size): only an instance whose quota is now larger than that size shows it | `persistence.persistentVolumeClaims.*.storage` (only those instances) |
 
 `volumes:verify` does not count `null` and an empty text as different for a key that is on both sides: a class
 or a claim that is either is not set, and Helm gives the release none. A key that is there on one side only is
@@ -343,18 +344,18 @@ may be an automatic one, as the app's update policy says.
 **R7. The fingerprint counts an empty field.** *Done.* A volume whose claim was cleared (`claim: null`, as a move to a
 new volume leaves it) has a different fingerprint from one that never had a claim. Leave out null fields.
 
-**R8. `AppPlan::updateSetting()` writes a dotted name as one key** (`'volumes.data.size'` is a key of its own, not
+**R8. `AppPlan::updateSetting()` writes a dotted name as one key** *(done: it writes a path)* (`'volumes.data.size'` is a key of its own, not
 a path), and `Arr::get` finds that key first, so it would shadow what `PlanVolumes` writes as a path and never be
 cleared. Nothing in `app/` writes a plan's volumes that way today; it is a trap. It should use `Arr::set`, as
 `AppInstance::updateSetting()` does (check its other callers first).
 
-**R9. The generic app's plan has no Volumes card**, since its volumes are made per instance from the plan's
+**R9. The generic app's plan has no Volumes card** *(done: its items are the plan's volumes, and the plan can fix an item's size there; the item configurations that are no longer read are hidden)*, since its volumes are made per instance from the plan's
 items. Make the plan's volumes from the plan's items (the migrator already resolves them: share it). Also, a
 generic plan's extra items (`persistence-1-*` and on, in `additionalConfigs`) still have `size`, `accessMode`,
 `storageClass` and `existingClaim` configurations, which are no longer read and show on the configurations
 page; hide them now and delete them in the cleanup.
 
-**R10. A generic instance's own item size now grows with the quota.** Before, a size set on an instance stayed
+**R10. A generic instance's own item size now grows with the quota.** *Done: kept as it is, and listed in the runbook's meant differences.* Before, a size set on an instance stayed
 that size. It never shrinks, so nothing breaks, but `volumes:verify` will show the size for an instance whose
 quota is larger than the size it had. Add it to the runbook's meant differences, or keep an instance's own size
 as a fixed one.
