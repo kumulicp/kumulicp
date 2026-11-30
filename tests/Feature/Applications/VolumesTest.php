@@ -168,10 +168,15 @@ describe('the size', function () {
             ->and($app_instance->fresh()->setting('volumes'))->toBeNull();
     });
 
-    it('is the quota for the volume that follows it, and is kept', function () {
+    it('is the quota for the volume that follows it, and is kept when a chart renders it', function () {
         $app_instance = Fixtures::volumesInstance(settings: ['storage_quota' => 10]);
+        $data = Volumes::for($app_instance)->get('data');
 
-        expect(Volumes::for($app_instance)->get('data')->size())->toBe(10)
+        // Asking writes nothing: a page or a fingerprint can ask
+        expect($data->size())->toBe(10)
+            ->and($app_instance->fresh()->setting('volumes.data.size'))->toBeNull();
+
+        expect($data->grow())->toBe(10)
             ->and($app_instance->fresh()->setting('volumes.data.size'))->toBe(10);
     });
 
@@ -179,14 +184,14 @@ describe('the size', function () {
         $app_instance = Fixtures::volumesInstance(settings: ['storage_quota' => 10]);
         $data = Volumes::for($app_instance)->get('data');
 
-        expect($data->size())->toBe(10);
+        expect($data->grow())->toBe(10);
 
         // The subscription gives less now; the volume keeps what it was given
         $app_instance->updateSetting('storage_quota', 4);
-        expect($data->size())->toBe(10);
+        expect($data->size())->toBe(10)->and($data->grow())->toBe(10);
 
         $app_instance->updateSetting('storage_quota', 25);
-        expect($data->size())->toBe(25)
+        expect($data->grow())->toBe(25)
             ->and($app_instance->fresh()->setting('volumes.data.size'))->toBe(25);
     });
 
