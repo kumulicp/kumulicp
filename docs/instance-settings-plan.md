@@ -169,8 +169,10 @@ What changes, on purpose, with the migration built so that no app renders differ
 - **`InstanceSettingsForm`.** What `VolumesForm` is for volumes: `fields($app)` gives the page what to show,
   `rules($app)` what it accepts, `update($app, $changes)` writes. It writes **only the keys it is given**,
   through `SettingsSnapshot::apply()` (already in the stack), re-reading the row under `lockForUpdate()` first, and **rejects any key the
-  registry doesn't list as admin-managed**. An admin's write goes to the pin (`override.<name>`); a `null` removes
-  it. The customer's page uses the same class and writes `configurations.<name>`, only for `personalized` ones.
+  registry doesn't list as admin-managed**. An admin's write goes to the pin (`override.<name>`); removing a pin
+  deletes the key. (A `null` that is stored is a value today: `configuration()` returns it and does not fall through
+  to the plan, and a test pins that. The audit lists the nulls there are, and what to do with them is decided from
+  that list.) The customer's page uses the same class and writes `configurations.<name>`, only for `personalized` ones.
 - **One route**, `PUT .../apps/{app}/settings`, takes `{configurations: {name: value|null}, features: {...}}`.
   The volume routes stay: a volume's rules (set once, then locked; the claim) are its own. Both go through the
   same form class pattern; the point is the same page parts, not one endpoint.
@@ -350,6 +352,11 @@ Rules that keep it honest:
    layers for one name and which wins; features in each shape, and with `override: true`; any `persistent` or
    `aspect` in a plan's `additionalConfigs`; and any `override.pvc`, `existing_claim` or `chart_storage` the stack
    should have removed. **Run it on a copy of production before slice 2 is written.**
+
+   *Built* (`settings:audit`, `App\Support\InstanceSettings\SettingsAudit`, and the tests in
+   `ConfigurationPrecedenceTest` and `SettingsAuditTest`, with a plugin-style `PrecedenceDemoProfile`). Writing the
+   tests found two things that are now pinned: a plan can make a configuration it adds persistent, but a
+   `personalized` it sets there is ignored (only the profile's flag is read), and a stored `null` override is a value.
 1. **The registry, `SettingValue`, and writes that don't lose each other.** `configuration()` is rebuilt on it and
    every test from slice 0 still passes: no behavior change. `updateSetting()` and `SettingsSnapshot::apply()` take
    the row lock. `ShadowedImages` and `PlanValuesPreview` ask the resolver instead of reading `override` and
