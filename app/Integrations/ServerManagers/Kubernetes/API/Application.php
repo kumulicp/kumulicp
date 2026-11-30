@@ -73,6 +73,8 @@ class Application extends Kubernetes
             return ['status' => 'failed', 'response' => $result['error']];
         }
 
+        ClaimGrowth::made($app_instance);
+
         return ['status' => 'success', 'response' => $result['output']];
     }
 

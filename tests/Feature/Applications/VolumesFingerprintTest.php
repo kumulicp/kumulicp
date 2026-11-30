@@ -82,3 +82,14 @@ it('does not stamp anything for a dry run', function () {
 
     expect(UpdateState::where('app_instance_id', $app_instance->id)->first()->fingerprint)->toBe($old);
 });
+
+it('is the same for a field that is null as for one that is not there', function () {
+    $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['storage_class' => 'fast']]]);
+    $before = $this->aspect->fingerprint($app_instance);
+
+    // A move to a new volume clears the claim
+    $app_instance->updateSetting('volumes.data.claim', null);
+    $app_instance->updateSetting('volumes.data.made_at', '2026-11-01T00:00:00+00:00');
+
+    expect($this->aspect->fingerprint($app_instance->fresh()))->toBe($before);
+});

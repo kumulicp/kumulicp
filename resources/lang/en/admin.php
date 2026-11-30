@@ -2,6 +2,8 @@
 
 return [
     'volumes' => [
+        'claim_not_bound' => 'The claim :claim is :phase, not bound',
+        'claim_unchecked' => 'The claim :claim could not be checked: the cluster did not answer',
         'claim_missing' => 'The claim :claim was not found in :namespace',
         'claim_not_grown' => 'The claim :claim could not be grown to :size Gi: its storage class may not allow it',
         'updated' => ':app volumes updated',

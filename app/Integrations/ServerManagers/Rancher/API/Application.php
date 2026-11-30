@@ -4,6 +4,7 @@ namespace App\Integrations\ServerManagers\Rancher\API;
 
 use App\AppInstance;
 use App\Integrations\ServerManagers\Kubernetes\API\Application as BaseApplication;
+use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
 use App\Integrations\ServerManagers\Kubernetes\Charts\HelmChart;
 use App\Integrations\ServerManagers\Rancher\Support\UsesRancher;
 use Illuminate\Support\Arr;
@@ -113,6 +114,10 @@ class Application extends BaseApplication
         $result = $this->rancher()->action("/v1/catalog.cattle.io.clusterrepos/{$repo_name}?action={$action}", $data);
 
         Log::info(__('messages.api.rancher.log.app_created', ['app' => $app_instance->application->name, 'organization' => $this->organization->name]), ['organization_id' => $this->organization->id]);
+
+        if ($result['success']) {
+            ClaimGrowth::made($app_instance);
+        }
 
         return [
             'status' => $result['success'] ? 'success' : 'failed',

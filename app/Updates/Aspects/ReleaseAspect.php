@@ -102,9 +102,15 @@ class ReleaseAspect extends Aspect
             }
         }
 
-        // What a release found of the claim, and not what it is to be given
-        foreach (array_keys($given['instance'] ?? []) as $name) {
-            unset($given['instance'][$name][ClaimGrowth::CAPACITY], $given['instance'][$name][ClaimGrowth::PROBLEM]);
+        foreach ($given as $level => $volumes) {
+            foreach ($volumes as $name => $fields) {
+                // What a release found of the volume is not what it is to be given; and a field that is null is not
+                // set (a claim cleared for a new volume is the same as no claim)
+                $given[$level][$name] = array_filter(
+                    Arr::except((array) $fields, ClaimGrowth::OBSERVED),
+                    fn ($value) => $value !== null,
+                );
+            }
         }
 
         return array_filter(array_map(fn ($volumes) => array_filter($volumes), $given));

@@ -1,8 +1,10 @@
 <?php
 
+use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
 use App\Organization;
 use App\Support\Volumes\Volumes;
 use App\User;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\Applications\VolumeFixtures as Fixtures;
 use Tests\Support\TestSupports;
 
@@ -16,6 +18,20 @@ beforeEach(function () {
     (new TestSupports)->seed();
     $this->actingAs(User::find(1));
 });
+
+// The app's web server is a cluster that can be asked (the factory's is not one)
+function onCluster($app_instance)
+{
+    $app_instance->web_server->server->forceFill([
+        'interface' => 'kubernetes',
+        'address' => 'https://k8s.example.test/',
+        'api_key' => 'token',
+        'api_secret' => 'secret',
+        'settings' => ['k8s_auth_type' => 'bearer_token'],
+    ])->save();
+
+    return $app_instance->fresh();
+}
 
 function volumeUrl($app_instance, string $volume, string $suffix = ''): string
 {
@@ -91,7 +107,9 @@ it('is not found for a volume the app does not have, or another organization', f
 
 describe('changing the claim', function () {
     it('points the volume that holds the files at another existing claim', function () {
-        $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true, 'claim' => 'old-data']]]);
+        // The cluster has it, and it is bound
+        Http::fake(fn () => Http::response(['kind' => 'PersistentVolumeClaim', 'status' => ['phase' => 'Bound']]));
+        $app_instance = onCluster(Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true, 'claim' => 'old-data']]]));
         $app_instance->forceFill(['status' => 'active'])->save();
 
         $this->put(volumeUrl($app_instance, 'data', '/claim'), ['claim' => 'restored-data'])->assertRedirect()->assertSessionHasNoErrors();
@@ -131,4 +149,44 @@ it('writes nothing when the page is opened', function () {
         ->assertInertia(fn ($page) => $page->where('volumes.0.effective.size', 30));
 
     expect($app_instance->fresh()->settings)->toBe($before);
+});
+
+it('keeps a volume that a release made locked, though it is off again', function () {
+    // Its claim can still be there, with the class it was made with
+    $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['redis-master' => ['enabled' => false, 'made_at' => '2026-11-01T00:00:00+00:00']]]);
+
+    $this->put(volumeUrl($app_instance, 'redis-master'), ['enabled' => true, 'storage_class' => 'fast'])->assertSessionHas('error');
+
+    expect(Volumes::for($app_instance->fresh())->get('redis-master')->storageClass())->toBe('');
+});
+
+it('marks each volume a release is started with as made, once', function () {
+    $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true, 'made_at' => 'earlier']]]);
+
+    ClaimGrowth::made($app_instance);
+
+    $volumes = $app_instance->fresh()->settings['volumes'];
+
+    expect($volumes['data']['made_at'])->toBe('earlier')
+        ->and($volumes)->not->toHaveKey('redis-master');
+});
+
+describe('the claim it is changed to', function () {
+    it('has to be there', function () {
+        Http::fake(fn () => Http::response(['kind' => 'Status', 'code' => 404], 404));
+        $app_instance = onCluster(Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true]]]));
+        $app_instance->forceFill(['status' => 'active'])->save();
+
+        $this->put(volumeUrl($app_instance, 'data', '/claim'), ['claim' => 'not-there'])->assertSessionHasErrors('claim');
+
+        expect(Volumes::for($app_instance->fresh())->get('data')->claim())->toBeNull();
+    });
+
+    it('has to be bound', function () {
+        Http::fake(fn () => Http::response(['kind' => 'PersistentVolumeClaim', 'status' => ['phase' => 'Pending']]));
+        $app_instance = onCluster(Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true]]]));
+        $app_instance->forceFill(['status' => 'active'])->save();
+
+        $this->put(volumeUrl($app_instance, 'data', '/claim'), ['claim' => 'restored-data'])->assertSessionHasErrors('claim');
+    });
 });

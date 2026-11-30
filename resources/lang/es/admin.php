@@ -2,6 +2,8 @@
 
 return [
     'volumes' => [
+        'claim_not_bound' => 'El reclamo :claim está :phase, no vinculado',
+        'claim_unchecked' => 'No se pudo comprobar el reclamo :claim: el clúster no respondió',
         'claim_missing' => 'No se encontró el reclamo :claim en :namespace',
         'claim_not_grown' => 'No se pudo ampliar el reclamo :claim a :size Gi: puede que su clase de almacenamiento no lo permita',
         'updated' => 'Volúmenes de :app actualizados',

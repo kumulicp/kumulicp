@@ -26,6 +26,46 @@ class ClaimGrowth extends Kubernetes
 
     public const PROBLEM = 'claim_problem';
 
+    /** When a release was first started with the volume on: from then, the volume is in use (VolumesForm::locked()) */
+    public const MADE_AT = 'made_at';
+
+    /** What is kept on a volume about what happened to it, and not what it is to be given */
+    public const OBSERVED = [self::CAPACITY, self::PROBLEM, self::MADE_AT];
+
+    /**
+     * The claim, as the cluster has it, or null when it isn't there.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function find(string $claim, string $namespace): ?array
+    {
+        $found = $this->api()->get('v1', 'PersistentVolumeClaim', $claim, $namespace);
+
+        return $found['success'] && is_array($found['data'] ?? null) ? $found['data'] : null;
+    }
+
+    /**
+     * Notes, for each volume the release is started with on, that it is made from now, the first time.
+     */
+    public static function made(AppInstance $app_instance): void
+    {
+        if (! $app_instance->exists) {
+            return;
+        }
+
+        $writes = [];
+
+        foreach (Volumes::for($app_instance)->all() as $name => $volume) {
+            if ($volume->enabled() && ! $volume->madeAt()) {
+                $writes["volumes.{$name}.".self::MADE_AT] = now()->toIso8601String();
+            }
+        }
+
+        if ($writes) {
+            SettingsSnapshot::apply($app_instance, $writes);
+        }
+    }
+
     public function grow(AppInstance $app_instance, string $namespace, ?int $storage = null): void
     {
         foreach (Volumes::for($app_instance, $storage)->all() as $name => $volume) {
@@ -43,16 +83,16 @@ class ClaimGrowth extends Kubernetes
 
     private function growOne(AppInstance $app_instance, string $name, string $claim, int $size, string $namespace): void
     {
-        $found = $this->api()->get('v1', 'PersistentVolumeClaim', $claim, $namespace);
+        $found = $this->find($claim, $namespace);
 
-        if (! $found['success']) {
+        if ($found === null) {
             $this->record($app_instance, $name, null, __('admin.volumes.claim_missing', ['claim' => $claim, 'namespace' => $namespace]));
 
             return;
         }
 
-        $requested = self::gibibytes(Arr::get($found['data'], 'spec.resources.requests.storage'));
-        $capacity = self::gibibytes(Arr::get($found['data'], 'status.capacity.storage')) ?? $requested;
+        $requested = self::gibibytes(Arr::get($found, 'spec.resources.requests.storage'));
+        $capacity = self::gibibytes(Arr::get($found, 'status.capacity.storage')) ?? $requested;
 
         if ($requested !== null && $size > $requested) {
             $result = $this->api()->apply([
