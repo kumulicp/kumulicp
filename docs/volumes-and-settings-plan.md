@@ -181,16 +181,15 @@ php artisan backup:charts                      # on the release AFTER: the "afte
 
 1. On the release **before**, run `php artisan backup:charts`. Keep the archive (and its name). It is the only
    record of what the apps were given, so do it before anything else, on the data the migration will run on.
-2. Release the code that reads `volumes.<name>`. The charts stop reading the old keys at once.
-3. `php artisan volumes:migrate --dry-run`, and read what it prints: a claim that may have been found and not
-   chosen (WordPress and catalog charts), a size that is not whole Gi, several access modes, a claim that can't be kept.
-   Then `php artisan volumes:migrate`. It can be run again; it never writes over a value that is there. The
-   volumes are part of the release's fingerprint, so it also stamps each release that was up to date with the one
-   that has them: an app that renders as it did is not shown as out of date. (One that was already out of date is
-   left as it was.)
+2. Beforehand, on a copy of production with the new code, run `php artisan volumes:migrate --dry-run` and read
+   what it prints: a claim that may have been found and not chosen (WordPress and catalog charts), a size that is
+   not whole Gi, several access modes, a claim that can't be kept.
+3. Release. `php artisan migrate` copies the settings (`2026_11_29_000000_copy_volume_settings`, which is
+   `volumes:migrate`) and stamps the releases that were up to date, before anything renders a release. Run the
+   migrations before the queue workers are restarted, as with any release. The command can be run again; it
+   never writes over a value that is there, and what it printed is in the log.
 4. `php artisan volumes:verify <archive> --ignore=...`, with the patterns below, and look at every difference
-   that is left. **Steps 2 to 4 are one maintenance window: until step 3 has run, the apps render without
-   their claims.** (R1, in the review, removes the window by running step 3 at deploy.)
+   that is left.
 5. `php artisan backup:charts` again, and compare an app's file with its Helm values page.
 
 These differences are meant, and are what `--ignore` is for:
@@ -299,7 +298,7 @@ done before the stack is merged**; the rest can follow.
 
 ### Must fix
 
-**R1. Copy the settings when the code is deployed, not by hand after it.** Today the runbook has a window: from
+**R1. Copy the settings when the code is deployed, not by hand after it.** *Done: the copy is a migration.* Today the runbook has a window: from
 the release until someone runs `volumes:migrate`, every chart renders without its claim, class and mode, and an
 automatic rollout or any release in that window gives an app a new, empty volume. Instead, the copy runs in a
 database migration (it is already idempotent, writes with the query builder and never overwrites), with the
@@ -308,7 +307,7 @@ re-stamp in the same migration, so `php artisan migrate` at deploy does both bef
 command can still be run again. (The earlier note that a re-stamp in a database migration runs too early is only
 true when the copy is not in the same migration.)
 
-**R2. Saving a plan's configurations deletes its old volume keys.** `Configurations@update` replaces the plan's
+**R2. Saving a plan's configurations deletes its old volume keys.** *Done: both the plan's page and the bulk edit keep them.* `Configurations@update` replaces the plan's
 `configurations` with what the form sent, which is only the configurations the profile still lists, so the
 `persistence-*` keys are dropped the first time a plan is saved after the release. Before the copy has run that
 loses them; after it, it takes away the rollback the migration promises ("it never deletes"). Until the cleanup

@@ -54,7 +54,7 @@ class MigrateVolumes extends Command
         foreach (AppInstance::query()->with('plan')->lazyById() as $instance) {
             $layout = $this->layout($instance);
 
-            $result = (new VolumeSettingsMigrator($layout))->instance($instance->settings ?? [], $plan_volumes[$instance->plan_id] ?? [], $instance->plan?->settings ?? []);
+            $result = (new VolumeSettingsMigrator($layout))->instance($instance->settings ?? [], $plan_volumes[$instance->plan_id] ?? [], $instance->plan->settings ?? []);
 
             $this->write('app_instances', $instance->id, $instance->settings ?? [], $result['volumes'], $dry_run, $counts, 'instances');
             $this->collect("instance {$instance->id} ({$instance->label}, organization {$instance->organization_id})", $result['notes'], $notes);
