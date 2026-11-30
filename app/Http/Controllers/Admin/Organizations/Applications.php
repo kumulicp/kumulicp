@@ -310,7 +310,13 @@ class Applications extends Controller
             return redirect($edit)->with('error', __('admin.volumes.claim_not_allowed'));
         }
 
-        $volumes->assign($volume, ['claim' => $request->validate(VolumesForm::claimRules())['claim']]);
+        $claim = $request->validate(VolumesForm::claimRules())['claim'];
+
+        if ($problem = VolumesForm::claimProblem($app, $claim)) {
+            return redirect($edit)->withErrors(['claim' => $problem]);
+        }
+
+        $volumes->assign($volume, ['claim' => $claim]);
 
         return redirect($edit)->with('success', __('admin.volumes.updated', ['app' => $app->label]));
     }

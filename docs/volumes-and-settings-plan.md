@@ -331,17 +331,17 @@ shows the claim's real size beside the size it should be.
 
 ### Should fix
 
-**R5. "In use" is "enabled".** A volume that is turned off and on again is offered its settings again, though
+**R5. "In use" is "enabled".** *Done: `made_at`, from the first release started with the volume on.* A volume that is turned off and on again is offered its settings again, though
 its old claim can still be there with the old class (a StatefulSet's claims are kept when it is deleted, by
 default) and would be used as it is. Record when a release first made the volume (`volumes.<name>.made_at`,
 written when a release with it on succeeds) and lock on that, or ask the cluster whether the claim exists.
 
-**R6. Changing the claim isn't checked.** The edit page's *Change claim* saves any name. Check that the claim is
+**R6. Changing the claim isn't checked.** *Done.* The edit page's *Change claim* saves any name. Check that the claim is
 there and `Bound` in the app's namespace before saving, else the next release leaves the pod `Pending`; and say
 that the app restarts on the new claim at its next release, which, now that the volumes are in the fingerprint,
 may be an automatic one, as the app's update policy says.
 
-**R7. The fingerprint counts an empty field.** A volume whose claim was cleared (`claim: null`, as a move to a
+**R7. The fingerprint counts an empty field.** *Done.* A volume whose claim was cleared (`claim: null`, as a move to a
 new volume leaves it) has a different fingerprint from one that never had a claim. Leave out null fields.
 
 **R8. `AppPlan::updateSetting()` writes a dotted name as one key** (`'volumes.data.size'` is a key of its own, not
