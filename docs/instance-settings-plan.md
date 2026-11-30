@@ -353,9 +353,8 @@ Rules that keep it honest:
    `aspect` in a plan's `additionalConfigs`; and any `override.pvc`, `existing_claim` or `chart_storage` the stack
    should have removed. **Run it on a copy of production before slice 2 is written.**
 
-   *Built* (`settings:audit`, `App\Support\InstanceSettings\SettingsAudit`, and the tests in
-   `ConfigurationPrecedenceTest` and `SettingsAuditTest`, with a plugin-style `PrecedenceDemoProfile`). Writing the
-   tests found two things that are now pinned: a plan can make a configuration it adds persistent, but a
+   *Built*, in two stacked PRs: the precedence tests with a plugin-style `PrecedenceDemoProfile` (#320), and
+   `settings:audit` (#321). Writing the tests found two things that are now pinned: a plan can make a configuration it adds persistent, but a
    `personalized` it sets there is ignored (only the profile's flag is read), and a stored `null` override is a value.
 1. **The registry, `SettingValue`, and writes that don't lose each other.** `configuration()` is rebuilt on it and
    every test from slice 0 still passes: no behavior change. `updateSetting()` and `SettingsSnapshot::apply()` take
