@@ -50,9 +50,8 @@ final class VolumeSettingsMigrator
     public function __construct(private string $layout) {}
 
     /**
-     * The configurations of `$stored` that are a place a chart used to keep a volume in. They are no longer on
-     * the plan's configurations page, so a save of it would drop them; they are kept until the cleanup release
-     * deletes them, so the code from before the migration can still be rolled back to.
+     * The configurations of `$stored` that are a place a chart used to keep a volume in, which the cleanup
+     * migration (2026_11_30_000000_remove_old_volume_settings) deletes.
      *
      * @param  array<string, mixed>  $stored
      * @return array<string, mixed>

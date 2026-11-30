@@ -285,7 +285,10 @@ nothing written by opening it).
    to date with the new fingerprint.
 8. **Fixes from the review** (below, "Review"), before the stack is merged: R1 to R4.
 9. **Claims that exist are grown** (R4): a release resizes a claim it was given when the volume should be bigger.
-10. **Cleanup.** A later release deletes the old keys, and `ReleaseAspect` stops excluding `override.pvc`;
+10. **Cleanup** (built, `2026_11_30_000000_remove_old_volume_settings`; released after the volumes release has run
+    and been checked). It copies once more, deletes the old keys (a configuration the profile still lists is the
+    app's and is kept, such as the generic app's `persistence-enabled`), re-stamps the releases that were up to
+    date, and `ReleaseAspect` stops excluding `override.pvc`;
     and the generic plans' per-item configurations that are no longer read (R9).
 
 **Where it is.** 0 is merged (#298). 1 to 7 are built and open as a stack, each PR based on the one before:

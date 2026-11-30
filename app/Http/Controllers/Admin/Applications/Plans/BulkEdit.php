@@ -9,7 +9,6 @@ use App\Organization;
 use App\Server;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings as SettingsFacade;
-use App\Support\Volumes\VolumeSettingsMigrator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -399,11 +398,9 @@ class BulkEdit extends Controller
             $configurations = Arr::get($validated, "plans.{$plan->id}.configurations", []);
 
             $plan->updateSettings([
-                // What a chart used to keep its volume in is not on the page, and is kept (VolumeSettingsMigrator)
-                'configurations' => array_merge(
-                    VolumeSettingsMigrator::legacyConfigurations((array) $plan->setting('configurations', [])),
-                    ! empty($configurations) ? ApplicationFacade::processConfigurations($app, $plan, $configurations) : [],
-                ),
+                'configurations' => ! empty($configurations)
+                    ? ApplicationFacade::processConfigurations($app, $plan, $configurations)
+                    : [],
                 'additionalConfigs' => $additionalConfigsByPlan[$plan->id] ?? [],
             ]);
             $plan->save();

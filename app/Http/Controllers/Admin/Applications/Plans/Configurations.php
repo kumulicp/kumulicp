@@ -10,7 +10,6 @@ use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\PlanBreadcrumbs;
 use App\Support\PlanValuesPreview;
 use App\Support\Volumes\PlanVolumes;
-use App\Support\Volumes\VolumeSettingsMigrator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
@@ -36,12 +35,7 @@ class Configurations extends Controller
                 'full_settings' => $plan->hasFullSettings(),
                 'tabs' => $plan->tabs(),
             ],
-            // An item's size, mode, class and claim are its volume's now (the Volumes card), and no longer read
-            'configs' => array_filter(
-                array_merge($configs, $additionalConfigs),
-                fn ($name) => ! VolumeSettingsMigrator::legacyConfigurations([$name => true]),
-                ARRAY_FILTER_USE_KEY,
-            ),
+            'configs' => array_merge($configs, $additionalConfigs),
             'volumes' => PlanVolumes::fields($plan),
             'breadcrumbs' => PlanBreadcrumbs::for($app, $plan),
         ]);
@@ -127,11 +121,7 @@ class Configurations extends Controller
         $validated = $request->validate(array_merge($validateConfigurations, $validateAdditionalConfigurations));
 
         $plan->updateSettings([
-            // What a chart used to keep its volume in is not on the page, and is kept (VolumeSettingsMigrator)
-            'configurations' => array_merge(
-                VolumeSettingsMigrator::legacyConfigurations((array) $plan->setting('configurations', [])),
-                Arr::has($validated, 'configurations') ? ApplicationFacade::processConfigurations($app, $plan, $validated['configurations']) : [],
-            ),
+            'configurations' => Arr::has($validated, 'configurations') ? ApplicationFacade::processConfigurations($app, $plan, $validated['configurations']) : [],
             'additionalConfigs' => $additionalConfigs,
         ]);
         $plan->save();
