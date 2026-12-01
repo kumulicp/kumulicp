@@ -3,6 +3,9 @@
 use App\Support\Volumes\Volumes;
 use App\Updates\Aspects\ReleaseAspect;
 use App\UpdateState;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\Applications\VolumeFixtures as Fixtures;
 
 /**
@@ -12,7 +15,14 @@ use Tests\Support\Applications\VolumeFixtures as Fixtures;
 beforeEach(function () {
     setupAccountManagerDriver('db');
     setupFakeServerInterfaces();
+    Storage::fake(config('filesystems.app_backup'));
 });
+
+// The archive taken on the release before
+function takeArchive(): void
+{
+    Artisan::call('backup:charts');
+}
 
 function runCopyMigration(): void
 {
@@ -21,6 +31,7 @@ function runCopyMigration(): void
 
 it('copies the old settings to where the charts read them', function () {
     $app_instance = Fixtures::instance('nextcloud', ['persistence-storageClass' => 'fast'], ['existing_claim' => 'restored-data']);
+    takeArchive();
 
     runCopyMigration();
 
@@ -31,6 +42,7 @@ it('copies the old settings to where the charts read them', function () {
 
 it('keeps an app that was up to date up to date', function () {
     $app_instance = Fixtures::instance('nextcloud', ['persistence-storageClass' => 'fast'], ['existing_claim' => 'restored-data']);
+    takeArchive();
     $aspect = new ReleaseAspect;
     $old = $aspect->fingerprint($app_instance, true, false);
     UpdateState::create(['app_instance_id' => $app_instance->id, 'aspect' => 'release', 'fingerprint' => $old, 'current_fingerprint' => $old, 'applied_at' => now()]);
@@ -46,6 +58,7 @@ it('keeps an app that was up to date up to date', function () {
 
 it('changes nothing when it is run again, or after the command was run by hand', function () {
     $app_instance = Fixtures::instance('nextcloud', ['persistence-storageClass' => 'fast'], ['existing_claim' => 'restored-data']);
+    takeArchive();
 
     $this->artisan('volumes:migrate');
     $once = $app_instance->fresh()->settings;
@@ -53,4 +66,40 @@ it('changes nothing when it is run again, or after the command was run by hand',
     runCopyMigration();
 
     expect($app_instance->fresh()->settings)->toBe($once);
+});
+
+it('stops, changing nothing, when there are apps and no archive of what they were given', function () {
+    $app_instance = Fixtures::instance('nextcloud', ['persistence-storageClass' => 'fast'], ['existing_claim' => 'restored-data']);
+    $before = $app_instance->fresh()->settings;
+
+    expect(fn () => runCopyMigration())->toThrow(RuntimeException::class, 'backup:charts');
+
+    expect($app_instance->fresh()->settings)->toBe($before);
+});
+
+it('goes without an archive when told to, and when there are no apps', function () {
+    runCopyMigration();
+
+    config(['filesystems.volumes_skip_archive_check' => true]);
+    $app_instance = Fixtures::instance('nextcloud', settings: ['existing_claim' => 'restored-data']);
+
+    runCopyMigration();
+
+    expect($app_instance->fresh()->setting('volumes.data.claim'))->toBe('restored-data');
+});
+
+it('says in the log whether the apps render as they did in the archive', function () {
+    Log::spy();
+    $app_instance = Fixtures::instance('nextcloud');
+    takeArchive();
+
+    runCopyMigration();
+
+    Log::shouldHaveReceived('log')->withArgs(fn ($level, $message) => $level === 'info' && str_contains($message, 'render as they did'))->once();
+
+    // Something the copy did not carry over: a claim the old settings had and nothing moved
+    $app_instance->updateSetting('volumes.data.storage_class', 'fast');
+    runCopyMigration();
+
+    Log::shouldHaveReceived('log')->withArgs(fn ($level, $message) => $level === 'warning' && str_contains($message, 'found differences'))->once();
 });

@@ -2,6 +2,7 @@
 
 use App\AppInstance;
 use App\AppPlan;
+use App\Support\Volumes\Volumes;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Applications\VolumeFixtures as Fixtures;
 
@@ -161,5 +162,20 @@ describe('how it runs', function () {
             ->expectsOutputToContain($wordpress_line."override.pvc.name is kept as the claim ('wp-data')")
             ->expectsOutputToContain($nextcloud_line.'.size (500Mi) is not a whole number of Gi: rounded up to 1Gi')
             ->expectsOutputToContain($nextcloud_line.'.existingClaim is not kept: only the data volume takes a claim');
+    });
+});
+
+describe('an app it can not read', function () {
+    it('does not stop the others, says so, and fails', function () {
+        $good = legacyNextcloud(settings: ['existing_claim' => 'restored-data']);
+        $broken = Fixtures::instance('nextcloud');
+        // An instance whose plan is gone, and one whose application can not be found
+        DB::table('app_instances')->where('id', $broken->id)->update(['plan_id' => null]);
+        $orphan = Fixtures::instance('nextcloud');
+        DB::table('app_instances')->where('id', $orphan->id)->update(['application_id' => 999999]);
+
+        $this->artisan('volumes:migrate')->assertFailed()->expectsOutputToContain("instance {$orphan->id}");
+
+        expect(Volumes::for($good->fresh())->get('data')->claim())->toBe('restored-data');
     });
 });

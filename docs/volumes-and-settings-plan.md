@@ -188,6 +188,14 @@ php artisan backup:charts                      # on the release AFTER: the "afte
    `volumes:migrate`) and stamps the releases that were up to date, before anything renders a release. Run the
    migrations before the queue workers are restarted, as with any release. The command can be run again; it
    never writes over a value that is there, and what it printed is in the log.
+   - **It stops, changing nothing, when there are apps and no archive** (step 1). The archive can't be taken
+     by the migration: it would render every app with the new code, before the copy, with no claims, and a
+     check against that would pass. `VOLUMES_SKIP_ARCHIVE_CHECK=true` goes without one.
+   - After the copy it runs `volumes:verify` against the newest archive and **logs** whether the apps render as
+     they did. It is not a gate: the differences that are meant (below) differ by site, and a migration that
+     fails halfway through a deploy holds up the ones behind it. Step 4 is the sign-off.
+   - An app that can't be read (its application or profile is gone) is said, and the command fails; the others
+     are copied. The migration logs it and goes on, since that app can't render either.
 4. `php artisan volumes:verify <archive> --ignore=...`, with the patterns below, and look at every difference
    that is left.
 5. `php artisan backup:charts` again, and compare an app's file with its Helm values page.
@@ -374,7 +382,7 @@ get there, and neither calls it. Remove it in the cleanup.
 
 ### How it is merged
 
-**R14.** Eleven PRs that only work together. Merge them, in order, into one branch (`volumes/release`) and
+**R14.** *(Each PR was merged separately; CI ran the whole suite on each.)* Eleven PRs that only work together. Merge them, in order, into one branch (`volumes/release`) and
 let CI run the whole suite there: many tests could not be run while building this (the update drift and rollout
 tests, `ChartIdentityTest`, `NextcloudEnvVarsTest` need LDAP), and one move test ("stops the app, waits for its
 volume, installs it on the new server") fails before and after. Then merge that one branch to `main`.

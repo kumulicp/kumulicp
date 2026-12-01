@@ -40,6 +40,10 @@ return [
 
     'app_backup' => env('FILESYSTEM_BACKUP', 'backups'),
 
+    // Lets the volumes migrations run on a site with apps and no `backup:charts` archive from before them: the archive
+    // is the only record of what each app was given (docs/volumes-and-settings-plan.md, "Runbook")
+    'volumes_skip_archive_check' => (bool) env('VOLUMES_SKIP_ARCHIVE_CHECK', false),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

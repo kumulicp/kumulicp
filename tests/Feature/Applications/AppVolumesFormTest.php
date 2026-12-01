@@ -190,3 +190,16 @@ describe('the claim it is changed to', function () {
         $this->put(volumeUrl($app_instance, 'data', '/claim'), ['claim' => 'restored-data'])->assertSessionHasErrors('claim');
     });
 });
+
+it('has no volumes to show for an app that is deployed by the app it is shared from', function () {
+    $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true]]]);
+    // A child on a shared plan, which lives in its parent's release
+    $app_instance->forceFill(['parent_id' => Fixtures::instance('nextcloud')->id])->save();
+    $app_instance->plan->forceFill(['settings' => [...$app_instance->plan->settings, 'server_type' => 'shared']])->save();
+
+    expect($app_instance->fresh()->usesOwnResources())->toBeFalse();
+
+    $this->get("/admin/organizations/{$app_instance->organization_id}/apps/{$app_instance->id}/edit")
+        ->assertInertia(fn ($page) => $page->where('volumes', []));
+    $this->put(volumeUrl($app_instance, 'redis-master'), ['enabled' => true])->assertNotFound();
+});

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\AppInstance;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -19,6 +20,23 @@ final class ChartArchiveLayout
 
     /** @var array<string, true> */
     private array $used = [];
+
+    /**
+     * The names of the archives on the backups disk, the newest first.
+     *
+     * @return array<int, string>
+     */
+    public static function archives(): array
+    {
+        $disk = Storage::disk(config('filesystems.app_backup'));
+
+        return collect($disk->files(self::FOLDER))
+            ->filter(fn ($file) => str_ends_with($file, '.zip'))
+            ->sortByDesc(fn ($file) => [$disk->lastModified($file), $file])
+            ->map(fn ($file) => basename($file))
+            ->values()
+            ->all();
+    }
 
     /**
      * The instances that are deployed with a chart of their own: not deactivated, and with a web server.

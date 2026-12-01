@@ -2,6 +2,7 @@
 
 return [
     'volumes' => [
+        'not_available' => 'This app has no volumes of its own: it is deployed by the app it is shared from, or is managed elsewhere',
         'claim_not_bound' => 'The claim :claim is :phase, not bound',
         'claim_unchecked' => 'The claim :claim could not be checked: the cluster did not answer',
         'claim_missing' => 'The claim :claim was not found in :namespace',

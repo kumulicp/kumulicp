@@ -195,7 +195,7 @@ class Applications extends Controller
                 'deployed' => AdminAppDomain::isDeployed($app),
                 ...AdminAppDomain::options($app),
             ],
-            'volumes' => VolumesForm::fields($app, Volumes::for($app)),
+            'volumes' => VolumesForm::available($app) ? VolumesForm::fields($app, Volumes::for($app)) : [],
             'maintenance' => [
                 'enabled' => $app->inMaintenance(),
                 // Whether the app is deployed in a way that can have a maintenance page
@@ -329,7 +329,7 @@ class Applications extends Controller
         abort_unless($app->organization_id === $organization->id, 404);
 
         $volumes = Volumes::for($app);
-        abort_unless($volumes->has($name), 404);
+        abort_unless(VolumesForm::available($app) && $volumes->has($name), 404);
 
         return [$volumes, $volumes->get($name), $this->notYetActivated($app)];
     }

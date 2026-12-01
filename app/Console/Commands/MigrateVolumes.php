@@ -41,23 +41,34 @@ class MigrateVolumes extends Command
         // What each plan's volumes are once it is migrated, for the instances that follow it
         $plan_volumes = [];
 
+        $failures = [];
+
         foreach (AppPlan::query()->lazyById() as $plan) {
-            $layout = $this->layout($plan);
+            try {
+                $layout = $this->layout($plan);
 
-            $result = (new VolumeSettingsMigrator($layout))->plan($plan->settings ?? []);
-            $plan_volumes[$plan->id] = $this->merged($plan->settings ?? [], $result['volumes'])['volumes'] ?? [];
+                $result = (new VolumeSettingsMigrator($layout))->plan($plan->settings ?? []);
+                $plan_volumes[$plan->id] = $this->merged($plan->settings ?? [], $result['volumes'])['volumes'] ?? [];
 
-            $this->write('app_plans', $plan->id, $plan->settings ?? [], $result['volumes'], $dry_run, $counts, 'plans');
-            $this->collect("plan {$plan->id} ({$plan->name})", $result['notes'], $notes);
+                $this->write('app_plans', $plan->id, $plan->settings ?? [], $result['volumes'], $dry_run, $counts, 'plans');
+                $this->collect("plan {$plan->id} ({$plan->name})", $result['notes'], $notes);
+            } catch (\Throwable $exception) {
+                $failures[] = "plan {$plan->id} ({$plan->name}): {$exception->getMessage()}";
+            }
         }
 
         foreach (AppInstance::query()->with('plan')->lazyById() as $instance) {
-            $layout = $this->layout($instance);
+            try {
+                $layout = $this->layout($instance);
+                $plan = $instance->plan;
 
-            $result = (new VolumeSettingsMigrator($layout))->instance($instance->settings ?? [], $plan_volumes[$instance->plan_id] ?? [], $instance->plan->settings ?? []);
+                $result = (new VolumeSettingsMigrator($layout))->instance($instance->settings ?? [], $plan_volumes[$instance->plan_id] ?? [], $plan instanceof AppPlan ? ($plan->settings ?? []) : []);
 
-            $this->write('app_instances', $instance->id, $instance->settings ?? [], $result['volumes'], $dry_run, $counts, 'instances');
-            $this->collect("instance {$instance->id} ({$instance->label}, organization {$instance->organization_id})", $result['notes'], $notes);
+                $this->write('app_instances', $instance->id, $instance->settings ?? [], $result['volumes'], $dry_run, $counts, 'instances');
+                $this->collect("instance {$instance->id} ({$instance->label}, organization {$instance->organization_id})", $result['notes'], $notes);
+            } catch (\Throwable $exception) {
+                $failures[] = "instance {$instance->id} ({$instance->label}): {$exception->getMessage()}";
+            }
         }
 
         if (! $dry_run) {
@@ -70,7 +81,13 @@ class MigrateVolumes extends Command
             $this->components->warn($note);
         }
 
-        return self::SUCCESS;
+        // One that can't be read (an app whose profile is gone) does not stop the others; it is said, and the
+        // command fails, so that what runs it can tell
+        foreach ($failures as $failure) {
+            $this->components->error("Not migrated, {$failure}");
+        }
+
+        return $failures ? self::FAILURE : self::SUCCESS;
     }
 
     /**

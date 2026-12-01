@@ -2,6 +2,7 @@
 
 return [
     'volumes' => [
+        'not_available' => 'Esta aplicación no tiene volúmenes propios: se despliega con la aplicación de la que se comparte, o se gestiona en otro lugar',
         'claim_not_bound' => 'El reclamo :claim está :phase, no vinculado',
         'claim_unchecked' => 'No se pudo comprobar el reclamo :claim: el clúster no respondió',
         'claim_missing' => 'No se encontró el reclamo :claim en :namespace',

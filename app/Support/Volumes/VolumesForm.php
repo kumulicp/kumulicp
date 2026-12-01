@@ -5,6 +5,7 @@ namespace App\Support\Volumes;
 use App\AppInstance;
 use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
 use App\Support\Facades\Application;
+use App\Support\SharedAppContext;
 use Illuminate\Support\Arr;
 
 /**
@@ -17,6 +18,16 @@ use Illuminate\Support\Arr;
  */
 final class VolumesForm
 {
+    /**
+     * Whether the app has volumes of its own to show: a shared app's child, and an app managed elsewhere, are
+     * deployed by the release of the app they live in, or not at all.
+     */
+    public static function available(AppInstance $app_instance): bool
+    {
+        return $app_instance->usesOwnResources()
+            && ! ($app_instance->isSharedApp() && SharedAppContext::state($app_instance) === SharedAppContext::EXTERNAL);
+    }
+
     /**
      * Settings can be given only to a volume that is not in use yet: one that is on, or that a release has made.
      * One that was made and turned off can still have its claim there (a StatefulSet's are kept when it is
