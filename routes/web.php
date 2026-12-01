@@ -610,6 +610,7 @@ Route::prefix('public')->namespace('App\Http\Controllers')->group(function () {
         Route::get('register/pending', 'Pub\Register@pending')->name('public.org.register.pending');
         Route::get('register/verify/{token}', 'Pub\Register@verify')->name('public.org.register.verify');
         Route::post('register/verify/{token}', 'Pub\Register@complete')->name('public.org.register.complete');
+        Route::post('register/verify/{token}/renew', 'Pub\Register@renew')->name('public.org.register.renew');
     });
 });
 
