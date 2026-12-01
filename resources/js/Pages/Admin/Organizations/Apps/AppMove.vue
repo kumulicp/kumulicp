@@ -68,6 +68,9 @@ import AppsLayout from './AppsLayout.vue'
           <p v-else id="databaseKeepUnavailable" class="mb-2">
             {{ $t('admin.apps.moveDatabaseKeepUnavailable', { server: steps.database.server, target: target.text }) }}
           </p>
+          <p v-if="steps.database.children.length" id="databaseChildren" class="mb-2">
+            {{ $t('admin.apps.moveDatabaseChildren', { children: databaseChildren }) }}
+          </p>
           <template v-if="databaseChoice === 'change'">
             <p v-if="steps.database.options.length === 0" id="databaseNoOptions" class="mb-3">
               {{ $t('admin.apps.moveDatabaseNoOptions', { target: target.text }) }}
@@ -297,6 +300,10 @@ export default {
     },
     hasRunning () {
       return !!this.awaiting || Object.values(this.running).some(Boolean)
+    },
+    // The apps that run in its release with a database of their own, and where it is
+    databaseChildren () {
+      return this.steps.database.children.map(child => child.label + ' (' + child.server + ')').join(', ')
     },
     storageFields () {
       return this.steps ? this.steps.app.storage.fields : []

@@ -199,7 +199,14 @@ differ in how the data gets across (ERPNext: by hand, CiviCRM: the dump driver) 
 (`ChildDatabases`: the children of the app that have a `databasename`, with their server), and
 the two differ only in the step that copies.
 
-**CiviCRM (addon children).** Build this first, since it has no hand work:
+**CiviCRM (addon children).** Built. Build this first, since it has no hand work. As built, one
+database server is chosen for the whole family, the way one sign-in server is for ERPNext: when the
+move is started with a new database server, the parent's database and each addon's are all copied to
+it (`CopyChildDatabases`, after the parent's own copy) and pointed at it together (`SwitchServer`);
+an addon already on the chosen server is left. Without one, each addon's database server must be
+reachable from the new app server, which `blockers()` and `requirements()` now check, and the move
+page lists them. `ChildDatabases` is the list of them. ERPNext's sites are still refused
+(`CHILD_DATABASES_UNSUPPORTED`):
 
 1. `requirements()` and `blockers()` include each child's database server for the reach check.
 2. If a new database server is chosen, repeat `BackupOldDatabase`/`RestoreNewDatabase` per child

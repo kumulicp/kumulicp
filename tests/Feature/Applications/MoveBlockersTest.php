@@ -8,6 +8,7 @@ use App\Enums\TaskStatus;
 use App\Organization;
 use App\OrgServer;
 use App\Server;
+use App\Support\ChildDatabases;
 use App\Task;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\Applications\DemoAppProfile;
@@ -335,6 +336,19 @@ it('refuses a web move while a child has a database of its own, which it does no
     DemoAppProfile::$multisite = false;
 
     expect(MoveBlockers::app($this->appInstance->fresh(), 'web'))->toBe([]);
+});
+
+it('lets a web move through for an addon with a database of its own, which the move looks after', function () {
+    DemoAppProfile::$job_activation = true;
+    putAppOn($this->appInstance, 'web');
+    $database = putAppOn($this->appInstance, 'database');
+    $binding = OrgServer::where('server_id', $database->id)->first();
+    releaseChildOf($this->appInstance, false, ['databasename' => 'civicrm_db', 'database_server_id' => $binding->id]);
+
+    expect(MoveBlockers::app($this->appInstance->fresh(), 'web'))->toBe([])
+        ->and(ChildDatabases::for($this->appInstance->fresh())->pluck('databasename')->all())->toBe(['civicrm_db'])
+        // Only the ones the move was asked for with
+        ->and(ChildDatabases::for($this->appInstance->fresh(), [])->all())->toBe([]);
 });
 
 it('refuses a web move while something is being done to a child, and not once it is', function () {

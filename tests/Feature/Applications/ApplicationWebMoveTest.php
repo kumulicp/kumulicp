@@ -52,6 +52,7 @@ beforeEach(function () {
 afterEach(function () {
     DemoAppProfile::$claims = false;
     DemoAppProfile::$sso = false;
+    DemoAppProfile::$job_activation = false;
     $this->restoreServerInterfaces();
 });
 
@@ -640,6 +641,131 @@ it('does not copy a database or touch the sign-in when the move was not started 
         ->and($log->getArrayCopy())->toBe([])
         ->and($instance->fresh()->database_server_id)->toBe($previous_db->id)
         ->and(OrgBackup::where('app_instance_id', $instance->id)->count())->toBe(0);
+});
+
+/**
+ * An addon (a CiviCRM in a WordPress): it runs in $parent's release and has a database of its own. Only
+ * one while the demo app installs by a job, which is what makes it one.
+ */
+function addonWithDatabase(AppInstance $parent, OrgServer $database, string $database_name = 'civicrm_db'): AppInstance
+{
+    DemoAppProfile::$job_activation = true;
+
+    return AppInstance::factory()->create([
+        'application_id' => $parent->application_id,
+        'organization_id' => $parent->organization_id,
+        'version_id' => $parent->version_id,
+        'plan_id' => $parent->plan_id,
+        'parent_id' => $parent->id,
+        'name' => 'civicrm',
+        'label' => 'CiviCRM',
+        'status' => 'active',
+        'database_server_id' => $database->id,
+        'databasename' => $database_name,
+    ]);
+}
+
+it('moves the databases of the apps in its release along with the app\'s own, to the one server', function () {
+    [$instance, $old] = appOnWebServer();
+    $target = webServer('new-cluster', '10.0.0.2');
+    $previous_db = giveAppDatabaseOn($instance, webMoveDatabaseServer('old-db', [$old->server_id]));
+    $new_db = webMoveDatabaseServer('new-db', [$target->id]);
+    $addon = addonWithDatabase($instance, $previous_db);
+    $log = fakeWebMoveBackupDriver();
+
+    $task = advanceWebMove(Action::execute(new ApplicationWebMove($instance->fresh(), $target, ['volume' => 'new'], $new_db))->fresh());
+
+    expect($task->status)->toBe(TaskStatus::COMPLETE)
+        // The app's own, then each app's in its release: a backup and a restore of each
+        ->and($log->getArrayCopy())->toBe(['backup', 'restore', 'backup', 'restore'])
+        ->and($instance->fresh()->database_server->server->name)->toBe('new-db')
+        ->and($addon->fresh()->database_server->server->name)->toBe('new-db')
+        // The database of the addon is the one copied for it, from where it was
+        ->and(OrgBackup::where('app_instance_id', $addon->id)->where('action', 'backup')->sole()->org_server_id)->toBe($previous_db->id)
+        ->and(OrgBackup::where('app_instance_id', $addon->id)->where('action', 'restore')->count())->toBe(1)
+        ->and($task->getValue('child_databases')[$addon->id]['target_org_server_id'])->toBe($instance->fresh()->database_server_id);
+});
+
+it('leaves an addon\'s database where it is when it is already on the server chosen', function () {
+    [$instance, $old] = appOnWebServer();
+    $target = webServer('new-cluster', '10.0.0.2');
+    giveAppDatabaseOn($instance, webMoveDatabaseServer('old-db', [$old->server_id]));
+    $new_db = webMoveDatabaseServer('new-db', [$target->id]);
+    // Already on the server the app's own is moved to
+    $kept = OrgServer::forceCreate(['organization_id' => $instance->organization_id, 'server_id' => $new_db->id]);
+    $addon = addonWithDatabase($instance, $kept);
+    $log = fakeWebMoveBackupDriver();
+
+    $task = advanceWebMove(Action::execute(new ApplicationWebMove($instance->fresh(), $target, ['volume' => 'new'], $new_db))->fresh());
+
+    // Only the app's own was copied
+    expect($task->status)->toBe(TaskStatus::COMPLETE)
+        ->and($log->getArrayCopy())->toBe(['backup', 'restore'])
+        ->and($task->getValue('child_databases'))->toBeNull()
+        ->and($addon->fresh()->database_server_id)->toBe($kept->id);
+});
+
+it('leaves the databases of the apps in its release alone when no new database server was chosen', function () {
+    [$instance, $old] = appOnWebServer();
+    $target = webServer('new-cluster', '10.0.0.2');
+    $previous_db = giveAppDatabaseOn($instance, webMoveDatabaseServer('old-db', [$old->server_id, $target->id]));
+    $addon = addonWithDatabase($instance, $previous_db);
+    $log = fakeWebMoveBackupDriver();
+
+    $task = advanceWebMove(Action::execute(new ApplicationWebMove($instance->fresh(), $target, ['volume' => 'new']))->fresh());
+
+    expect($task->status)->toBe(TaskStatus::COMPLETE)
+        ->and($log->getArrayCopy())->toBe([])
+        ->and($addon->fresh()->database_server_id)->toBe($previous_db->id)
+        ->and(OrgBackup::where('app_instance_id', $addon->id)->count())->toBe(0);
+});
+
+it('asks the new app server to reach an addon\'s database too, or for them all to be moved to one it can', function () {
+    [$instance, $old] = appOnWebServer();
+    $target = webServer('new-cluster', '10.0.0.2');
+    // The app's own database can be reached from the new app server, the addon's can't
+    $own_db = giveAppDatabaseOn($instance, webMoveDatabaseServer('old-db', [$old->server_id, $target->id]));
+    $addon_db = OrgServer::forceCreate(['organization_id' => $instance->organization_id, 'server_id' => webMoveDatabaseServer('addon-db', [$old->server_id])->id]);
+    $addon = addonWithDatabase($instance, $addon_db);
+    $new_db = webMoveDatabaseServer('new-db', [$target->id]);
+    fakeWebMoveBackupDriver();
+    $instance = $instance->fresh();
+
+    $requirements = collect(ApplicationWebMove::requirements($instance, $target))->keyBy('type')->get('database');
+
+    // Where the new app server can't reach them all, they are all moved to one it can
+    expect(ApplicationWebMove::blockers($instance, $target))->toBe([
+        __('messages.server_move.cannot_reach_database', ['type' => 'web', 'server' => 'addon-db']),
+    ])
+        ->and($requirements['reachable'])->toBeFalse()
+        ->and($requirements['children'])->toBe([['label' => 'CiviCRM', 'server' => 'addon-db', 'reachable' => false]])
+        ->and(ApplicationWebMove::blockers($instance, $target, database_server: $new_db))->toBe([]);
+
+});
+
+it('puts an addon\'s database back with the app\'s own when the install fails', function () {
+    [$instance, $old] = appOnWebServer();
+    $target = webServer('new-cluster', '10.0.0.2');
+    $previous_db = giveAppDatabaseOn($instance, webMoveDatabaseServer('old-db', [$old->server_id]));
+    $new_db = webMoveDatabaseServer('new-db', [$target->id]);
+    $addon = addonWithDatabase($instance, $previous_db);
+    fakeWebMoveBackupDriver();
+
+    $task = advanceWebMove(Action::execute(new ApplicationWebMove($instance->fresh(), $target, ['volume' => 'existing', 'claim' => 'restored-data'], $new_db))->fresh());
+    AwaitVolume::confirm($task);
+
+    // Past the wait, into the install: both are against the new database
+    app(TaskRunner::class)->poll($task);
+    expect($addon->fresh()->database_server->server->name)->toBe('new-db');
+    $install = Task::find($task->fresh()->getValue('update_task_id'));
+    $install->status = TaskStatus::FAILED;
+    $install->error_message = 'helm install failed';
+    $install->save();
+    app(TaskRunner::class)->poll($task);
+
+    expect($task->fresh()->status)->toBe(TaskStatus::FAILED)
+        ->and($instance->fresh()->database_server_id)->toBe($previous_db->id)
+        ->and($addon->fresh()->database_server_id)->toBe($previous_db->id);
 });
 
 it('refuses a database server for the move that the new app server can\'t reach, or that the app can\'t be copied to', function () {

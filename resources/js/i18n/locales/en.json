@@ -837,6 +837,7 @@
       "moveWeb": "Move App",
       "moveWebDescription": "Stops the app on its current server, then copies its database and sets up its sign-in on the servers chosen for the move, if any. It then waits for you to restore its volume on the new cluster by hand. Once you say what the volume is called, the app is installed on the new server against it, checked, and its domains are pointed at it. The old server is not changed, apart from the app being stopped: if anything fails, the app goes back to it and is started again.",
       "moveWebWarning": "The app is unavailable from the moment the move starts until it is running on the new server.",
+      "moveDatabaseChildren": "{children} run in this app's release and have a database of their own. They stay where they are when the new app server can reach them, and otherwise move with the app to the server chosen here.",
       "moveChildrenWarning": "{count} apps run in this app's release and are stopped with it, until it is running on the new server:",
       "moveChildUnmanaged": "(not managed here: its owner has to point the domain at the new server)",
       "moveChildrenAcknowledge": "I understand that the move stops these {count} apps too",

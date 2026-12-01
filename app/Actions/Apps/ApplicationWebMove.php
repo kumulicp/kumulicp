@@ -6,6 +6,7 @@ use App\Actions\Apps\ServerMove\ApplicationServerMove;
 use App\Actions\Apps\ServerMove\MoveBlockers;
 use App\Actions\Apps\WebMove\AwaitVolume;
 use App\Actions\Apps\WebMove\BackupOldDatabase;
+use App\Actions\Apps\WebMove\CopyChildDatabases;
 use App\Actions\Apps\WebMove\PrepareWebMove;
 use App\Actions\Apps\WebMove\Quiesce;
 use App\Actions\Apps\WebMove\RefreshDns;
@@ -17,6 +18,8 @@ use App\Actions\Apps\WebMove\UpdatePlanServers;
 use App\Actions\Apps\WebMove\Verify;
 use App\AppInstance;
 use App\Server;
+use App\Support\ChildDatabases;
+use App\Support\Facades\Backup;
 use App\Support\ServerReach;
 use App\Task;
 use Illuminate\Support\Arr;
@@ -29,6 +32,8 @@ use Illuminate\Support\Arr;
  *  2. stop the app on the old server, so that the volume (and the database) is consistent: the
  *     release is scaled to zero and left there
  *  3. if the move was started with a new database server: back the database up and restore it there
+ *     (the same for the databases of the apps that run in its release, such as a CiviCRM in a WordPress, which
+ *     all go to the one server chosen)
  *  4. if it was started with a new sign-in server: set the app up there
  *  5. wait for an administrator to restore the volume on the new cluster, and to say what it is
  *     called (or that the app is to start with a new one): that is done by hand, on the cluster
@@ -148,6 +153,21 @@ class ApplicationWebMove extends ApplicationServerMove
             }
         }
 
+        // The apps that run in its release and have a database of their own (an addon): the new app server
+        // has to reach theirs too, or they are all moved to the one server chosen, which has to be one that
+        // can copy theirs
+        foreach (ChildDatabases::for($app_instance) as $child) {
+            $used = $child->database_server->server;
+
+            if ($with_reach && ! $database_server && ! ServerReach::reaches($target_server, $used)) {
+                $blockers[] = MoveBlockers::message(MoveBlockers::CANNOT_REACH_DATABASE, 'web', ['server' => $used->name]);
+            }
+
+            if ($database_server && ! Backup::supportsServerTargets($used)) {
+                $blockers[] = __('messages.database_migration.invalid_server');
+            }
+        }
+
         // What the app is to be moved to with it has to be a server it can be moved to: not the one it has,
         // not one without a way to copy to it. Not that the app can reach it from where it is
         if ($database_server) {
@@ -177,7 +197,10 @@ class ApplicationWebMove extends ApplicationServerMove
      * the app has are listed. The ones to choose from only have to be reachable from the new app
      * server: the old one is not touched, and does not have to reach them.
      *
-     * @return array<int, array{type: string, server: string, reachable: bool, bridges: array<int, array{value: int, text: string}>}>
+     * The database's is for the app's own and for those of the apps that run in its release (`children`):
+     * it is reachable when all are, and when it is not they are all moved, to the one server chosen.
+     *
+     * @return array<int, array{type: string, server: string, reachable: bool, children: array<int, array{label: string, server: string, reachable: bool}>, bridges: array<int, array{value: int, text: string}>}>
      */
     public static function requirements(AppInstance $app_instance, Server $target_server): array
     {
@@ -190,12 +213,20 @@ class ApplicationWebMove extends ApplicationServerMove
                 continue;
             }
 
-            $reachable = ServerReach::reaches($target_server, $used);
+            $children = $type === 'database'
+                ? ChildDatabases::for($app_instance)->map(fn (AppInstance $child) => [
+                    'label' => $child->label,
+                    'server' => $child->database_server->server->name,
+                    'reachable' => ServerReach::reaches($target_server, $child->database_server->server),
+                ])->values()->all()
+                : [];
+            $reachable = ServerReach::reaches($target_server, $used) && collect($children)->every(fn (array $child) => $child['reachable']);
 
             $requirements[] = [
                 'type' => $type,
                 'server' => $used->name,
                 'reachable' => $reachable,
+                'children' => $children,
                 'bridges' => $reachable ? [] : ServerReach::reachableFromAll($type, [$target_server])
                     ->map(fn (Server $server) => ['value' => $server->id, 'text' => $server->name])->values()->all(),
             ];
@@ -206,6 +237,6 @@ class ApplicationWebMove extends ApplicationServerMove
 
     public static function steps(): array
     {
-        return [PrepareWebMove::class, Quiesce::class, BackupOldDatabase::class, RestoreNewDatabase::class, SetUpNewSignIn::class, AwaitVolume::class, SwitchServer::class, Verify::class, RunSettingsJob::class, RefreshDns::class, UpdatePlanServers::class];
+        return [PrepareWebMove::class, Quiesce::class, BackupOldDatabase::class, RestoreNewDatabase::class, CopyChildDatabases::class, SetUpNewSignIn::class, AwaitVolume::class, SwitchServer::class, Verify::class, RunSettingsJob::class, RefreshDns::class, UpdatePlanServers::class];
     }
 }
