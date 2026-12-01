@@ -17,6 +17,7 @@ use App\Application;
 use App\AppPlan;
 use App\AppRole;
 use App\AppVersion;
+use App\Console\Calls\PruneOrgUserRegistrations;
 use App\Events\Users\UserCreated as UserCreatedEvent;
 use App\NewUserCode;
 use App\Notifications\OrgRegistrationComplete;
@@ -28,6 +29,7 @@ use App\Support\Facades\AccountManager;
 use App\Support\Facades\Settings;
 use App\SuborgUser;
 use App\User;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -780,6 +782,48 @@ it('does not make a second account for an address that got one while the link wa
 it('says the link expired and offers a new one for the same address (finding 7)')
     ->todo();
 
-// Finding 7: needs the prune command from phase 1.
-it('removes expired registrations (finding 7)')
-    ->todo();
+// Finding 7: registrations whose link ran out are removed, after a while.
+it('removes registrations that ran out more than a day ago and keeps the rest', function () {
+    $old = OrgUserRegistration::generate($this->organization, 'old@example.com');
+    $recent = OrgUserRegistration::generate($this->organization, 'recent@example.com');
+    OrgUserRegistration::generate($this->organization, 'open@example.com');
+    OrgUserRegistration::whereKey($old->id)->update(['expires_at' => now()->subHours(25)]);
+    OrgUserRegistration::whereKey($recent->id)->update(['expires_at' => now()->subHours(23)]);
+
+    (new PruneOrgUserRegistrations)();
+
+    // One that ran out an hour ago is kept, so that its link can still be recognized and renewed
+    expect(OrgUserRegistration::pluck('email')->all())->toEqualCanonicalizing(['recent@example.com', 'open@example.com']);
+});
+
+it('keeps expired registrations as long as the configuration says', function () {
+    config(['registration.prune_after_hours' => 1]);
+    $gone = OrgUserRegistration::generate($this->organization, 'gone@example.com');
+    $kept = OrgUserRegistration::generate($this->organization, 'kept@example.com');
+    OrgUserRegistration::whereKey($gone->id)->update(['expires_at' => now()->subHours(2)]);
+    OrgUserRegistration::whereKey($kept->id)->update(['expires_at' => now()->subMinutes(30)]);
+
+    (new PruneOrgUserRegistrations)();
+
+    expect(OrgUserRegistration::pluck('email')->all())->toBe(['kept@example.com']);
+});
+
+it('prunes every organization, and says how many it removed', function () {
+    $other = Organization::factory()->create(['slug' => 'other']);
+    foreach ([$this->organization, $other] as $organization) {
+        $registration = OrgUserRegistration::generate($organization, 'old@example.com');
+        OrgUserRegistration::whereKey($registration->id)->update(['expires_at' => now()->subDays(2)]);
+    }
+
+    expect(OrgUserRegistration::pruneExpired(24))->toBe(2)
+        ->and(OrgUserRegistration::count())->toBe(0);
+});
+
+it('is scheduled once a day', function () {
+    Artisan::call('schedule:list');
+
+    $line = collect(explode("\n", Artisan::output()))->first(fn ($line) => str_contains($line, 'prune-org-user-registrations'));
+
+    // The list pads the columns of the cron expression to line them up, so it is 30 4 * * * with spaces between
+    expect($line)->not->toBeNull()->and($line)->toMatch('/\b30\s+4\s+\*\s+\*\s+\*/');
+});

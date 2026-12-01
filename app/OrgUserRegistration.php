@@ -61,6 +61,16 @@ class OrgUserRegistration extends Model
         return $record;
     }
 
+    /**
+     * Deletes the registrations that ran out more than this many hours ago. They are kept a while after
+     * that, so that someone who opens a link just after it ran out can still be told so, and offered
+     * a new one, instead of being told nothing is known about it.
+     */
+    public static function pruneExpired(int $grace_hours): int
+    {
+        return self::where('expires_at', '<', now()->subHours($grace_hours))->delete();
+    }
+
     public function isExpired(): bool
     {
         return $this->expires_at->isPast();
