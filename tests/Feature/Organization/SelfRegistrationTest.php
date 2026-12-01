@@ -765,5 +765,6 @@ it('is scheduled once a day', function () {
 
     $line = collect(explode("\n", Artisan::output()))->first(fn ($line) => str_contains($line, 'prune-org-user-registrations'));
 
-    expect($line)->not->toBeNull()->and($line)->toContain('30 4 * * *');
+    // The list pads the columns of the cron expression to line them up, so it is 30 4 * * * with spaces between
+    expect($line)->not->toBeNull()->and($line)->toMatch('/\b30\s+4\s+\*\s+\*\s+\*/');
 });
