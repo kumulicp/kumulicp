@@ -446,6 +446,17 @@ class AppInstance extends Model
      * against its parent's release rather than by a release of its own, and signs in as its parent
      * does. Not a shared app's child, which is the other kind (see sharedPlanParent()).
      */
+    /**
+     * Whether the app keeps its data in its parent's volume: a shared app's child, or an addon installed into
+     * its parent's release. Such an app has no storage quota of its own: what it is given is counted in its
+     * parent's (AppStorageService), and nothing is stored or expanded for it. Not an app that only has a
+     * parent for its domain.
+     */
+    public function livesInParentVolume(): bool
+    {
+        return $this->parent_id !== null && ($this->sharedPlanParent() !== null || $this->isAddonChild());
+    }
+
     public function isAddonChild(): bool
     {
         return $this->parent_id !== null
