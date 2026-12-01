@@ -28,6 +28,7 @@ use App\Support\Facades\AccountManager;
 use App\Support\Facades\Settings;
 use App\SuborgUser;
 use App\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -107,7 +108,7 @@ dataset('closed_registration', [
 it('is closed on every step unless an app opts in', function (array $switches) {
     AppInstance::query()->delete();
     selfRegistrationApp($this->organization, $switches);
-    $token = OrgUserRegistration::generate($this->organization, 'someone@example.com')->token;
+    $token = OrgUserRegistration::generate($this->organization, 'someone@example.com')->plainToken;
 
     $this->get($this->base)->assertNotFound();
     $this->post($this->base, ['email' => 'someone@example.com'])->assertNotFound();
@@ -154,7 +155,7 @@ it('sends a verification link to the address and stores a registration that last
             $url = $notification->toMail($notifiable)->actionUrl;
 
             return $notifiable->routes['mail'] === 'new@example.com'
-                && str_ends_with($url, '/public/org/demo/register/verify/'.$notification->registration->token);
+                && str_ends_with($url, '/public/org/demo/register/verify/'.$notification->token);
         },
     );
 
@@ -175,7 +176,7 @@ it('replaces the earlier link when the same address asks again', function () {
     $this->post($this->base, ['email' => 'new@example.com'])->assertSessionHasNoErrors();
 
     $second = OrgUserRegistration::where('email', 'new@example.com')->sole();
-    expect($second->token)->not->toBe($first->token)
+    expect($second->plainToken)->not->toBe($first->plainToken)
         ->and(OrgUserRegistration::count())->toBe(1);
 });
 
@@ -278,12 +279,12 @@ it('does not call the captcha provider when there is no token', function () {
 it('opens the details form for a valid link and shows the address it was sent to', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->get($this->base.'/verify/'.$registration->token)
+    $this->get($this->base.'/verify/'.$registration->plainToken)
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Auth/OrgRegisterComplete')
             ->where('email', 'new@example.com')
-            ->where('token', $registration->token));
+            ->where('token', $registration->plainToken));
 });
 
 it('sends an expired or unknown link back to the first step with an error', function (string $which) {
@@ -292,7 +293,7 @@ it('sends an expired or unknown link back to the first step with an error', func
         $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
         $registration->expires_at = now()->subMinute();
         $registration->save();
-        $token = $registration->token;
+        $token = $registration->plainToken;
     }
 
     $this->get($this->base.'/verify/'.$token)
@@ -310,14 +311,14 @@ it('does not accept another organization\'s link', function () {
     $other = Organization::factory()->create(['slug' => 'other']);
     $registration = OrgUserRegistration::generate($other, 'new@example.com');
 
-    $this->get($this->base.'/verify/'.$registration->token)->assertRedirect($this->base);
+    $this->get($this->base.'/verify/'.$registration->plainToken)->assertRedirect($this->base);
 });
 
 it('does not use up the link by opening it', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->get($this->base.'/verify/'.$registration->token)->assertOk();
-    $this->get($this->base.'/verify/'.$registration->token)->assertOk();
+    $this->get($this->base.'/verify/'.$registration->plainToken)->assertOk();
+    $this->get($this->base.'/verify/'.$registration->plainToken)->assertOk();
 
     expect(OrgUserRegistration::count())->toBe(1);
 });
@@ -328,7 +329,7 @@ it('creates the user with the verified address and sends them to set a password'
     Event::fake([UserCreatedEvent::class]);
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $response = $this->post($this->base.'/verify/'.$registration->token, registrationDetails());
+    $response = $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails());
 
     $user = User::where('username', 'newperson')->firstOrFail();
     $code = NewUserCode::where('username', 'newperson')->firstOrFail();
@@ -349,7 +350,7 @@ it('creates the user with the verified address and sends them to set a password'
 
 it('uses up the link once the account exists', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
-    $url = $this->base.'/verify/'.$registration->token;
+    $url = $this->base.'/verify/'.$registration->plainToken;
 
     $this->post($url, registrationDetails());
     expect(OrgUserRegistration::count())->toBe(0);
@@ -372,7 +373,7 @@ it('records a user of a suborganization against that suborganization', function 
     selfRegistrationApp($sub);
     $registration = OrgUserRegistration::generate($sub, 'sub@example.com');
 
-    $this->post('/public/org/subco/register/verify/'.$registration->token, registrationDetails(['username' => 'subuser']))
+    $this->post('/public/org/subco/register/verify/'.$registration->plainToken, registrationDetails(['username' => 'subuser']))
         ->assertSessionHasNoErrors();
 
     expect(SuborgUser::where('username', 'subuser')->sole()->organization_id)->toBe($sub->id);
@@ -381,7 +382,7 @@ it('records a user of a suborganization against that suborganization', function 
 it('does not record a top-level organization\'s user as a suborganization user', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails())->assertSessionHasNoErrors();
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails())->assertSessionHasNoErrors();
 
     expect(SuborgUser::count())->toBe(0);
 });
@@ -389,7 +390,7 @@ it('does not record a top-level organization\'s user as a suborganization user',
 it('validates the details and keeps the link usable', function (array $details, string|array $errors) {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->post($this->base.'/verify/'.$registration->token, $details)->assertSessionHasErrors($errors);
+    $this->post($this->base.'/verify/'.$registration->plainToken, $details)->assertSessionHasErrors($errors);
 
     expect(User::where('email', 'new@example.com')->exists())->toBeFalse()
         ->and(OrgUserRegistration::count())->toBe(1);
@@ -408,7 +409,7 @@ it('validates the details and keeps the link usable', function (array $details, 
 it('does not need a phone number', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails(['phone_number' => null]))
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails(['phone_number' => null]))
         ->assertSessionHasNoErrors();
 
     expect(User::where('username', 'newperson')->exists())->toBeTrue();
@@ -417,12 +418,70 @@ it('does not need a phone number', function () {
 it('takes the address from the link and not from the form', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails(['email' => 'someone-else@example.com']));
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails(['email' => 'someone-else@example.com']));
 
     expect(User::where('username', 'newperson')->sole()->email)->toBe('new@example.com');
 });
 
 // -- The registration record ------------------------------------------------------------------------
+
+it('stores only a hash of the token, not the token that is in the link', function () {
+    $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
+
+    expect($registration->plainToken)->toHaveLength(64)
+        ->and(OrgUserRegistration::where('token', $registration->plainToken)->exists())->toBeFalse()
+        ->and(OrgUserRegistration::whereKey($registration->id)->value('token'))->toBe(hash('sha256', $registration->plainToken));
+});
+
+it('finds a registration by the token in its link, within its own organization', function () {
+    $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
+    $other = Organization::factory()->create(['slug' => 'other']);
+
+    expect(OrgUserRegistration::findByToken($this->organization, $registration->plainToken)?->id)->toBe($registration->id)
+        ->and(OrgUserRegistration::findByToken($this->organization, 'not-the-token'))->toBeNull()
+        ->and(OrgUserRegistration::findByToken($other, $registration->plainToken))->toBeNull();
+});
+
+it('does not take the stored hash as a link', function () {
+    $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
+    $stored = OrgUserRegistration::whereKey($registration->id)->value('token');
+
+    $this->get($this->base.'/verify/'.$stored)->assertRedirect($this->base);
+    $this->post($this->base.'/verify/'.$stored, registrationDetails())->assertRedirect($this->base);
+
+    expect(User::where('username', 'newperson')->exists())->toBeFalse();
+});
+
+it('puts a token in the email that opens the registration it was made for', function () {
+    $this->post($this->base, ['email' => 'new@example.com'])->assertSessionHasNoErrors();
+
+    Notification::assertSentOnDemand(OrgRegistrationVerification::class, function ($notification) {
+        return OrgUserRegistration::findByToken($this->organization, $notification->token)?->email === 'new@example.com';
+    });
+});
+
+it('carries the token as plain text, as a queued notification is rebuilt without anything not stored', function () {
+    $notification = new OrgRegistrationVerification($this->organization, 'the-token');
+
+    expect(unserialize(serialize($notification))->token)->toBe('the-token');
+});
+
+it('hashes the tokens that are stored already, so that the links already sent keep working', function () {
+    $migration = require base_path('database/migrations/2026_12_01_000000_hash_org_user_registration_tokens.php');
+    DB::table('org_user_registrations')->insert([
+        'organization_id' => $this->organization->id,
+        'email' => 'before@example.com',
+        'token' => str_repeat('a', 64),
+        'expires_at' => now()->addHour(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $migration->up();
+
+    expect(OrgUserRegistration::where('token', str_repeat('a', 64))->exists())->toBeFalse()
+        ->and(OrgUserRegistration::findByToken($this->organization, str_repeat('a', 64))?->email)->toBe('before@example.com');
+});
 
 it('knows when a registration has expired', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
@@ -438,9 +497,9 @@ it('keeps one registration per address and organization', function () {
     OrgUserRegistration::generate($this->organization, 'other@example.com');
 
     expect(OrgUserRegistration::count())->toBe(2)
-        ->and(OrgUserRegistration::where('token', $first->token)->exists())->toBeFalse()
-        ->and(OrgUserRegistration::where('token', $second->token)->exists())->toBeTrue()
-        ->and(strlen($second->token))->toBe(64);
+        ->and(OrgUserRegistration::where('id', $first->id)->exists())->toBeFalse()
+        ->and(OrgUserRegistration::where('id', $second->id)->exists())->toBeTrue()
+        ->and(strlen($second->plainToken))->toBe(64);
 });
 
 // -- The set-password link ---------------------------------------------------------------------------
@@ -448,7 +507,7 @@ it('keeps one registration per address and organization', function () {
 it('gives the set-password link the same 72 hours as an invited user', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails());
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails());
 
     $expires = NewUserCode::where('username', 'newperson')->firstOrFail()->expires_at;
     expect(NewUserCode::LIFETIME_HOURS)->toBe(72)
@@ -491,7 +550,7 @@ it('does not set a password with an expired link, and sends the person to the pa
 
 it('still opens a set-password link that has no expiry, as the ones sent before this was added', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails());
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails());
     NewUserCode::where('username', 'newperson')->update(['expires_at' => null]);
     $code = NewUserCode::where('username', 'newperson')->firstOrFail()->code;
 
@@ -555,11 +614,11 @@ it('does not add users past the plan maximum', function () {
     User::where('username', 'demo')->update(['access_type' => 'standard']);
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails())
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails())
         ->assertSessionHasErrors(['limit' => __('messages.org_registration.full')]);
 
     expect(User::where('username', 'newperson')->exists())->toBeFalse()
-        ->and(OrgUserRegistration::where('token', $registration->token)->exists())->toBeTrue();
+        ->and(OrgUserRegistration::where('id', $registration->id)->exists())->toBeTrue();
 });
 
 it('does not add users to a deactivated organization', function () {
@@ -567,7 +626,7 @@ it('does not add users to a deactivated organization', function () {
     $this->organization->status = 'deactivated';
     $this->organization->save();
 
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails())->assertNotFound();
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails())->assertNotFound();
 
     expect(User::where('username', 'newperson')->exists())->toBeFalse();
 });
@@ -649,13 +708,13 @@ it('leaves nothing behind and keeps the link when creating the account fails', f
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
     Event::listen(UserCreatedEvent::class, fn () => throw new RuntimeException('directory is down'));
 
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails())
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails())
         ->assertSessionHasErrors(['registration' => __('messages.org_registration.failed')]);
 
     // Not even a deleted user: the database account manager keeps those, with the name still taken
     expect(User::withTrashed()->where('username', 'newperson')->exists())->toBeFalse()
         ->and(NewUserCode::where('username', 'newperson')->exists())->toBeFalse()
-        ->and(OrgUserRegistration::where('token', $registration->token)->exists())->toBeTrue();
+        ->and(OrgUserRegistration::where('id', $registration->id)->exists())->toBeTrue();
 
     // The email that tells them about the account is the last step, so it was never sent
     Notification::assertNothingSent();
@@ -663,7 +722,7 @@ it('leaves nothing behind and keeps the link when creating the account fails', f
 
 it('lets the person try again with the same details after it fails', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
-    $url = $this->base.'/verify/'.$registration->token;
+    $url = $this->base.'/verify/'.$registration->plainToken;
     $calls = 0;
     Event::listen(UserCreatedEvent::class, function () use (&$calls) {
         if (++$calls === 1) {
@@ -677,7 +736,7 @@ it('lets the person try again with the same details after it fails', function ()
     $user = User::where('username', 'newperson')->sole();
     expect(User::where('email', 'new@example.com')->count())->toBe(1)
         ->and(NewUserCode::where('username', 'newperson')->count())->toBe(1)
-        ->and(OrgUserRegistration::where('token', $registration->token)->exists())->toBeFalse();
+        ->and(OrgUserRegistration::where('id', $registration->id)->exists())->toBeFalse();
     Notification::assertSentToTimes($user, OrgRegistrationComplete::class, 1);
 });
 
@@ -691,7 +750,7 @@ it('removes the record of a suborganization user when creating the account fails
     $registration = OrgUserRegistration::generate($sub, 'sub@example.com');
     Event::listen(UserCreatedEvent::class, fn () => throw new RuntimeException('directory is down'));
 
-    $this->post('/public/org/subco/register/verify/'.$registration->token, registrationDetails(['username' => 'subuser']))
+    $this->post('/public/org/subco/register/verify/'.$registration->plainToken, registrationDetails(['username' => 'subuser']))
         ->assertSessionHasErrors('registration');
 
     expect(SuborgUser::where('username', 'subuser')->exists())->toBeFalse()
@@ -708,13 +767,13 @@ it('does not make a second account for an address that got one while the link wa
         'password' => 'password',
     ]);
 
-    $this->post($this->base.'/verify/'.$registration->token, registrationDetails())
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails())
         ->assertRedirect($this->base)
         ->assertSessionHasErrors(['email' => __('messages.rule.email_address_exists')]);
 
     expect(User::where('email', 'new@example.com')->count())->toBe(1)
         ->and(User::where('username', 'newperson')->exists())->toBeFalse()
-        ->and(OrgUserRegistration::where('token', $registration->token)->exists())->toBeFalse();
+        ->and(OrgUserRegistration::where('id', $registration->id)->exists())->toBeFalse();
 });
 
 // Finding 7: needs the page and the resend route from phase 1.

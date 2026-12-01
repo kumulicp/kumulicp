@@ -105,7 +105,7 @@ class Register extends Controller
 
             (new AnonymousNotifiable)
                 ->route('mail', $email)
-                ->notify(new OrgRegistrationVerification($organization, $registration));
+                ->notify(new OrgRegistrationVerification($organization, $registration->plainToken));
         }
 
         return redirect()->route('public.org.register.pending', ['organization' => $organization->slug]);
@@ -127,9 +127,7 @@ class Register extends Controller
     {
         $this->abortIfDisabled($organization);
 
-        $registration = OrgUserRegistration::where('organization_id', $organization->id)
-            ->where('token', $token)
-            ->first();
+        $registration = OrgUserRegistration::findByToken($organization, $token);
 
         if (! $registration || $registration->isExpired()) {
             return redirect()
@@ -315,9 +313,7 @@ class Register extends Controller
 
     private function findRegistration(Organization $organization, string $token): ?OrgUserRegistration
     {
-        $registration = OrgUserRegistration::where('organization_id', $organization->id)
-            ->where('token', $token)
-            ->first();
+        $registration = OrgUserRegistration::findByToken($organization, $token);
 
         return $registration && ! $registration->isExpired() ? $registration : null;
     }

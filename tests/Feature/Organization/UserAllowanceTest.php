@@ -153,7 +153,7 @@ it('still sends the link while the plan has room', function () {
 
 it('closes every registration page for a deactivated organization', function () {
     openRegistration($this->organization);
-    $token = OrgUserRegistration::generate($this->organization, 'new@example.com')->token;
+    $token = OrgUserRegistration::generate($this->organization, 'new@example.com')->plainToken;
     $this->organization->status = 'deactivated';
     $this->organization->save();
 
@@ -190,14 +190,14 @@ it('says it again on the details page when the last place went while the person 
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
     limitStandardUsers($this->organization, 1);
 
-    $this->get('/public/org/demo/register/verify/'.$registration->token)
+    $this->get('/public/org/demo/register/verify/'.$registration->plainToken)
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Auth/OrgRegisterComplete')
             ->where('fullMessage', __('messages.org_registration.full')));
 
     // Seeing the message does not use the link up: it works if a place opens again
-    expect(OrgUserRegistration::where('token', $registration->token)->exists())->toBeTrue();
+    expect(OrgUserRegistration::where('id', $registration->id)->exists())->toBeTrue();
 });
 
 it('shows the details form while the plan has room', function () {
@@ -205,7 +205,7 @@ it('shows the details form while the plan has room', function () {
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
     limitStandardUsers($this->organization, 2);
 
-    $this->get('/public/org/demo/register/verify/'.$registration->token)
+    $this->get('/public/org/demo/register/verify/'.$registration->plainToken)
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('Auth/OrgRegisterComplete')->where('fullMessage', null));
 });
@@ -232,7 +232,7 @@ it('registers someone into a smaller seat when the standard seats are full', fun
     limitStandardUsers($this->organization, 1);
     $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
 
-    $this->post('/public/org/demo/register/verify/'.$registration->token, [
+    $this->post('/public/org/demo/register/verify/'.$registration->plainToken, [
         'username' => 'newperson',
         'first_name' => 'New',
         'last_name' => 'Person',

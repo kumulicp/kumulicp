@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use App\Organization;
-use App\OrgUserRegistration;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -13,9 +12,13 @@ class OrgRegistrationVerification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * The token is the one in the link, as a string. A queued notification is rebuilt from the database
+     * when it is sent, and a registration found there has only the hash of it.
+     */
     public function __construct(
         public Organization $organization,
-        public OrgUserRegistration $registration
+        public string $token
     ) {}
 
     public function via($notifiable): array
@@ -25,7 +28,7 @@ class OrgRegistrationVerification extends Notification implements ShouldQueue
 
     public function toMail($notifiable): MailMessage
     {
-        $url = url("/public/org/{$this->organization->slug}/register/verify/{$this->registration->token}");
+        $url = url("/public/org/{$this->organization->slug}/register/verify/{$this->token}");
 
         return (new MailMessage)
             ->subject(__('messages.notification.org_registration.subject', ['org' => $this->organization->name]))
