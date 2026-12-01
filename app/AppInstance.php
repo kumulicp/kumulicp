@@ -378,14 +378,29 @@ class AppInstance extends Model
         return $default;
     }
 
+    /**
+     * Sets one setting, and leaves the others as they are stored.
+     *
+     * The settings are one column that jobs write while a release is built, an availability check runs and
+     * someone saves a page, and the model in hand was loaded before any of them. So it is what is stored now that
+     * the setting is set in, under a lock on the row, and not what the model was loaded with, which would write
+     * back what the other writer had changed since. Settings the model itself has changed and not saved are the
+     * caller's intent (resetSettings() empties them first), and are what is set in.
+     */
     public function updateSetting($setting, $value)
     {
-        $settings = $this->settings ?? [];
+        DB::transaction(function () use ($setting, $value) {
+            $stored = $this->exists && ! $this->isDirty('settings')
+                ? static::query()->whereKey($this->getKey())->lockForUpdate()->first()
+                : null;
 
-        Arr::set($settings, $setting, $value);
+            $settings = ($stored ? $stored->settings : $this->settings) ?? [];
 
-        $this->settings = $settings;
-        $this->save();
+            Arr::set($settings, $setting, $value);
+
+            $this->settings = $settings;
+            $this->save();
+        });
     }
 
     public function selfRegistrationEnabled(): bool
