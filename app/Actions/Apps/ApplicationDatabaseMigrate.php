@@ -188,7 +188,7 @@ class ApplicationDatabaseMigrate extends ApplicationServerMove
         $backup = new OrgBackup;
         $backup->organization_id = $task->organization_id;
         // The app whose database it is: the task's, unless a move copies another's along with it
-        $backup->app_instance_id = $app_instance?->id ?? $task->app_instance_id;
+        $backup->app_instance_id = $app_instance->id ?? $task->app_instance_id;
         $backup->org_server_id = $org_server->id;
         $backup->action = $action;
         $backup->type = 'database';
