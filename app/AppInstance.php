@@ -9,6 +9,7 @@ use App\Services\AppInstance\PendingAppChanges;
 use App\Support\ExampleAppInstance;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings;
+use App\Support\InstanceSettings\InstanceSettings;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -389,6 +390,8 @@ class AppInstance extends Model
      */
     public function updateSetting($setting, $value)
     {
+        InstanceSettings::guard($this, (string) $setting);
+
         DB::transaction(function () use ($setting, $value) {
             $stored = $this->exists && ! $this->isDirty('settings')
                 ? static::query()->whereKey($this->getKey())->lockForUpdate()->first()
