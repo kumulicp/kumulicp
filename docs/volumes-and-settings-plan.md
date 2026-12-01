@@ -382,6 +382,60 @@ let CI run the whole suite there: many tests could not be run while building thi
 tests, `ChartIdentityTest`, `NextcloudEnvVarsTest` need LDAP), and one move test ("stops the app, waits for its
 volume, installs it on the new server") fails before and after. Then merge that one branch to `main`.
 
+### A second pass: proposed, not built
+
+These are recommendations for before the stack is released. Nothing here is in a PR. (The branch
+`volumes/deploy-checks` has a first try at R15 to R19, with no PR; it can be used or deleted.)
+
+**R15. The copy migration should ask for the archive, not take one.** `backup:charts` can't move into the
+migration: a migration runs the new code, which would render every app with no claim, class or mode (nothing is
+copied yet), and `volumes:verify` against that would pass. The archive has to be taken by the release before.
+What the migration can do is stop, changing nothing, when there are apps and no archive, with a message that
+says to run `backup:charts` on the release before (and an environment switch to go without one). Its weak spot:
+it can't tell an archive taken by the old code from one taken by the new code before `migrate` ran; the
+manifest's core version helps only if releases change it.
+
+**R16. Log whether the apps render as they did.** After the copy, run `volumes:verify` against the newest
+archive and write the result to the log. Not a gate: the meant differences (the runbook's table) differ by site,
+and a migration that fails halfway through a deploy holds up the ones behind it. The sign-off stays the manual
+`volumes:verify --ignore=...` and a second `backup:charts`.
+
+**R17. The cleanup should not delete without a second archive.** Refuse unless the copy ran without a failure
+and there are two archives (one from before the release, one from after it). The deletion can't be undone; the
+archives are the only record of what the old keys held.
+
+**R18. `volumes:migrate` should carry on past an app it can't read.** Today it runs every plan and instance in
+one loop, so an app whose application or profile is gone throws and the command stops, and, as a migration, so
+does the deploy. `plan_id` is nullable, and the "fix phpstan" commit on `main` made `$instance->plan->settings`
+non-nullsafe, so one instance with no plan does the same. Each plan and instance should be tried on its own, the
+failures said at the end, and the exit code non-zero. The copy migration logs it and goes on; the cleanup
+refuses to run after it.
+
+**R19. Shared children and externally managed apps have no volumes to show.** The edit page's Volumes card is
+given to every app. A shared app's child is deployed by the release of the app it lives in, and an externally
+managed app is not deployed at all, so there is nothing to set, and the endpoints should refuse too.
+
+**R20. Things only a real cluster can show.** Nothing in the claim work has run against one:
+- That the service account the releases use (`kumulicp-deployer`) may `get` and `patch` PersistentVolumeClaims in
+  an organization's namespace. If it may not, `ClaimGrowth` records a problem on every release and the claim is
+  never grown.
+- That patching a bound claim's `requests.storage` grows it while the app runs, on the StorageClass the servers
+  use (Longhorn through Rancher), and whether the filesystem needs a restart.
+- That the Rancher driver's `api()` reaches the cluster the way the Kubernetes driver's does.
+- That *Change claim*'s lookup (`ClaimGrowth::find()`) answers within a web request on a slow cluster.
+
+**R21. Smaller.**
+- `made_at` is written when a release is accepted, not when it succeeds, so a release that fails still locks
+  the volume. That errs toward locking. Writing it on success needs the completion step of each release path.
+- `claim_problem` is stored as text in the language of the process that wrote it.
+- Only English and Spanish strings were added.
+- An archive can't be checked against the instances that were deactivated or have no web server when it was
+  taken (they aren't in it).
+
+**State of CI.** The whole suite is green on #314, #316, #317 and #318 (including the tests that need LDAP, which
+could not be run while building them), as is phpstan. The stack was merged in pieces, so the suite has not run on
+all of it at once as R14 suggested; it has now run on the tip of each stack of PRs.
+
 ## Decisions I made, which you can overrule
 
 - **A flat `volumes.<name>`**, not `workloads.<workload>.volumes.<name>`. Per-workload resources or replicas
