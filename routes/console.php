@@ -11,6 +11,7 @@ use App\Console\Calls\ExpiredSubscriptionsCheck;
 use App\Console\Calls\MaintainTicketDeliveries;
 use App\Console\Calls\NextcloudStorageChecks;
 use App\Console\Calls\NotifyBillingManagers;
+use App\Console\Calls\PruneOrgUserRegistrations;
 use App\Console\Calls\PruneTicketUploads;
 use App\Console\Calls\RecurringBackups;
 use App\Console\Calls\RunTicketAutomation;
@@ -59,6 +60,7 @@ Schedule::call(new ApplyPendingAppChanges)->name('apply-pending-app-changes')->e
 Schedule::call(new CheckUnavailableAppInstances)->name('check-unavailable-apps')->everyMinute()->withoutOverlapping(15)->onOneServer();
 Schedule::call(new SweepTicketAssignees)->daily()->at('04:00');
 Schedule::call(new PruneTicketUploads)->hourly();
+Schedule::call(new PruneOrgUserRegistrations)->name('prune-org-user-registrations')->daily()->at('04:30')->onOneServer();
 Schedule::call(new MaintainTicketDeliveries)->everyTenMinutes();
 Schedule::call(new RunTicketAutomation)->name('run-ticket-automation')->everyFiveMinutes()->withoutOverlapping(10)->onOneServer();
 Schedule::call(new CheckVersionUpdates)->daily()->at('03:00');

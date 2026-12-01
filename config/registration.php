@@ -2,6 +2,9 @@
 
 // Self-registration (/public/org/{slug}/register). How often the first step may be used.
 return [
+    // How long after a verification link has run out its registration is kept, in hours
+    'prune_after_hours' => 24,
+
     'throttle' => [
         // Per organization and IP address. Counted once an email is going to be sent, not for a
         // mistyped address or a failed captcha
