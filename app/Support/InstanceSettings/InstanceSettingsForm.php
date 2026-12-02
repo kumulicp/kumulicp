@@ -4,7 +4,10 @@ namespace App\Support\InstanceSettings;
 
 use App\AppInstance;
 use App\Support\Facades\Application;
+use App\Support\Redactor;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +23,12 @@ use Illuminate\Validation\ValidationException;
 final class InstanceSettingsForm
 {
     public const MASK = '••••••••';
+
+    /** Under `override`, and not a configuration's: the release's name and the claim a job found */
+    public const OVERRIDE_RESERVED = ['chart', 'pvc'];
+
+    // Shown as they are stored for the system's keys, and for these nothing is
+    private const SECRET_KEYS = ['sso_client_id'];
 
     private const STRING_TYPES = ['string', 'enum', 'password', 'textarea'];
 
@@ -128,6 +137,116 @@ final class InstanceSettingsForm
     }
 
     /**
+     * What the JSON of the settings holds: what an admin may change, and not what the system keeps. The keys the
+     * registry gives the admin (configurations, overrides, features, volumes, and a plugin's own), without the
+     * release's name and the claim a job found.
+     *
+     * @return array<string, mixed>
+     */
+    public static function editable(AppInstance $app_instance): array
+    {
+        $settings = Arr::only((array) $app_instance->settings, self::editableKeys($app_instance));
+
+        if (isset($settings['override'])) {
+            $settings['override'] = Arr::except((array) $settings['override'], self::OVERRIDE_RESERVED);
+        }
+
+        return $settings;
+    }
+
+    /**
+     * Replaces what an admin may change with what is given, and keeps everything else as it is stored now, under the
+     * row's lock: the system's keys, the customer's, a key nothing declares, and the release's name.
+     *
+     * @param  array<string, mixed>  $posted
+     */
+    public static function replace(AppInstance $app_instance, array $posted): void
+    {
+        $editable = self::editableKeys($app_instance);
+
+        if ($refused = array_diff(array_map('strval', array_keys($posted)), $editable)) {
+            throw ValidationException::withMessages(['settings' => __('admin.instance_settings.not_editable', ['keys' => implode(', ', $refused)])]);
+        }
+
+        DB::transaction(function () use ($app_instance, $posted, $editable) {
+            $stored = (array) (AppInstance::query()->whereKey($app_instance->getKey())->lockForUpdate()->first()?->settings ?? $app_instance->settings);
+
+            $settings = Arr::except($stored, $editable) + $posted;
+
+            // What the charts keep under `override` is not the page's to remove
+            $kept = Arr::only((array) Arr::get($stored, 'override'), self::OVERRIDE_RESERVED);
+
+            if ($kept) {
+                $settings['override'] = array_merge((array) ($settings['override'] ?? []), $kept);
+            }
+
+            $app_instance->settings = $settings;
+            $app_instance->save();
+        });
+    }
+
+    /**
+     * What the system keeps in the settings, for the page to show and not to change: the keys no admin owns, a
+     * key nothing declares, what is kept under `override` for the charts, and the pins on names nothing declares.
+     * Secrets are masked.
+     *
+     * @return array{keys: array<int, array<string, mixed>>, undeclared_pins: array<string, mixed>}
+     */
+    public static function system(AppInstance $app_instance): array
+    {
+        $settings = (array) $app_instance->settings;
+        $registry = InstanceSettings::for($app_instance);
+        $editable = self::editableKeys($app_instance);
+        $keys = [];
+
+        foreach ($settings as $key => $value) {
+            if (! in_array((string) $key, $editable, true)) {
+                $entry = $registry->get((string) $key);
+
+                $keys[] = ['key' => (string) $key, 'source' => $entry['source'] ?? 'unknown', 'legacy' => $entry['legacy'] ?? false, 'value' => self::mask((string) $key, $value)];
+            }
+        }
+
+        foreach (self::OVERRIDE_RESERVED as $reserved) {
+            if (Arr::has($settings, "override.{$reserved}")) {
+                $keys[] = ['key' => "override.{$reserved}", 'source' => InstanceSettings::CORE_SOURCE, 'legacy' => false, 'value' => Arr::get($settings, "override.{$reserved}")];
+            }
+        }
+
+        $declared = self::declared($app_instance);
+        $pins = Arr::except((array) Arr::get($settings, 'override'), self::OVERRIDE_RESERVED);
+
+        return [
+            'keys' => $keys,
+            'undeclared_pins' => Redactor::redact(array_diff_key($pins, $declared)),
+        ];
+    }
+
+    /**
+     * The whole of the settings, with the secrets taken out, for support to read.
+     *
+     * @return array<string, mixed>
+     */
+    public static function raw(AppInstance $app_instance): array
+    {
+        $raw = Redactor::redact((array) $app_instance->settings);
+
+        foreach (self::SECRET_KEYS as $key) {
+            if (isset($raw[$key])) {
+                $raw[$key] = self::MASK;
+            }
+        }
+
+        return $raw;
+    }
+
+    /** @return array<int, string> */
+    private static function editableKeys(AppInstance $app_instance): array
+    {
+        return InstanceSettings::for($app_instance)->ownedBy(InstanceSettings::ADMIN);
+    }
+
+    /**
      * The configurations the profile declares and the plan adds, by name: the definition, and whether the plan added it.
      *
      * @return array<string, array{0: array<string, mixed>, 1: bool}>
@@ -227,5 +346,10 @@ final class InstanceSettingsForm
             'password' => Crypt::encryptString((string) $value),
             default => (string) ($value ?? ''),
         };
+    }
+
+    private static function mask(string $key, mixed $value): mixed
+    {
+        return in_array($key, self::SECRET_KEYS, true) && filled($value) ? self::MASK : Redactor::redact([$key => $value])[$key];
     }
 }

@@ -119,7 +119,8 @@ it('still saves the settings of an app that is not active when its servers do no
     $this->appInstance->status = 'updating';
     $this->appInstance->save();
 
-    updateAppServers($this, ['settings' => '{"a":1}'])->assertSessionHasNoErrors();
+    // An override, which is what an admin may write there: the JSON no longer replaces what the system keeps
+    updateAppServers($this, ['settings' => '{"override":{"a":1}}'])->assertSessionHasNoErrors();
 
-    expect($this->appInstance->refresh()->settings)->toBe(['a' => 1]);
+    expect($this->appInstance->refresh()->setting('override.a'))->toBe(1);
 });

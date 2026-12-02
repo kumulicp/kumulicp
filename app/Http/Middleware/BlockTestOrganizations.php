@@ -30,6 +30,11 @@ class BlockTestOrganizations
 
         $app = $request->route('app');
 
+        // The organization in the route is the app's own, so it is not looked up again
+        if ($app instanceof AppInstance && $organization && $app->organization_id === $organization->id && ! $app->relationLoaded('organization')) {
+            $app->setRelation('organization', $organization);
+        }
+
         abort_if($app instanceof AppInstance && $app->organization?->isTest(), 404);
 
         return $next($request);
