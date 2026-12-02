@@ -35,7 +35,7 @@ import { buildRows, newArrayItem, parseArrayConfigName, removalMap } from '@/ser
         <h3 class="va-h5 mb-1">{{ $t(editingVolume.label) }}</h3>
         <p class="va-text-secondary mb-3">{{ $t('admin.volumes.plan_modal_note') }}</p>
         <va-switch v-model="volumeForm.enabled" class="mb-3" :label="$t('admin.volumes.enabled')" />
-        <va-input v-if="!editingVolume.follows_quota" v-model="volumeForm.size" type="number" min="1" class="mb-3" :label="$t('admin.volumes.size')" :error="!!volumeForm.errors.size" :error-messages="volumeForm.errors.size" />
+        <va-input v-if="editingVolume.size_settable" v-model="volumeForm.size" type="number" min="1" class="mb-3" :label="$t('admin.volumes.size')" :error="!!volumeForm.errors.size" :error-messages="volumeForm.errors.size" />
         <va-input v-model="volumeForm.storage_class" class="mb-3" :label="$t('admin.volumes.storage_class')" :error="!!volumeForm.errors.storage_class" :error-messages="volumeForm.errors.storage_class" />
         <va-select v-model="volumeForm.access_mode" class="mb-3" :options="editingVolume.access_modes" clearable :label="$t('admin.volumes.access_mode')" />
         <va-button type="submit" id="savePlanVolume" :disabled="volumeForm.processing">{{ $t('common.save') }}</va-button>
@@ -395,7 +395,7 @@ export default {
       this.editingVolume = volume
       this.volumeForm.defaults({
         enabled: volume.own.enabled ?? volume.effective.enabled,
-        ...(volume.follows_quota ? {} : { size: volume.own.size ?? null }),
+        ...(volume.size_settable ? { size: volume.own.size ?? null } : {}),
         storage_class: volume.own.storage_class ?? null,
         access_mode: volume.own.access_mode ?? null
       }).reset()

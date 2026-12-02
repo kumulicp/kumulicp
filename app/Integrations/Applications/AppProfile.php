@@ -3,6 +3,7 @@
 namespace App\Integrations\Applications;
 
 use App\AppInstance;
+use App\AppPlan;
 use App\Support\Facades\Application;
 use App\Updates\Aspects\Aspect;
 use App\Updates\UpdateStep;
@@ -134,6 +135,22 @@ class AppProfile
      * @return array<string, array<string, mixed>>
      */
     public function volumesFor(AppInstance $app_instance): array
+    {
+        return $this->volumes();
+    }
+
+    /** Whether a plan can give a volume that follows the quota a size of its own, which fixes it (the generic app's list) */
+    public function planSetsSizes(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The volumes of a plan: the profile's, unless the app's volumes are a list its plan defines.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function volumesForPlan(AppPlan $plan): array
     {
         return $this->volumes();
     }

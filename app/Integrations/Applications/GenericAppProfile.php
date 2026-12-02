@@ -3,8 +3,10 @@
 namespace App\Integrations\Applications;
 
 use App\AppInstance;
+use App\AppPlan;
 use App\Integrations\ServerManagers\Kubernetes\Charts\GenericChart;
 use App\Support\Facades\Application;
+use Illuminate\Support\Arr;
 
 class GenericAppProfile extends AppProfile
 {
@@ -172,17 +174,59 @@ class GenericAppProfile extends AppProfile
      */
     public function volumesFor(AppInstance $app_instance): array
     {
+        $names = array_column(Application::instance($app_instance)->arrayConfiguration('persistence'), 'name');
+
+        return $this->volumesNamed($names, $app_instance->plan);
+    }
+
+    public function planSetsSizes(): bool
+    {
+        return true;
+    }
+
+    /**
+     * The plan's items, as an app on it that says nothing itself has them: the name each item has on the plan
+     * (its configuration, else an added item's default, else the first item's `data`).
+     */
+    public function volumesForPlan(AppPlan $plan): array
+    {
+        $settings = (array) $plan->settings;
+        $indexes = [0];
+
+        foreach ([...array_keys((array) Arr::get($settings, 'configurations', [])), ...array_keys((array) Arr::get($settings, 'additionalConfigs', []))] as $key) {
+            if (preg_match('/^persistence-(\d+)-name$/', (string) $key, $match)) {
+                $indexes[] = (int) $match[1];
+            }
+        }
+
+        $names = [];
+
+        foreach (array_unique($indexes) as $index) {
+            $names[] = Arr::get($settings, "configurations.persistence-{$index}-name")
+                ?? Arr::get($settings, "additionalConfigs.persistence-{$index}-name.default")
+                ?? Arr::get($this->configurations, "persistence-{$index}-name.default");
+        }
+
+        return $this->volumesNamed($names, $plan);
+    }
+
+    /**
+     * One volume for each name: each takes a claim, and follows the quota unless the plan gives it a size of its
+     * own. A name that is not one is left out (the chart says so).
+     *
+     * @param  array<int, mixed>  $names
+     * @return array<string, array<string, mixed>>
+     */
+    private function volumesNamed(array $names, ?AppPlan $plan): array
+    {
         $volumes = [];
 
-        foreach (Application::instance($app_instance)->arrayConfiguration('persistence') as $item) {
-            $name = $item['name'] ?? null;
-
-            // The chart says so when the name is not one
+        foreach ($names as $name) {
             if (! is_string($name) || ! preg_match('/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/', $name)) {
                 continue;
             }
 
-            $fixed = $app_instance->plan?->setting("volumes.{$name}.size");
+            $fixed = $plan?->setting("volumes.{$name}.size");
 
             $volumes[$name] = [
                 'label' => $name,

@@ -86,7 +86,7 @@ class Volumes
         $app_instance->settings = [];
         $app_instance->setRelation('plan', $plan);
 
-        return new self($app_instance, Application::profileFor($plan)->volumes());
+        return new self($app_instance, Application::profileFor($plan)->volumesForPlan($plan));
     }
 
     /**
