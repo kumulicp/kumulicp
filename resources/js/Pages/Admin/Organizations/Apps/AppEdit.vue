@@ -4,6 +4,7 @@ import { Link, useForm } from '@inertiajs/vue3'
 import AppsLayout from './AppsLayout.vue'
 import AppDomainFields from '@/components/AppDomainFields.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
+import VolumeCard from '@/components/VolumeCard.vue'
 
 </script>
 <template>
@@ -170,52 +171,41 @@ import ChangeSummary from '@/components/updates/ChangeSummary.vue'
       </form>
     </va-collapse>
     <va-list-separator class="my-3" fit />
-    <va-card v-if="volumes.length" id="volumes" class="mt-3 mb-3">
-      <va-card-title>{{ $t('admin.volumes.title') }}</va-card-title>
-      <va-card-content>
-        <div v-for="volume in volumes" :key="volume.name" :id="'volume-' + volume.name" class="mb-4">
-          <h4 class="va-h6">{{ $t(volume.label) }}</h4>
-          <ul class="mb-2">
-            <li>{{ $t('admin.volumes.enabled') }}: {{ volume.effective.enabled ? $t('admin.volumes.on') : $t('admin.volumes.off') }}</li>
-            <template v-if="volume.effective.enabled">
-              <li v-if="volume.follows_quota">{{ $t('admin.volumes.quota_size', { size: volume.effective.size }) }}</li>
-              <li v-else>{{ $t('admin.volumes.size') }}: {{ volume.effective.size }}</li>
-              <li>{{ $t('admin.volumes.storage_class') }}: {{ volume.effective.storage_class || $t('admin.volumes.default') }}</li>
-              <li v-if="volume.effective.access_mode">{{ $t('admin.volumes.access_mode') }}: {{ volume.effective.access_mode }}</li>
-              <li v-if="volume.takes_claim">{{ $t('admin.volumes.claim') }}: {{ volume.effective.claim || $t('admin.volumes.none') }}</li>
-              <li v-if="volume.effective.claim && volume.claim_capacity !== null && volume.claim_capacity !== undefined">{{ $t('admin.volumes.claim_size', { size: volume.claim_capacity }) }}</li>
+    <section v-if="volumes.length" id="volumes" class="mt-3 mb-4">
+      <h3 class="va-h5 mb-3">{{ $t('admin.volumes.title') }}</h3>
+      <div class="volume-grid">
+        <div v-for="volume in volumes" :key="volume.name">
+          <VolumeCard :volume="volume" id-prefix="volume-" :quota-text="$t('admin.volumes.quota_value', { size: volume.effective.size })">
+            <template v-if="volume.locked" #notice>{{ $t('admin.volumes.locked') }}</template>
+            <template v-if="!volume.locked || volume.can_change_claim" #actions>
+              <va-button v-if="!volume.locked" :id="'set-up-' + volume.name" size="small" @click="openVolume(volume)">{{ $t('admin.volumes.set_up') }}</va-button>
+              <va-button v-if="volume.can_change_claim" :id="'change-claim-' + volume.name" size="small" preset="secondary" @click="openClaim(volume)">{{ $t('admin.volumes.change_claim') }}</va-button>
             </template>
-          </ul>
-          <va-alert v-if="volume.effective.claim && volume.claim_problem" color="warning" class="mb-2">{{ volume.claim_problem }}</va-alert>
-          <p v-if="volume.locked" class="va-text-secondary mb-2">{{ $t('admin.volumes.locked') }}</p>
-          <va-button v-else :id="'set-up-' + volume.name" size="small" class="mr-2" @click="openVolume(volume)">{{ $t('admin.volumes.set_up') }}</va-button>
-          <va-button v-if="volume.can_change_claim" :id="'change-claim-' + volume.name" size="small" preset="secondary" @click="openClaim(volume)">{{ $t('admin.volumes.change_claim') }}</va-button>
+          </VolumeCard>
         </div>
-      </va-card-content>
-    </va-card>
-    <va-modal v-model="showVolumeModal" hide-default-actions no-padding class="p-0">
-      <template #content>
-        <form v-if="editingVolume" id="volumeForm" class="p-4" @submit.prevent="volumeForm.put(volumeUrl(), { onSuccess: () => { showVolumeModal = false } })">
-          <h3 class="va-h5 mb-1">{{ $t(editingVolume.label) }}</h3>
-          <p class="va-text-secondary mb-3">{{ $t('admin.volumes.set_once') }}</p>
-          <va-switch v-model="volumeForm.enabled" class="mb-3" :label="$t('admin.volumes.enabled')" />
-          <va-input v-if="!editingVolume.follows_quota" v-model="volumeForm.size" type="number" min="1" class="mb-3" :label="$t('admin.volumes.size')" :placeholder="String(editingVolume.effective.size)" :error="!!volumeForm.errors.size" :error-messages="volumeForm.errors.size" />
-          <va-input v-model="volumeForm.storage_class" class="mb-3" :label="$t('admin.volumes.storage_class')" :placeholder="editingVolume.effective.storage_class" :error="!!volumeForm.errors.storage_class" :error-messages="volumeForm.errors.storage_class" />
-          <va-select v-model="volumeForm.access_mode" class="mb-3" :options="editingVolume.access_modes" clearable :label="$t('admin.volumes.access_mode')" :placeholder="editingVolume.effective.access_mode" />
-          <va-button type="submit" id="saveVolume" :disabled="volumeForm.processing">{{ $t('common.save') }}</va-button>
-          <va-button preset="secondary" class="ml-2" @click="showVolumeModal = false">{{ $t('common.cancel') }}</va-button>
-        </form>
+      </div>
+    </section>
+    <va-modal v-model="showVolumeModal" hide-default-actions size="small" :title="editingVolume ? $t(editingVolume.label) : ''">
+      <form v-if="editingVolume" id="volumeForm" @submit.prevent="submitVolume">
+        <p class="va-text-secondary mb-4">{{ $t('admin.volumes.set_once') }}</p>
+        <va-switch v-model="volumeForm.enabled" class="mb-4" :label="$t('admin.volumes.enabled')" />
+        <va-input v-if="!editingVolume.follows_quota" v-model="volumeForm.size" type="number" min="1" class="mb-4" :label="$t('admin.volumes.size')" :placeholder="String(editingVolume.effective.size)" :error="!!volumeForm.errors.size" :error-messages="volumeForm.errors.size" />
+        <va-input v-model="volumeForm.storage_class" class="mb-4" :label="$t('admin.volumes.storage_class')" :placeholder="editingVolume.effective.storage_class" :error="!!volumeForm.errors.storage_class" :error-messages="volumeForm.errors.storage_class" />
+        <va-select v-model="volumeForm.access_mode" class="mb-2" :options="editingVolume.access_modes" clearable :label="$t('admin.volumes.access_mode')" :placeholder="editingVolume.effective.access_mode" />
+      </form>
+      <template #footer>
+        <va-button preset="secondary" @click="showVolumeModal = false">{{ $t('common.cancel') }}</va-button>
+        <va-button id="saveVolume" :disabled="volumeForm.processing" @click="submitVolume">{{ $t('common.save') }}</va-button>
       </template>
     </va-modal>
-    <va-modal v-model="showClaimModal" hide-default-actions no-padding class="p-0">
-      <template #content>
-        <form v-if="editingVolume" id="claimForm" class="p-4" @submit.prevent="claimForm.put(volumeUrl() + '/claim', { onSuccess: () => { showClaimModal = false } })">
-          <h3 class="va-h5 mb-1">{{ $t('admin.volumes.change_claim') }}</h3>
-          <p class="va-text-secondary mb-3">{{ $t('admin.volumes.claim_warning') }}</p>
-          <va-input v-model="claimForm.claim" class="mb-3" :label="$t('admin.volumes.claim')" :error="!!claimForm.errors.claim" :error-messages="claimForm.errors.claim" />
-          <va-button type="submit" id="saveClaim" :disabled="claimForm.processing">{{ $t('common.save') }}</va-button>
-          <va-button preset="secondary" class="ml-2" @click="showClaimModal = false">{{ $t('common.cancel') }}</va-button>
-        </form>
+    <va-modal v-model="showClaimModal" hide-default-actions size="small" :title="$t('admin.volumes.change_claim')">
+      <form v-if="editingVolume" id="claimForm" @submit.prevent="submitClaim">
+        <p class="va-text-secondary mb-4">{{ $t('admin.volumes.claim_warning') }}</p>
+        <va-input v-model="claimForm.claim" :label="$t('admin.volumes.claim')" :error="!!claimForm.errors.claim" :error-messages="claimForm.errors.claim" />
+      </form>
+      <template #footer>
+        <va-button preset="secondary" @click="showClaimModal = false">{{ $t('common.cancel') }}</va-button>
+        <va-button id="saveClaim" :disabled="claimForm.processing" @click="submitClaim">{{ $t('common.save') }}</va-button>
       </template>
     </va-modal>
     <form @submit.prevent="form.put('/admin/organizations/'+organization.id+'/apps/'+app.id)">
@@ -681,6 +671,12 @@ export default {
         access_mode: volume.own.access_mode ?? null
       }).reset()
       this.showVolumeModal = true
+    },
+    submitVolume () {
+      this.volumeForm.put(this.volumeUrl(), { onSuccess: () => { this.showVolumeModal = false } })
+    },
+    submitClaim () {
+      this.claimForm.put(this.volumeUrl() + '/claim', { onSuccess: () => { this.showClaimModal = false } })
     },
     openClaim (volume) {
       this.editingVolume = volume

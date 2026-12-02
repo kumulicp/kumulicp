@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
 import YamlEditor from '@/components/YamlEditor.vue'
+import VolumeCard from '@/components/VolumeCard.vue'
 import { useForm } from '@inertiajs/vue3'
 import axios from 'axios'
 import { stringify } from 'yaml'
@@ -12,35 +13,30 @@ import { buildRows, newArrayItem, parseArrayConfigName, removalMap } from '@/ser
   <Head>
     <title>{{ $t('admin.plans.editPlan') }} - Control Panel</title>
   </Head>
-  <va-card v-if="volumes.length" id="planVolumes" class="mb-4">
-    <va-card-title>{{ $t('admin.volumes.title') }}</va-card-title>
-    <va-card-content>
-      <p class="va-text-secondary mb-3">{{ $t('admin.volumes.plan_note') }}</p>
-      <div v-for="volume in volumes" :key="volume.name" :id="'plan-volume-' + volume.name" class="mb-3">
-        <h4 class="va-h6">{{ $t(volume.label) }}</h4>
-        <ul class="mb-2">
-          <li>{{ $t('admin.volumes.enabled') }}: {{ volume.effective.enabled ? $t('admin.volumes.on') : $t('admin.volumes.off') }}</li>
-          <li v-if="volume.follows_quota">{{ $t('admin.volumes.plan_quota') }}</li>
-          <li v-else>{{ $t('admin.volumes.size') }}: {{ volume.effective.size }}</li>
-          <li>{{ $t('admin.volumes.storage_class') }}: {{ volume.effective.storage_class || $t('admin.volumes.default') }}</li>
-          <li v-if="volume.effective.access_mode">{{ $t('admin.volumes.access_mode') }}: {{ volume.effective.access_mode }}</li>
-        </ul>
-        <va-button :id="'edit-plan-volume-' + volume.name" size="small" @click="openVolume(volume)">{{ $t('admin.volumes.edit_defaults') }}</va-button>
+  <section v-if="volumes.length" id="planVolumes" class="mb-4">
+    <h3 class="va-h5 mb-1">{{ $t('admin.volumes.title') }}</h3>
+    <p class="va-text-secondary mb-3">{{ $t('admin.volumes.plan_note') }}</p>
+    <div class="volume-grid">
+      <div v-for="volume in volumes" :key="volume.name">
+        <VolumeCard :volume="volume" id-prefix="plan-volume-" :quota-text="$t('admin.volumes.plan_quota')">
+          <template #actions>
+            <va-button :id="'edit-plan-volume-' + volume.name" size="small" @click="openVolume(volume)">{{ $t('admin.volumes.edit_defaults') }}</va-button>
+          </template>
+        </VolumeCard>
       </div>
-    </va-card-content>
-  </va-card>
-  <va-modal v-model="showVolumeModal" hide-default-actions no-padding class="p-0">
-    <template #content>
-      <form v-if="editingVolume" id="planVolumeForm" class="p-4" @submit.prevent="volumeForm.put('/admin/apps/' + app.slug + '/plans/' + plan.id + '/volumes/' + editingVolume.name, { onSuccess: () => { showVolumeModal = false } })">
-        <h3 class="va-h5 mb-1">{{ $t(editingVolume.label) }}</h3>
-        <p class="va-text-secondary mb-3">{{ $t('admin.volumes.plan_modal_note') }}</p>
-        <va-switch v-model="volumeForm.enabled" class="mb-3" :label="$t('admin.volumes.enabled')" />
-        <va-input v-if="editingVolume.size_settable" v-model="volumeForm.size" type="number" min="1" class="mb-3" :label="$t('admin.volumes.size')" :error="!!volumeForm.errors.size" :error-messages="volumeForm.errors.size" />
-        <va-input v-model="volumeForm.storage_class" class="mb-3" :label="$t('admin.volumes.storage_class')" :error="!!volumeForm.errors.storage_class" :error-messages="volumeForm.errors.storage_class" />
-        <va-select v-model="volumeForm.access_mode" class="mb-3" :options="editingVolume.access_modes" clearable :label="$t('admin.volumes.access_mode')" />
-        <va-button type="submit" id="savePlanVolume" :disabled="volumeForm.processing">{{ $t('common.save') }}</va-button>
-        <va-button preset="secondary" class="ml-2" @click="showVolumeModal = false">{{ $t('common.cancel') }}</va-button>
-      </form>
+    </div>
+  </section>
+  <va-modal v-model="showVolumeModal" hide-default-actions size="small" :title="editingVolume ? $t(editingVolume.label) : ''">
+    <form v-if="editingVolume" id="planVolumeForm" @submit.prevent="submitVolume">
+      <p class="va-text-secondary mb-4">{{ $t('admin.volumes.plan_modal_note') }}</p>
+      <va-switch v-model="volumeForm.enabled" class="mb-4" :label="$t('admin.volumes.enabled')" />
+      <va-input v-if="editingVolume.size_settable" v-model="volumeForm.size" type="number" min="1" class="mb-4" :label="$t('admin.volumes.size')" :error="!!volumeForm.errors.size" :error-messages="volumeForm.errors.size" />
+      <va-input v-model="volumeForm.storage_class" class="mb-4" :label="$t('admin.volumes.storage_class')" :error="!!volumeForm.errors.storage_class" :error-messages="volumeForm.errors.storage_class" />
+      <va-select v-model="volumeForm.access_mode" class="mb-2" :options="editingVolume.access_modes" clearable :label="$t('admin.volumes.access_mode')" />
+    </form>
+    <template #footer>
+      <va-button preset="secondary" @click="showVolumeModal = false">{{ $t('common.cancel') }}</va-button>
+      <va-button id="savePlanVolume" :disabled="volumeForm.processing" @click="submitVolume">{{ $t('common.save') }}</va-button>
     </template>
   </va-modal>
   <div class="config-editor__toolbar">
@@ -391,6 +387,9 @@ export default {
     this.previewRequestId++
   },
   methods: {
+    submitVolume () {
+      this.volumeForm.put('/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/volumes/' + this.editingVolume.name, { onSuccess: () => { this.showVolumeModal = false } })
+    },
     openVolume (volume) {
       this.editingVolume = volume
       this.volumeForm.defaults({
