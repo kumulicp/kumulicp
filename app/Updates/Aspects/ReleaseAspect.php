@@ -63,8 +63,7 @@ class ReleaseAspect extends Aspect
             ],
             'instance' => [
                 'configurations' => AspectInputs::configurations($app_instance, (array) $app_instance->setting('configurations'), $this->key()),
-                // override.pvc is written back by the release itself
-                'override' => AspectInputs::configurations($app_instance, Arr::except((array) $app_instance->setting('override', []), ['pvc']), $this->key()),
+                'override' => AspectInputs::configurations($app_instance, (array) $app_instance->setting('override', []), $this->key()),
             ],
             'features' => AspectInputs::features($app_instance, $this->key()),
         ];

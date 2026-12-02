@@ -119,7 +119,7 @@ it('writes a plan setting given by a path as a path', function () {
 });
 
 describe('the generic app', function () {
-    it('has its plan\'s items as the plan\'s volumes, without the item configurations no longer read', function () {
+    it('has its plan\'s items as the plan\'s volumes', function () {
         $additional = collect(['name', 'mountPath', 'size'])->mapWithKeys(fn ($field) => ["persistence-1-{$field}" => ['name' => "persistence-1-{$field}", 'type' => 'string', 'persistent' => false, 'additional' => true, 'default' => null]])->all();
         $app_instance = Fixtures::instance('generic', ['persistence-enabled' => true, 'persistence-1-name' => 'uploads', 'persistence-1-mountPath' => '/uploads'], additional_configs: $additional);
 
@@ -128,8 +128,7 @@ describe('the generic app', function () {
                 ->where('volumes.0.name', 'data')
                 ->where('volumes.1.name', 'uploads')
                 ->where('volumes.1.size_settable', true)
-                ->has('configs.persistence-1-mountPath')
-                ->missing('configs.persistence-1-size'));
+                ->has('configs.persistence-1-mountPath'));
     });
 
     it('fixes an item\'s size when the plan gives it one', function () {

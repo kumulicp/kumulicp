@@ -1,38 +1,16 @@
 <?php
 
-use App\Support\Facades\Application;
 use App\Support\Volumes\VolumeSettingsMigrator;
 use App\User;
-use Tests\Support\Applications\VolumeFixtures as Fixtures;
 use Tests\Support\TestSupports;
 
 /**
- * The places a chart used to keep its volume in are not on the plan's configurations page, and a save of it keeps
- * them until the cleanup release, so the code from before can be rolled back to (docs/volumes-and-settings-plan.md, R2).
+ * The places a chart used to keep its volume in, which the cleanup migration deletes (docs/volumes-and-settings-plan.md).
  */
 beforeEach(function () {
     setupAccountManagerDriver('db');
     (new TestSupports)->seed();
     $this->actingAs(User::find(1));
-});
-
-it('keeps the old volume configurations when the plan\'s configurations are saved', function () {
-    $app_instance = Fixtures::instance('nextcloud', ['persistence-storageClass' => 'fast', 'persistence-accessMode' => 'ReadWriteMany', 'persistence-enabled' => true]);
-    $plan = $app_instance->plan;
-
-    // What the page sends: every configuration it shows, as it is
-    $sent = collect(Application::profileFor($plan)->configurations())
-        ->map(fn ($config) => ($config['type'] ?? null) === 'json' ? json_encode($config['default'] ?? null) : ($config['default'] ?? null))
-        ->all();
-
-    $this->put("/admin/apps/{$app_instance->application->slug}/plans/{$plan->id}/configurations", ['configurations' => $sent])
-        ->assertRedirect()->assertSessionHasNoErrors();
-
-    expect($plan->fresh()->setting('configurations'))->toMatchArray([
-        'persistence-storageClass' => 'fast',
-        'persistence-accessMode' => 'ReadWriteMany',
-        'persistence-enabled' => true,
-    ]);
 });
 
 it('is only the places a chart kept a volume in', function () {
