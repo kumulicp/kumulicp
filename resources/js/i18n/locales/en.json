@@ -106,6 +106,30 @@
     "reset": "Reset"
   },
   "admin": {
+    "instanceSettings": {
+      "keyName": "Name",
+      "keyValue": "Value",
+      "leavePasswordBlank": "Leave blank to keep it as it is",
+      "persistentNote": "This was fixed when the app was activated. An override changes it for this app only, and the app will need an update.",
+      "ignoredPin": "An override is held for this, and is not used yet. Remove it so that it does not start to apply.",
+      "unsaved": "unsaved",
+      "reset": "Reset",
+      "override": "Override",
+      "notPinnable": "This is fixed when the app is activated, and cannot be overridden yet.",
+      "empty": "(empty)",
+      "resetShows": "Reset shows: {value} ({source})",
+      "planNow": "Plan now: {value}",
+      "groupHeader": "{title} · {count} differ from the plan",
+      "sources": {
+        "pin": "Pinned",
+        "instance": "This app's own value",
+        "activation": "Set at activation",
+        "customer": "Set by the customer",
+        "plan": "Plan",
+        "default": "Default",
+        "none": "None"
+      }
+    },
     "updates": {
       "title": "Updates",
       "description": "App instances whose version, plan, roles or settings changed since they were last brought up to date. Only what changed needs updating.",

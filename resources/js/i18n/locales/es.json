@@ -106,6 +106,30 @@
     "reset": "Restablecer"
   },
   "admin": {
+    "instanceSettings": {
+      "keyName": "Nombre",
+      "keyValue": "Valor",
+      "leavePasswordBlank": "Déjelo en blanco para no cambiarlo",
+      "persistentNote": "Esto se fijó al activar la aplicación. Una sustitución lo cambia solo para esta aplicación, y la aplicación necesitará una actualización.",
+      "ignoredPin": "Hay una sustitución guardada que todavía no se usa. Quítela para que no empiece a aplicarse.",
+      "unsaved": "sin guardar",
+      "reset": "Restablecer",
+      "override": "Sustituir",
+      "notPinnable": "Se fija al activar la aplicación y todavía no se puede sustituir.",
+      "empty": "(vacío)",
+      "resetShows": "Al restablecer: {value} ({source})",
+      "planNow": "Plan ahora: {value}",
+      "groupHeader": "{title} · {count} distintos del plan",
+      "sources": {
+        "pin": "Sustituido",
+        "instance": "Valor propio de esta aplicación",
+        "activation": "Fijado al activar",
+        "customer": "Fijado por el cliente",
+        "plan": "Plan",
+        "default": "Predeterminado",
+        "none": "Ninguno"
+      }
+    },
     "updates": {
       "title": "Actualizaciones",
       "description": "Instancias de aplicaciones cuya versión, plan, roles o configuración cambiaron desde la última actualización. Solo hay que actualizar lo que cambió.",
