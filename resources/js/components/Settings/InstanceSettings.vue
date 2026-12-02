@@ -20,10 +20,13 @@
         <va-input v-model="query" id="settingsSearch" clearable :placeholder="$t('admin.instanceSettings.search')" :aria-label="$t('admin.instanceSettings.search')" />
       </div>
       <div class="flex flex-col">
-        <div>
-          <va-button size="small" id="showAll" :color="filter === 'all' ? 'primary' : 'secondary'" class="mr-2" @click="filter = 'all'">{{ $t('admin.instanceSettings.all') }}</va-button>
-          <va-button size="small" id="showDiffers" :color="filter === 'differs' ? 'primary' : 'secondary'" @click="filter = 'differs'">{{ $t('admin.instanceSettings.differs') }}</va-button>
-        </div>
+        <va-button-toggle
+          v-model="filter"
+          id="settingsFilter"
+          preset="secondary"
+          border-color="primary"
+          :options="filterOptions"
+          />
       </div>
     </div>
 
@@ -91,6 +94,12 @@ export default {
       const names = new Set([...Object.keys(this.pins), ...Object.keys(this.initial), ...this.removed])
 
       return [...names].filter(name => this.removed.includes(name) || JSON.stringify(this.pins[name]) !== JSON.stringify(this.initial[name]))
+    },
+    filterOptions () {
+      return [
+        { label: this.$t('admin.instanceSettings.all'), value: 'all' },
+        { label: this.$t('admin.instanceSettings.differs'), value: 'differs' }
+      ]
     },
     // Highest first, in the colours of the chips on each row
     layers () {

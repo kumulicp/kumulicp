@@ -1,13 +1,13 @@
 <template>
   <va-list-item class="py-2" :class="{ 'setting-field--dirty': dirty }" :id="'setting-' + field.name">
     <va-list-item-section label>
-      <va-list-item-label>
+      <va-list-item-label class="setting-field__label">
         <h5>{{ field.label }}</h5>
         <div class="va-text-secondary setting-field__name">{{ field.name }}</div>
       </va-list-item-label>
     </va-list-item-section>
     <va-list-item-section>
-      <va-list-item-label>
+      <va-list-item-label class="setting-field__label">
         <template v-if="editing">
           <va-switch
             v-if="field.type === 'bool'"
@@ -118,7 +118,8 @@ const props = defineProps({
   field: { type: Object, required: true },
   modelValue: { required: false, default: undefined },
   dirty: { type: Boolean, default: false },
-  errors: { type: [String, Array], default: null }
+  // Left undefined when there is none: the inputs take undefined as no messages, and null breaks them
+  errors: { type: [String, Array], default: undefined }
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -199,6 +200,12 @@ function change (value) {
 </script>
 
 <style scoped>
+/* A list item label shows one line and then "…" unless told otherwise; these hold several things, so show them all */
+.setting-field__label {
+  display: block;
+  -webkit-line-clamp: unset !important;
+}
+
 .setting-field__name {
   font-family: monospace;
   font-size: 0.8rem;

@@ -5,10 +5,10 @@
     <va-list v-if="system.keys.length">
       <va-list-item v-for="row in system.keys" :key="row.key" class="py-1">
         <va-list-item-section label>
-          <va-list-item-label class="system-settings__key">{{ row.key }}</va-list-item-label>
+          <va-list-item-label class="system-settings__label system-settings__key">{{ row.key }}</va-list-item-label>
         </va-list-item-section>
         <va-list-item-section>
-          <va-list-item-label>
+          <va-list-item-label class="system-settings__label">
             <span class="system-settings__value">{{ display(row.value) }}</span>
             <va-chip v-if="row.source === 'profile'" size="small" outline class="ml-2">{{ $t('admin.instanceSettings.fromPlugin') }}</va-chip>
             <va-chip v-else-if="row.source === 'unknown'" size="small" outline color="warning" class="ml-2">{{ $t('admin.instanceSettings.notDeclared') }}</va-chip>
@@ -25,10 +25,10 @@
       <va-list>
         <va-list-item v-for="[name, value] in undeclared" :key="name" class="py-1">
           <va-list-item-section label>
-            <va-list-item-label class="system-settings__key">override.{{ name }}</va-list-item-label>
+            <va-list-item-label class="system-settings__label system-settings__key">override.{{ name }}</va-list-item-label>
           </va-list-item-section>
           <va-list-item-section>
-            <va-list-item-label><span class="system-settings__value">{{ display(value) }}</span></va-list-item-label>
+            <va-list-item-label class="system-settings__label"><span class="system-settings__value">{{ display(value) }}</span></va-list-item-label>
           </va-list-item-section>
         </va-list-item>
       </va-list>
@@ -62,6 +62,12 @@ function display (value) {
 </script>
 
 <style scoped>
+/* A list item label shows one line and then "…" unless told otherwise */
+.system-settings__label {
+  display: block;
+  -webkit-line-clamp: unset !important;
+}
+
 .system-settings__key,
 .system-settings__value {
   font-family: monospace;
