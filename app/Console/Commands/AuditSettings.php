@@ -45,7 +45,7 @@ class AuditSettings extends Command
 
         foreach ($report['keys'] as $key => $by_source) {
             $this->components->twoColumnDetail(
-                $key.(array_key_exists($key, SettingsAudit::KNOWN_KEYS) ? '' : ' <fg=yellow>(not known)</>'),
+                $key.(isset($report['unknown_keys'][$key]) ? ' <fg=yellow>(not known)</>' : ''),
                 ($by_source[SettingsAudit::BUILT_IN] ?? 0).' / '.($by_source[SettingsAudit::PLUGIN] ?? 0).' / '.($by_source[SettingsAudit::UNKNOWN] ?? 0),
             );
         }

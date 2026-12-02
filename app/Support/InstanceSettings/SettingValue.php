@@ -90,6 +90,23 @@ final class SettingValue
     }
 
     /**
+     * What the configuration would be without the admin's pin: the layer under it, and its value. What a reset
+     * of the pin shows.
+     *
+     * @return array{source: string, value: mixed}
+     */
+    public function beneath(): array
+    {
+        foreach (self::LAYERS as $layer) {
+            if ($layer !== self::PIN && $this->layers[$layer] !== null && self::isRead($layer, $this->persistent, $this->personalized)) {
+                return ['source' => $layer, 'value' => $this->layers[$layer]['value']];
+            }
+        }
+
+        return ['source' => self::NONE, 'value' => null];
+    }
+
+    /**
      * Whether a layer is read for this configuration at all. A layer that is not read can hold a value, which
      * nothing uses: an override of a persistent configuration, or a value of the instance's own for one that
      * is neither persistent nor personalized.

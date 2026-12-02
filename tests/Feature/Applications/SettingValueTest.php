@@ -129,6 +129,31 @@ describe('what every layer holds', function () {
     ]);
 });
 
+describe('what is beneath a pin', function () {
+    it('is the layer a reset shows, and its value', function (array $plan, array $settings, string $source, mixed $value) {
+        $setting = settingValue(Fixtures::instance($plan, $settings + ['override' => ['custom' => 'pinned']]), 'custom');
+
+        expect($setting->source)->toBe(SettingValue::PIN)
+            ->and($setting->beneath())->toBe(['source' => $source, 'value' => $value]);
+    })->with([
+        'the customer\'s value' => [['custom' => 'plan-custom'], ['configurations' => ['custom' => 'customer']], SettingValue::INSTANCE, 'customer'],
+        'the plan\'s' => [['custom' => 'plan-custom'], [], SettingValue::PLAN, 'plan-custom'],
+        'the default' => [[], [], SettingValue::PROFILE, 'default-custom'],
+    ]);
+
+    it('is what is read, so not a value of the instance\'s own that nothing reads', function () {
+        $setting = settingValue(Fixtures::instance(['plain' => 'plan-plain'], ['configurations' => ['plain' => 'dead'], 'override' => ['plain' => 'pinned']]), 'plain');
+
+        expect($setting->beneath())->toBe(['source' => SettingValue::PLAN, 'value' => 'plan-plain']);
+    });
+
+    it('is nothing when no layer is under it', function () {
+        $setting = settingValue(Fixtures::instance([], ['override' => ['nope' => 'pinned']]), 'nope');
+
+        expect($setting->beneath())->toBe(['source' => SettingValue::NONE, 'value' => null]);
+    });
+});
+
 describe('the flags', function () {
     it('are the profile\'s', function () {
         $app_instance = Fixtures::instance();

@@ -2,10 +2,8 @@
 
 namespace App\Support\InstanceSettings;
 
-use App\Actions\Apps\ApplicationWebMove;
 use App\AppInstance;
 use App\AppPlan;
-use App\Services\AppInstance\PendingAppChanges;
 use App\Support\Facades\Application;
 use Illuminate\Support\Arr;
 use Throwable;
@@ -41,34 +39,6 @@ final class SettingsAudit
     private const OVERRIDE_RESERVED = ['chart', 'pvc'];
 
     /**
-     * The keys of an instance's settings that the plan knows what to do with, and whose they are.
-     * (The registry the plan's slice 1 builds replaces this list.)
-     *
-     * @var array<string, string>
-     */
-    public const KNOWN_KEYS = [
-        'configurations' => 'values',
-        'override' => 'values',
-        'features' => 'features',
-        'volumes' => 'volumes',
-        'self_registration_enabled' => 'customer',
-        'sso' => 'system',
-        'sso_client_id' => 'system',
-        'sso_client_secret' => 'system',
-        'site_api_key' => 'system',
-        'availability' => 'system',
-        'maintenance' => 'system',
-        PendingAppChanges::SETTING => 'system',
-        ApplicationWebMove::QUIESCE_SETTING => 'system',
-        'managed_externally' => 'system',
-        'storage_quota' => 'system',
-        'expand_storage' => 'system',
-        // The volume stack stops writing these
-        'existing_claim' => 'going away',
-        'chart_storage' => 'going away',
-    ];
-
-    /**
      * @return array<string, mixed>
      */
     public function run(): array
@@ -102,6 +72,7 @@ final class SettingsAudit
         });
 
         ksort($report['keys']);
+        ksort($report['unknown_keys']);
         ksort($report['feature_shapes']);
 
         // What is reported is how many instances, not which: the examples say which
@@ -110,12 +81,6 @@ final class SettingsAudit
         }
 
         unset($report['plans_with_flags']['instances']);
-
-        foreach ($report['keys'] as $key => $by_source) {
-            if (! array_key_exists($key, self::KNOWN_KEYS)) {
-                $report['unknown_keys'][$key] = $by_source;
-            }
-        }
 
         return $report;
     }
@@ -142,9 +107,16 @@ final class SettingsAudit
             default => self::PLUGIN,
         };
 
+        $registry = $this->registry($app_instance, $profile);
+
         foreach (array_keys($settings) as $key) {
             $key = (string) $key;
             $report['keys'][$key][$source] = ($report['keys'][$key][$source] ?? 0) + 1;
+
+            // A key is known to the core, or declared by the app's own profile
+            if (! ($registry?->has($key) ?? InstanceSettings::isCore($key))) {
+                $report['unknown_keys'][$key][$source] = ($report['unknown_keys'][$key][$source] ?? 0) + 1;
+            }
         }
 
         $this->inspectLegacy($app_instance, $settings, $report);
@@ -152,6 +124,23 @@ final class SettingsAudit
 
         if ($profile !== null) {
             $this->inspectConfigurations($app_instance, $settings, $profile, $report);
+        }
+    }
+
+    /**
+     * What the app's profile declares, or null when there is no profile or what it declares is not valid, in which
+     * case only the core's keys are known.
+     */
+    private function registry(AppInstance $app_instance, ?object $profile): ?InstanceSettings
+    {
+        if ($profile === null) {
+            return null;
+        }
+
+        try {
+            return InstanceSettings::for($app_instance);
+        } catch (Throwable) {
+            return null;
         }
     }
 
