@@ -172,9 +172,11 @@ export default {
 </script>
 
 <style scoped>
+/* The layout's bottom bar is fixed to the viewport, so a sticky bottom of 1rem would put this under it. VaLayout sets
+   the height of that bar, as measured, on its root: clear it, with the same 1rem of room as before. */
 .settings-savebar {
   position: sticky;
-  bottom: 1rem;
+  bottom: calc(var(--va-paddings-bottom-px, 0px) + 1rem);
   z-index: 5;
 }
 </style>
