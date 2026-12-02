@@ -97,11 +97,12 @@ defineProps<{
 }
 
 .volume-card__details dt {
-  color: var(--va-secondary);
+  font-weight: 600;
 }
 
 .volume-card__details dd {
   margin: 0;
+  color: var(--va-text-secondary);
   overflow-wrap: anywhere;
 }
 </style>
