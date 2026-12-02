@@ -23,9 +23,9 @@ use App\Services\OrgServerService;
 use App\Support\AdminAppDomain;
 use App\Support\AppMaintenance;
 use App\Support\Facades\Action;
+use App\Support\InstanceSettings\InstanceSettingsForm;
 use App\Support\OrgAppBreadcrumbs;
 use App\Support\SafeErrorMessage;
-use App\Support\InstanceSettings\InstanceSettingsForm;
 use App\Support\ServerChoices;
 use App\Support\ServerReach;
 use App\Support\SharedAppContext;
@@ -138,11 +138,20 @@ class Applications extends Controller
             return $redirect;
         }
 
+        // Its servers and what they are on, which the page and the checks of every move below all ask for
+        $app->loadMissing(['database_server.server', 'web_server.server', 'sso_server.server']);
+
         // Nothing is deployed for it: the domain is all there is to change
         $external = $app->isSharedApp() && SharedAppContext::state($app) === SharedAppContext::EXTERNAL;
 
-        $versions = $external ? collect() : AppVersion::where('application_id', $app->application_id)
-            ->get()
+        $versions = $external ? collect() : AppVersion::where('application_id', $app->application_id)->get();
+
+        // Its own version is one of them
+        if (! $app->relationLoaded('version') && $own = $versions->firstWhere('id', $app->version_id)) {
+            $app->setRelation('version', $own);
+        }
+
+        $versions = $versions
             ->filter(fn ($version) => version_compare($version->name, $app->version->name, '>'))
             ->sort(fn ($a, $b) => version_compare($a->name, $b->name))
             ->values();
@@ -153,6 +162,9 @@ class Applications extends Controller
         $serverOptions = collect(self::SERVER_TYPES)->mapWithKeys(fn ($type) => [
             $type => ServerChoices::options(ServerChoices::for($type, keep: $current[$type])),
         ]);
+
+        // The SSO servers it left behind, which both the list of them and the check of every SSO server ask for
+        $oldSso = $external ? collect() : ApplicationSsoCleanup::pending($app);
 
         return inertia()->render('Admin/Organizations/Apps/AppEdit', [
             'organization' => [
@@ -217,7 +229,7 @@ class Applications extends Controller
             // A task of the app that is waiting for an administrator to say something has been done
             'awaiting' => $external ? null : $this->awaiting($app),
             // Providers left on the servers the app signed in through before, to be removed
-            'old_sso_entries' => $external ? [] : ApplicationSsoCleanup::pending($app)->map(fn (Task $move) => [
+            'old_sso_entries' => $external ? [] : $oldSso->map(fn (Task $move) => [
                 'id' => $move->id,
                 'server' => ApplicationSsoCleanup::previousServer($move)?->server?->name,
             ])->values(),
@@ -227,7 +239,8 @@ class Applications extends Controller
                 'server' => ApplicationWebCleanup::previousServer($move)?->server?->name,
             ])->values(),
             'sso_servers' => $external ? [] : ServerChoices::for('sso')
-                ->filter(fn (Server $server) => ! ApplicationSsoMove::blockers($app, $server))
+                ->load('app_servers')
+                ->filter(fn (Server $server) => ! ApplicationSsoMove::blockers($app, $server, pending: $oldSso))
                 ->map(fn (Server $server) => [
                     'value' => $server->id,
                     'text' => $server->name,
