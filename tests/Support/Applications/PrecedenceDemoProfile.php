@@ -13,6 +13,12 @@ class PrecedenceDemoProfile extends DemoAppProfile
 {
     protected $name = 'precedence_demo';
 
+    // Keys of its own that it writes to an instance's settings, as the ERPNext plugin writes its API token's
+    protected $instance_settings = [
+        'plugin_state' => ['owner' => 'system'],
+        'plugin_choice' => ['owner' => 'admin', 'aspect' => 'settings'],
+    ];
+
     protected $configurations = [
         // Neither flag: the admin's override, else the plan's, else the default
         'plain' => [

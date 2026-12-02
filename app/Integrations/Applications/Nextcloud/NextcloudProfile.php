@@ -121,7 +121,7 @@ class NextcloudProfile extends AppProfile
         'replicaCount' => [
             'name' => 'replicaCount',
             'type' => 'int',
-            'persistent' => true,
+            'persistent' => false,
             'default' => 1,
             'validations' => 'integer|required',
         ],

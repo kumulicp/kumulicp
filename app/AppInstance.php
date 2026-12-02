@@ -9,6 +9,7 @@ use App\Services\AppInstance\PendingAppChanges;
 use App\Support\ExampleAppInstance;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings;
+use App\Support\InstanceSettings\InstanceSettings;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -378,14 +379,49 @@ class AppInstance extends Model
         return $default;
     }
 
+    /**
+     * Sets one setting, and leaves the others as they are stored.
+     *
+     * The settings are one column that jobs write while a release is built, an availability check runs and
+     * someone saves a page, and the model in hand was loaded before any of them. So it is what is stored now that
+     * the setting is set in, under a lock on the row, and not what the model was loaded with, which would write
+     * back what the other writer had changed since. Settings the model itself has changed and not saved are the
+     * caller's intent (resetSettings() empties them first), and are what is set in.
+     */
     public function updateSetting($setting, $value)
     {
-        $settings = $this->settings ?? [];
+        $this->updateSettings([(string) $setting => $value]);
+    }
 
-        Arr::set($settings, $setting, $value);
+    /**
+     * Sets several settings, and forgets some, in one write under the lock (see updateSetting()), so that what a form
+     * changes is all there or not at all.
+     *
+     * @param  array<string, mixed>  $set  path => value
+     * @param  array<int, string>  $forget  paths
+     */
+    public function updateSettings(array $set, array $forget = []): void
+    {
+        foreach (array_keys($set) as $path) {
+            InstanceSettings::guard($this, (string) $path);
+        }
 
-        $this->settings = $settings;
-        $this->save();
+        DB::transaction(function () use ($set, $forget) {
+            $stored = $this->exists && ! $this->isDirty('settings')
+                ? static::query()->whereKey($this->getKey())->lockForUpdate()->first()
+                : null;
+
+            $settings = ($stored ? $stored->settings : $this->settings) ?? [];
+
+            foreach ($set as $path => $value) {
+                Arr::set($settings, (string) $path, $value);
+            }
+
+            Arr::forget($settings, $forget);
+
+            $this->settings = $settings;
+            $this->save();
+        });
     }
 
     public function selfRegistrationEnabled(): bool
