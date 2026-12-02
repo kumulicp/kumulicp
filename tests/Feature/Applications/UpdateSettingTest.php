@@ -63,6 +63,30 @@ it('saves what else the model has changed, as it always did', function () {
     expect(AppInstance::find($app_instance->id)->label)->toBe('Renamed');
 });
 
+describe('several settings at once', function () {
+    it('are set and forgotten in one write', function () {
+        $app_instance = Fixtures::instance([], ['override' => ['plain' => 'one', 'custom' => 'two'], 'availability' => ['since' => '2026-01-01']]);
+
+        $app_instance->updateSettings(['override.fixed' => 'three', 'maintenance.enabled' => true], ['override.plain']);
+
+        expect(storedSettings($app_instance))->toEqual([
+            'override' => ['custom' => 'two', 'fixed' => 'three'],
+            'availability' => ['since' => '2026-01-01'],
+            'maintenance' => ['enabled' => true],
+        ]);
+    });
+
+    it('keep what another writer stored since the model was loaded', function () {
+        $app_instance = Fixtures::instance();
+        $stale = AppInstance::find($app_instance->id);
+
+        $app_instance->updateSetting('availability.since', '2026-01-01');
+        $stale->updateSettings(['maintenance.enabled' => true], ['nothing.there']);
+
+        expect(storedSettings($app_instance))->toEqual(['availability' => ['since' => '2026-01-01'], 'maintenance' => ['enabled' => true]]);
+    });
+});
+
 describe('settings the model has changed and not saved', function () {
     it('are the caller\'s intent, and are what the setting is set in', function () {
         $app_instance = Fixtures::instance();

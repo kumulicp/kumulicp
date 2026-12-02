@@ -143,6 +143,16 @@ final class InstanceSettings
         return $keys;
     }
 
+    /**
+     * The keys an owner may write: what the admin's page offers to change, for 'admin'.
+     *
+     * @return array<int, string>
+     */
+    public function ownedBy(string $owner): array
+    {
+        return array_keys(array_filter($this->keys, fn (array $entry) => in_array($owner, $entry['owners'], true)));
+    }
+
     /** @return array<int, string> */
     public function keys(): array
     {

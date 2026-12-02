@@ -390,16 +390,34 @@ class AppInstance extends Model
      */
     public function updateSetting($setting, $value)
     {
-        InstanceSettings::guard($this, (string) $setting);
+        $this->updateSettings([(string) $setting => $value]);
+    }
 
-        DB::transaction(function () use ($setting, $value) {
+    /**
+     * Sets several settings, and forgets some, in one write under the lock (see updateSetting()), so that what a form
+     * changes is all there or not at all.
+     *
+     * @param  array<string, mixed>  $set  path => value
+     * @param  array<int, string>  $forget  paths
+     */
+    public function updateSettings(array $set, array $forget = []): void
+    {
+        foreach (array_keys($set) as $path) {
+            InstanceSettings::guard($this, (string) $path);
+        }
+
+        DB::transaction(function () use ($set, $forget) {
             $stored = $this->exists && ! $this->isDirty('settings')
                 ? static::query()->whereKey($this->getKey())->lockForUpdate()->first()
                 : null;
 
             $settings = ($stored ? $stored->settings : $this->settings) ?? [];
 
-            Arr::set($settings, $setting, $value);
+            foreach ($set as $path => $value) {
+                Arr::set($settings, (string) $path, $value);
+            }
+
+            Arr::forget($settings, $forget);
 
             $this->settings = $settings;
             $this->save();

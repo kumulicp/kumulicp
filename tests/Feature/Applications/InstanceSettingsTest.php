@@ -51,6 +51,15 @@ describe('the keys', function () {
             ->and($settings->keys())->toContain('configurations', 'plugin_state')->not->toContain('mystery');
     });
 
+    it('say what an owner may write', function () {
+        $settings = InstanceSettings::for(Fixtures::instance());
+
+        expect($settings->ownedBy(InstanceSettings::ADMIN))->toContain('configurations', 'override', 'features', 'volumes', 'plugin_choice')
+            ->not->toContain('sso', 'self_registration_enabled', 'plugin_state')
+            ->and($settings->ownedBy(InstanceSettings::CUSTOMER))->toBe(['configurations', 'features', 'self_registration_enabled'])
+            ->and($settings->ownedBy(InstanceSettings::SYSTEM))->toContain('sso', 'plugin_state')->not->toContain('configurations');
+    });
+
     it('know the core\'s without a profile to ask', function () {
         expect(InstanceSettings::isCore('override'))->toBeTrue()
             ->and(InstanceSettings::isCore('plugin_state'))->toBeFalse();
