@@ -23,6 +23,7 @@ use App\Services\OrgServerService;
 use App\Support\AdminAppDomain;
 use App\Support\AppMaintenance;
 use App\Support\Facades\Action;
+use App\Support\InstanceSettings\InstanceSettingsForm;
 use App\Support\OrgAppBreadcrumbs;
 use App\Support\SafeErrorMessage;
 use App\Support\ServerChoices;
@@ -41,6 +42,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class Applications extends Controller
 {
@@ -100,7 +102,7 @@ class Applications extends Controller
                     'id' => $app->version->id,
                     'name' => $app->version->name,
                 ],
-                'settings' => $app->settings,
+                'settings' => InstanceSettingsForm::editable($app),
                 'status' => $app->status,
                 'password' => $app->api_password(),
                 'plan' => [
@@ -141,11 +143,20 @@ class Applications extends Controller
             return $redirect;
         }
 
+        // Its servers and what they are on, which the page and the checks of every move below all ask for
+        $app->loadMissing(['database_server.server', 'web_server.server', 'sso_server.server']);
+
         // Nothing is deployed for it: the domain is all there is to change
         $external = $app->isSharedApp() && SharedAppContext::state($app) === SharedAppContext::EXTERNAL;
 
-        $versions = $external ? collect() : AppVersion::where('application_id', $app->application_id)
-            ->get()
+        $versions = $external ? collect() : AppVersion::where('application_id', $app->application_id)->get();
+
+        // Its own version is one of them
+        if (! $app->relationLoaded('version') && $own = $versions->firstWhere('id', $app->version_id)) {
+            $app->setRelation('version', $own);
+        }
+
+        $versions = $versions
             ->filter(fn ($version) => version_compare($version->name, $app->version->name, '>'))
             ->sort(fn ($a, $b) => version_compare($a->name, $b->name))
             ->values();
@@ -156,6 +167,9 @@ class Applications extends Controller
         $serverOptions = collect(self::SERVER_TYPES)->mapWithKeys(fn ($type) => [
             $type => ServerChoices::options(ServerChoices::for($type, keep: $current[$type])),
         ]);
+
+        // The SSO servers it left behind, which both the list of them and the check of every SSO server ask for
+        $oldSso = $external ? collect() : ApplicationSsoCleanup::pending($app);
 
         return inertia()->render('Admin/Organizations/Apps/AppEdit', [
             'organization' => [
@@ -172,7 +186,7 @@ class Applications extends Controller
                 'database_server' => $external ? null : $app->database_server?->server?->name,
                 'web_server' => $external ? null : $app->web_server?->server?->name,
                 'sso_server' => $external ? null : $app->sso_server?->server?->name,
-                'settings' => $app->settings,
+                'settings' => InstanceSettingsForm::editable($app),
                 'status' => $app->status,
                 'password' => $app->api_password(),
                 'plan' => [
@@ -202,6 +216,12 @@ class Applications extends Controller
                 'available' => ! $external && AppMaintenance::supported($app),
             ],
             'server_options' => $serverOptions,
+            // The configurations, what the system keeps, and the whole of the settings with the secrets taken out
+            'instance_settings' => $external ? null : [
+                'groups' => InstanceSettingsForm::groups($app),
+                'system' => InstanceSettingsForm::system($app),
+                'raw' => InstanceSettingsForm::raw($app),
+            ],
             'versions' => $versions->map(function ($version) {
                 return [
                     'id' => $version->id,
@@ -215,7 +235,7 @@ class Applications extends Controller
             // A task of the app that is waiting for an administrator to say something has been done
             'awaiting' => $external ? null : $this->awaiting($app),
             // Providers left on the servers the app signed in through before, to be removed
-            'old_sso_entries' => $external ? [] : ApplicationSsoCleanup::pending($app)->map(fn (Task $move) => [
+            'old_sso_entries' => $external ? [] : $oldSso->map(fn (Task $move) => [
                 'id' => $move->id,
                 'server' => ApplicationSsoCleanup::previousServer($move)?->server?->name,
             ])->values(),
@@ -225,7 +245,8 @@ class Applications extends Controller
                 'server' => ApplicationWebCleanup::previousServer($move)?->server?->name,
             ])->values(),
             'sso_servers' => $external ? [] : ServerChoices::for('sso')
-                ->filter(fn (Server $server) => ! ApplicationSsoMove::blockers($app, $server))
+                ->load('app_servers')
+                ->filter(fn (Server $server) => ! ApplicationSsoMove::blockers($app, $server, pending: $oldSso))
                 ->map(fn (Server $server) => [
                     'value' => $server->id,
                     'text' => $server->name,
@@ -236,6 +257,30 @@ class Applications extends Controller
             ])->values(),
             'breadcrumbs' => OrgAppBreadcrumbs::for($organization, $app),
         ]);
+    }
+
+    /**
+     * Pins configurations of the app, and takes pins off, in one write. A name nothing declares, or one whose pin the
+     * code would not read, is refused.
+     */
+    public function updateSettings(Request $request, Organization $organization, AppInstance $app)
+    {
+        abort_unless($app->organization_id === $organization->id, 404);
+
+        if ($redirect = $this->notYetActivated($app)) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'pins' => 'nullable|array',
+            'resets' => 'nullable|array',
+            'resets.*' => 'string',
+            ...InstanceSettingsForm::rules($app, array_map('strval', array_keys((array) $request->input('pins', [])))),
+        ]);
+
+        InstanceSettingsForm::apply($app, $validated['pins'] ?? [], $validated['resets'] ?? []);
+
+        return redirect("/admin/organizations/{$organization->id}/apps/{$app->id}/edit")->with('success', __('admin.instance_settings.updated', ['app' => $app->label]));
     }
 
     public function updateDomain(Request $request, Organization $organization, AppInstance $app)
@@ -384,7 +429,14 @@ class Applications extends Controller
             return redirect("/admin/organizations/{$organization->id}/apps/{$app->id}/edit")->with('error', __('admin.organizations.apps.denied.servers_not_active'));
         }
 
-        $app->settings = json_decode($validated['settings'], true);
+        $posted = json_decode($validated['settings'], true);
+
+        if (! is_array($posted)) {
+            throw ValidationException::withMessages(['settings' => __('admin.instance_settings.not_an_object')]);
+        }
+
+        // What the admin may change is replaced and the rest is kept as it is stored (it saves the app)
+        InstanceSettingsForm::replace($app, $posted);
         // The organization may not be on the server yet
         $servers->each(fn ($type) => $app->{"{$type}_server_id"} = OrgServerService::forServer(
             $organization,

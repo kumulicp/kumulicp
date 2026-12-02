@@ -121,6 +121,11 @@ class ApplicationService
 
         $chart = $subject instanceof AppChart ? $subject : $this->chartFor($subject);
 
+        // The subject's application is the chart's, already loaded
+        if ($chart && $chart->application_id === $application->id && ! $chart->relationLoaded('application')) {
+            $chart->setRelation('application', $application);
+        }
+
         return $chart ? $this->profileForChart($chart) : $this->profile($application);
     }
 

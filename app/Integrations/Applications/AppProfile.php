@@ -56,6 +56,15 @@ class AppProfile
         ],
     ];
 
+    /**
+     * The keys of its own that the app keeps in an instance's settings, besides the core's: for a plugin that writes
+     * a few with `updateSetting()`. `key => ['owner' => 'system'|'admin'|'customer', 'aspect' => ?string]`, see
+     * App\Support\InstanceSettings\InstanceSettings.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    protected $instance_settings = [];
+
     protected $roles = [];
 
     protected $role_groups = [];
@@ -153,6 +162,14 @@ class AppProfile
     public function volumesForPlan(AppPlan $plan): array
     {
         return $this->volumes();
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public function instanceSettings(): array
+    {
+        return $this->instance_settings;
     }
 
     /**

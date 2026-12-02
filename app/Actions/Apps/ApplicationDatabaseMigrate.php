@@ -142,7 +142,9 @@ class ApplicationDatabaseMigrate extends ApplicationServerMove
      */
     public static function targets(AppInstance $app_instance)
     {
-        return Server::where('type', 'database')
+        // The app servers each can be reached from, which blocker() asks of every one
+        return Server::with('app_servers')
+            ->where('type', 'database')
             ->orderBy('name')
             ->get()
             ->filter(fn (Server $server) => ! self::blocker($app_instance, $server));
