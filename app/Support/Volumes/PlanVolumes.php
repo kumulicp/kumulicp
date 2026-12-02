@@ -30,26 +30,21 @@ final class PlanVolumes
      */
     public static function fields(AppPlan $plan): array
     {
-        $fields = [];
-
-        foreach (self::definitions($plan) as $name => $definition) {
-            $fields[] = [
-                'name' => $name,
-                'label' => $definition['label'] ?? $name,
-                'optional' => (bool) ($definition['optional'] ?? false),
-                'follows_quota' => ($definition['size'] ?? null) === 'quota',
-                'own' => Arr::only($plan->setting("volumes.{$name}", []) ?? [], self::FIELDS),
-                'effective' => [
-                    'enabled' => (bool) ($plan->setting("volumes.{$name}.enabled") ?? $definition['enabled'] ?? ! ($definition['optional'] ?? false)),
-                    'size' => ($definition['size'] ?? null) === 'quota' ? null : (int) ($plan->setting("volumes.{$name}.size") ?? $definition['size']),
-                    'storage_class' => (string) ($plan->setting("volumes.{$name}.storage_class") ?? $definition['storage_class'] ?? ''),
-                    'access_mode' => $plan->setting("volumes.{$name}.access_mode") ?? $definition['access_mode'] ?? null,
-                ],
-                'access_modes' => VolumeRules::ACCESS_MODES,
-            ];
-        }
-
-        return $fields;
+        return collect(Volumes::forPlan($plan)->all())->map(fn (Volume $volume, string $name) => [
+            'name' => $name,
+            'label' => $volume->label(),
+            'optional' => $volume->optional(),
+            'follows_quota' => $volume->followsQuota(),
+            'own' => Arr::only($plan->setting("volumes.{$name}", []) ?? [], self::FIELDS),
+            'effective' => [
+                'enabled' => $volume->enabled(),
+                // A quota is an app's, and the plan has none
+                'size' => $volume->followsQuota() ? null : $volume->size(),
+                'storage_class' => $volume->storageClass(),
+                'access_mode' => $volume->accessMode(),
+            ],
+            'access_modes' => VolumeRules::ACCESS_MODES,
+        ])->values()->all();
     }
 
     /**

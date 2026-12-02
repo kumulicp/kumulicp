@@ -183,8 +183,10 @@ import ChangeSummary from '@/components/updates/ChangeSummary.vue'
               <li>{{ $t('admin.volumes.storage_class') }}: {{ volume.effective.storage_class || $t('admin.volumes.default') }}</li>
               <li v-if="volume.effective.access_mode">{{ $t('admin.volumes.access_mode') }}: {{ volume.effective.access_mode }}</li>
               <li v-if="volume.takes_claim">{{ $t('admin.volumes.claim') }}: {{ volume.effective.claim || $t('admin.volumes.none') }}</li>
+              <li v-if="volume.effective.claim && volume.claim_capacity !== null && volume.claim_capacity !== undefined">{{ $t('admin.volumes.claim_size', { size: volume.claim_capacity }) }}</li>
             </template>
           </ul>
+          <va-alert v-if="volume.effective.claim && volume.claim_problem" color="warning" class="mb-2">{{ volume.claim_problem }}</va-alert>
           <p v-if="volume.locked" class="va-text-secondary mb-2">{{ $t('admin.volumes.locked') }}</p>
           <va-button v-else :id="'set-up-' + volume.name" size="small" class="mr-2" @click="openVolume(volume)">{{ $t('admin.volumes.set_up') }}</va-button>
           <va-button v-if="volume.can_change_claim" :id="'change-claim-' + volume.name" size="small" preset="secondary" @click="openClaim(volume)">{{ $t('admin.volumes.change_claim') }}</va-button>

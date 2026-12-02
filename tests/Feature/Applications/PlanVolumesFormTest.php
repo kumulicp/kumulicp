@@ -95,3 +95,14 @@ it('refuses what a volume can not have, and a volume the app does not have', fun
     'an access mode that does not exist' => ['redis-master', ['access_mode' => 'Sometimes'], 'access_mode'],
     'a volume the app does not have' => ['nope', ['enabled' => true], null],
 ]);
+
+it('says of each volume what an app on the plan that says nothing itself gets', function () {
+    $app_instance = Fixtures::instance('nextcloud');
+    planSets($app_instance, 'volumes.redis-master', ['enabled' => true, 'size' => 3, 'storage_class' => 'fast']);
+    $plan_volume = Volumes::forPlan($app_instance->plan->fresh())->get('redis-master');
+    $instance_volume = Volumes::for($app_instance->fresh())->get('redis-master');
+
+    expect([$plan_volume->enabled(), $plan_volume->size(), $plan_volume->storageClass(), $plan_volume->accessMode()])
+        ->toBe([$instance_volume->enabled(), $instance_volume->size(), $instance_volume->storageClass(), $instance_volume->accessMode()])
+        ->toBe([true, 3, 'fast', null]);
+});

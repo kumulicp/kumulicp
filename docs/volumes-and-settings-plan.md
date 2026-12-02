@@ -285,8 +285,7 @@ nothing written by opening it).
 8. **Fixes from the review** (below, "Review"), before the stack is merged: R1 to R4.
 9. **Claims that exist are grown** (R4): a release resizes a claim it was given when the volume should be bigger.
 10. **Cleanup.** A later release deletes the old keys, and `ReleaseAspect` stops excluding `override.pvc`;
-    `HelmChart::appStorage()`'s `chart_storage` ratchet goes (R13), and the generic plans' per-item
-    configurations that are no longer read (R9).
+    and the generic plans' per-item configurations that are no longer read (R9).
 
 **Where it is.** 0 is merged (#298). 1 to 7 are built and open as a stack, each PR based on the one before:
 #299 (store), #300 (migration), #301 to #303 (charts), #304 (verify), #305 and #306 (forms), #307 (handover),
@@ -320,7 +319,7 @@ which, for a volume that follows the quota, writes the larger size back (the rat
 A page view must not change anything. Split `size()` (what the size is: the largest of what was given and the
 quota, written nowhere) from a `grow()` that only the charts call when they render a release.
 
-**R4. A claim that exists is never grown.** A chart given `existingClaim` makes no claim of its own, so the size
+**R4. A claim that exists is never grown.** *Done: `ClaimGrowth`, before each release, on both drivers.* A chart given `existingClaim` makes no claim of its own, so the size
 it is given is not used by anything: after a move to an existing claim, or a claim changed on the edit page, the
 quota grows, `volumes.data.size` grows and the page says so, and the claim stays the size it was. The customer
 pays for storage the app does not have. After a release, for each enabled volume with a claim: read the claim's
@@ -362,13 +361,13 @@ as a fixed one.
 
 ### Simpler
 
-**R11.** `PlanVolumes::fields()` works out a volume's plan value and default itself, the way `Volume` does; make
+**R11.** *Done: `Volumes::forPlan()`.* `PlanVolumes::fields()` works out a volume's plan value and default itself, the way `Volume` does; make
 `Volume` work from a plan alone (no instance) and use it, so there is one place that decides what a volume is.
 
-**R12.** `volumes:migrate` still counts and prints `skipped`, which is always 0 now that the generic app is
+**R12.** *Done.* `volumes:migrate` still counts and prints `skipped`, which is always 0 now that the generic app is
 migrated.
 
-**R13.** `HelmChart::appStorage()` keeps the `chart_storage` ratchet for an app with no `data` volume. Every
+**R13.** *Done, ahead of the cleanup: an app with no `data` volume is given the quota and keeps nothing.* `HelmChart::appStorage()` keeps the `chart_storage` ratchet for an app with no `data` volume. Every
 profile has one by default; only a profile that removes it (the generic app, a catalog chart with no volume) can
 get there, and neither calls it. Remove it in the cleanup.
 

@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Integrations\ServerManagers\Kubernetes\API;
+
+use App\AppInstance;
+use App\Integrations\ServerManagers\Kubernetes\Kubernetes;
+use App\Support\SettingsSnapshot;
+use App\Support\Volumes\Volumes;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Grows a claim that exists, which a chart given it does not (docs/volumes-and-settings-plan.md, R4). A chart
+ * that is told to use an existing claim makes no claim of its own, so the size it is given is not used by
+ * anything: without this, the quota and the volume's size grow and the claim stays the size it was.
+ *
+ * Before a release, for each enabled volume with a claim: the claim is looked up, and when the volume should be
+ * bigger than it asks for, it is asked for more (never less). A claim that isn't there is not made, and one that
+ * can't grow (its class does not allow expansion) is not a failure of the release. What was found is kept on the
+ * volume (`claim_capacity`, in Gi, and `claim_problem`), for the app's page; neither is part of the fingerprint.
+ */
+class ClaimGrowth extends Kubernetes
+{
+    public const CAPACITY = 'claim_capacity';
+
+    public const PROBLEM = 'claim_problem';
+
+    public function grow(AppInstance $app_instance, string $namespace, ?int $storage = null): void
+    {
+        foreach (Volumes::for($app_instance, $storage)->all() as $name => $volume) {
+            if (! $volume->enabled() || ! ($claim = $volume->claim())) {
+                continue;
+            }
+
+            try {
+                $this->growOne($app_instance, $name, $claim, $volume->size(), $namespace);
+            } catch (Throwable $exception) {
+                $this->record($app_instance, $name, null, $exception->getMessage());
+            }
+        }
+    }
+
+    private function growOne(AppInstance $app_instance, string $name, string $claim, int $size, string $namespace): void
+    {
+        $found = $this->api()->get('v1', 'PersistentVolumeClaim', $claim, $namespace);
+
+        if (! $found['success']) {
+            $this->record($app_instance, $name, null, __('admin.volumes.claim_missing', ['claim' => $claim, 'namespace' => $namespace]));
+
+            return;
+        }
+
+        $requested = self::gibibytes(Arr::get($found['data'], 'spec.resources.requests.storage'));
+        $capacity = self::gibibytes(Arr::get($found['data'], 'status.capacity.storage')) ?? $requested;
+
+        if ($requested !== null && $size > $requested) {
+            $result = $this->api()->apply([
+                'apiVersion' => 'v1',
+                'kind' => 'PersistentVolumeClaim',
+                'metadata' => ['name' => $claim, 'namespace' => $namespace],
+                'spec' => ['resources' => ['requests' => ['storage' => "{$size}Gi"]]],
+            ], $namespace);
+
+            if (! $result['success']) {
+                Log::warning("Could not grow the claim {$claim} of app instance {$app_instance->id} to {$size}Gi", ['error' => $result['error'] ?? null]);
+                $this->record($app_instance, $name, $capacity, __('admin.volumes.claim_not_grown', ['claim' => $claim, 'size' => $size]));
+
+                return;
+            }
+        }
+
+        $this->record($app_instance, $name, $capacity, null);
+    }
+
+    private function record(AppInstance $app_instance, string $name, ?int $capacity, ?string $problem): void
+    {
+        SettingsSnapshot::apply($app_instance, [
+            "volumes.{$name}.".self::CAPACITY => $capacity,
+            "volumes.{$name}.".self::PROBLEM => $problem,
+        ]);
+    }
+
+    /** A quantity such as `20Gi`, `20G` or a number of bytes, in whole Gi rounded down; null when it is not one */
+    public static function gibibytes(mixed $quantity): ?int
+    {
+        if (! is_string($quantity) && ! is_int($quantity)) {
+            return null;
+        }
+
+        if (! preg_match('/^(\d+(?:\.\d+)?)(Ki|Mi|Gi|Ti|k|K|M|G|T)?$/', (string) $quantity, $match)) {
+            return null;
+        }
+
+        $units = ['Ki' => 1024, 'Mi' => 1024 ** 2, 'Gi' => 1024 ** 3, 'Ti' => 1024 ** 4, 'k' => 1000, 'K' => 1000, 'M' => 1000 ** 2, 'G' => 1000 ** 3, 'T' => 1000 ** 4];
+
+        return (int) floor((float) $match[1] * ($units[$match[2] ?? ''] ?? 1) / 1024 ** 3);
+    }
+}
