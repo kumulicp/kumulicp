@@ -4,6 +4,7 @@ namespace App\Support\Volumes;
 
 use App\AppInstance;
 use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
+use App\Support\Facades\Application;
 use Illuminate\Support\Arr;
 
 /**
@@ -16,16 +17,53 @@ use Illuminate\Support\Arr;
  */
 final class VolumesForm
 {
-    /** Settings can be given only to a volume that is not in use yet */
+    /**
+     * Settings can be given only to a volume that is not in use yet: one that is on, or that a release has made.
+     * One that was made and turned off can still have its claim there (a StatefulSet's are kept when it is
+     * deleted), which would be used as it is.
+     */
     public static function locked(Volume $volume): bool
     {
-        return $volume->enabled();
+        return $volume->enabled() || $volume->madeAt() !== null;
     }
 
     /** The claim can be changed for the volume that takes one, while it is in use and the app is not being worked on */
     public static function canChangeClaim(AppInstance $app_instance, Volume $volume): bool
     {
         return $volume->takesClaim() && $volume->enabled() && $app_instance->status === 'active';
+    }
+
+    /**
+     * Why the claim can't be given to the app, or null when it can: it has to be there, in the app's namespace on
+     * its web server, and bound, else the next release leaves the app's pod waiting for it.
+     */
+    public static function claimProblem(AppInstance $app_instance, string $claim): ?string
+    {
+        $org_server = $app_instance->web_server;
+
+        // Only a cluster can be asked
+        if (! $org_server || ! in_array($org_server->server?->interface, ['kubernetes', 'rancher'], true)) {
+            return null;
+        }
+
+        $chart = collect((array) Application::profileFor($app_instance)->chart())->first(fn ($class) => is_string($class));
+        $namespace = $chart ? (new $chart($app_instance->organization, $app_instance))->namespace() : $app_instance->organization->slug;
+
+        try {
+            $found = (new ClaimGrowth($app_instance->organization, $org_server))->find($claim, $namespace);
+        } catch (\Throwable $exception) {
+            return __('admin.volumes.claim_unchecked', ['claim' => $claim]);
+        }
+
+        if ($found === null) {
+            return __('admin.volumes.claim_missing', ['claim' => $claim, 'namespace' => $namespace]);
+        }
+
+        if (Arr::get($found, 'status.phase') !== 'Bound') {
+            return __('admin.volumes.claim_not_bound', ['claim' => $claim, 'phase' => Arr::get($found, 'status.phase', '?')]);
+        }
+
+        return null;
     }
 
     /**

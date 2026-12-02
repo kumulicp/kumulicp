@@ -750,7 +750,7 @@
       "set_up": "Set up volume",
       "set_once": "These are set once, when the volume is enabled. They can't be changed after.",
       "change_claim": "Change claim",
-      "claim_warning": "The app will use this claim from its next release. Nothing is copied from the volume it uses now.",
+      "claim_warning": "The app uses this claim from its next release, when it restarts on it, which may be an automatic one, as its update policy says. Nothing is copied from the volume it uses now.",
       "locked": "This volume is in use, so its settings can't be changed.",
       "title": "Volumes",
       "enabled": "Enabled",

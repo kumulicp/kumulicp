@@ -116,6 +116,14 @@ final class Volume
         return filled($claim) ? (string) $claim : null;
     }
 
+    /** When a release was first started with it on (ClaimGrowth::made()), if one was */
+    public function madeAt(): ?string
+    {
+        $made = $this->own('made_at');
+
+        return is_string($made) && $made !== '' ? $made : null;
+    }
+
     // A null is not set: what the plan or the profile say applies
     private function own(string $field): mixed
     {

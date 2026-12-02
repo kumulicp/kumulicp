@@ -746,7 +746,7 @@
       "set_up": "Configurar volumen",
       "set_once": "Se definen una vez, al activar el volumen. No se pueden cambiar después.",
       "change_claim": "Cambiar reclamo",
-      "claim_warning": "La aplicación usará este reclamo desde su próxima publicación. No se copia nada del volumen actual.",
+      "claim_warning": "La aplicación usa este reclamo desde su próxima publicación, cuando se reinicia con él, que puede ser automática según su política de actualización. No se copia nada del volumen actual.",
       "locked": "Este volumen está en uso, por lo que sus ajustes no se pueden cambiar.",
       "title": "Volúmenes",
       "enabled": "Activado",
