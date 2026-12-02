@@ -4,6 +4,8 @@ import { Link, useForm } from '@inertiajs/vue3'
 import AppsLayout from './AppsLayout.vue'
 import AppDomainFields from '@/components/AppDomainFields.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
+import InstanceSettings from '@/components/Settings/InstanceSettings.vue'
+import SystemSettings from '@/components/Settings/SystemSettings.vue'
 
 </script>
 <template>
@@ -170,6 +172,12 @@ import ChangeSummary from '@/components/updates/ChangeSummary.vue'
       </form>
     </va-collapse>
     <va-list-separator class="my-3" fit />
+    <template v-if="instance_settings">
+      <InstanceSettings :groups="instance_settings.groups" :url="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/settings'" />
+      <SystemSettings :system="instance_settings.system" :raw="instance_settings.raw" />
+    </template>
+    <va-collapse v-model="showJson" id="jsonSettings" :header="$t('admin.instanceSettings.jsonTitle')" class="mb-3">
+    <va-alert color="info" icon="info" class="mb-3">{{ $t('admin.instanceSettings.jsonNote') }}</va-alert>
     <form @submit.prevent="form.put('/admin/organizations/'+organization.id+'/apps/'+app.id)">
 
       <div class="row mt-3">
@@ -190,6 +198,7 @@ import ChangeSummary from '@/components/updates/ChangeSummary.vue'
       </div>
       <va-button type="submit" id="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.update') }}</va-button>
     </form>
+    </va-collapse>
     </template>
     <va-modal v-model="showDomainModal"
     hide-default-actions
@@ -467,6 +476,11 @@ export default {
       type: Array,
       default: () => []
     },
+    // The configurations by group, what the system keeps, and all of it with the secrets taken out
+    instance_settings: {
+      type: Object,
+      default: null
+    },
     database_servers: Array,
     sso_servers: {
       type: Array,
@@ -549,6 +563,7 @@ export default {
         settings
       }),
       showRepair: false,
+      showJson: false,
       confirmRepair: false,
       repairForm: useForm({
         settings,
