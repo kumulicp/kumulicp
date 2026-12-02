@@ -358,10 +358,12 @@ Rules that keep it honest:
    `personalized` it sets there is ignored (only the profile's flag is read), and a stored `null` override is a value.
 1. **The registry, `SettingValue`, and writes that don't lose each other.** `configuration()` is rebuilt on it and
    every test from slice 0 still passes: no behavior change. `updateSetting()` and `SettingsSnapshot::apply()` take
-   the row lock. `ShadowedImages` and `PlanValuesPreview` ask the resolver instead of reading `override` and
-   `configurations` themselves (the preview strips only the pins the plan sets, so a pin on another name shows in
-   the plan's preview today). `updateSetting()` gets the guard (logging, not throwing, until the audit is clean),
-   and `AppProfile::instanceSettings()` is added, for plugins.
+   the row lock (`SettingsSnapshot` is on the volume stack, and takes it when that lands). `updateSetting()` gets the
+   guard (logging, not throwing, until the audit is clean), and `AppProfile::instanceSettings()` is added, for
+   plugins. *Built*: #327 (`SettingValue`), #328 (the lock), #329 (`InstanceSettings`). `ShadowedImages` moves onto
+   the resolver with the rule change, since it reads `override` before `configurations` whatever the configuration
+   is, and a persistent one is read the other way round. `PlanValuesPreview` is left as it is: it strips the
+   instance's layers on purpose, so that an edit to the plan is what the preview shows.
 2. **The rule change, the migration, the fingerprint change.** Together in one release: pins start to apply to
    persistent configurations, the ignored ones are set aside, the fingerprints read the registry (live values only,
    without `override.chart`), and the fingerprints are re-stamped. With the proof above. It comes before the page,
@@ -371,7 +373,13 @@ Rules that keep it honest:
    sections. The Volumes card moves onto the shared parts. `PlanConfigurations` is not changed; it is the next
    session's, and #306 touches it. **The textarea stays editable**, since it is still the only way to set a
    feature's override, but from here it is given and accepts the settings without the system keys (secrets
-   included), and saves through the locked writer, so it can no longer erase what the system wrote.
+   included), and saves through the locked writer, so it can no longer erase what the system wrote. *Built* in four
+   branches: the form (#332), the route and the JSON (#333), the field components (#334) and the page (#335). The
+   page is Vuestic's own components in the list layout of the plan page. A value is read only until **Override** is
+   pressed, which starts a pin at the value as it is. The JSON is under Advanced, collapsed, and the Features and
+   the customer's options are not in it yet (slices 4 and 5). Where the code would not read a pin yet (a persistent
+   configuration), Override is disabled with the reason, and turns on with the rule change, since the page asks
+   `SettingValue::reads()`. A profile says `'editor' => 'key_value'` of a flat map of text to have it as rows.
 4. **Features** (see "Features, and overriding the plan's"). The Features section with the override switch and the
    feature's settings; one method for the override and the same follow-ups as the customer's change; the
    customer's page showing an overridden feature read-only; one shape. **With this the textarea becomes read-only**
