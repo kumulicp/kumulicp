@@ -25,6 +25,7 @@ use App\Support\AppMaintenance;
 use App\Support\Facades\Action;
 use App\Support\OrgAppBreadcrumbs;
 use App\Support\SafeErrorMessage;
+use App\Support\InstanceSettings\InstanceSettingsForm;
 use App\Support\ServerChoices;
 use App\Support\ServerReach;
 use App\Support\SharedAppContext;
@@ -36,6 +37,7 @@ use App\Updates\UpdateSteps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class Applications extends Controller
 {
@@ -95,7 +97,7 @@ class Applications extends Controller
                     'id' => $app->version->id,
                     'name' => $app->version->name,
                 ],
-                'settings' => $app->settings,
+                'settings' => InstanceSettingsForm::editable($app),
                 'status' => $app->status,
                 'password' => $app->api_password(),
                 'plan' => [
@@ -167,7 +169,7 @@ class Applications extends Controller
                 'database_server' => $external ? null : $app->database_server?->server?->name,
                 'web_server' => $external ? null : $app->web_server?->server?->name,
                 'sso_server' => $external ? null : $app->sso_server?->server?->name,
-                'settings' => $app->settings,
+                'settings' => InstanceSettingsForm::editable($app),
                 'status' => $app->status,
                 'password' => $app->api_password(),
                 'plan' => [
@@ -196,6 +198,12 @@ class Applications extends Controller
                 'available' => ! $external && AppMaintenance::supported($app),
             ],
             'server_options' => $serverOptions,
+            // The configurations, what the system keeps, and the whole of the settings with the secrets taken out
+            'instance_settings' => $external ? null : [
+                'groups' => InstanceSettingsForm::groups($app),
+                'system' => InstanceSettingsForm::system($app),
+                'raw' => InstanceSettingsForm::raw($app),
+            ],
             'versions' => $versions->map(function ($version) {
                 return [
                     'id' => $version->id,
@@ -230,6 +238,30 @@ class Applications extends Controller
             ])->values(),
             'breadcrumbs' => OrgAppBreadcrumbs::for($organization, $app),
         ]);
+    }
+
+    /**
+     * Pins configurations of the app, and takes pins off, in one write. A name nothing declares, or one whose pin the
+     * code would not read, is refused.
+     */
+    public function updateSettings(Request $request, Organization $organization, AppInstance $app)
+    {
+        abort_unless($app->organization_id === $organization->id, 404);
+
+        if ($redirect = $this->notYetActivated($app)) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'pins' => 'nullable|array',
+            'resets' => 'nullable|array',
+            'resets.*' => 'string',
+            ...InstanceSettingsForm::rules($app, array_map('strval', array_keys((array) $request->input('pins', [])))),
+        ]);
+
+        InstanceSettingsForm::apply($app, $validated['pins'] ?? [], $validated['resets'] ?? []);
+
+        return redirect("/admin/organizations/{$organization->id}/apps/{$app->id}/edit")->with('success', __('admin.instance_settings.updated', ['app' => $app->label]));
     }
 
     public function updateDomain(Request $request, Organization $organization, AppInstance $app)
@@ -320,7 +352,14 @@ class Applications extends Controller
             return redirect("/admin/organizations/{$organization->id}/apps/{$app->id}/edit")->with('error', __('admin.organizations.apps.denied.servers_not_active'));
         }
 
-        $app->settings = json_decode($validated['settings'], true);
+        $posted = json_decode($validated['settings'], true);
+
+        if (! is_array($posted)) {
+            throw ValidationException::withMessages(['settings' => __('admin.instance_settings.not_an_object')]);
+        }
+
+        // What the admin may change is replaced and the rest is kept as it is stored (it saves the app)
+        InstanceSettingsForm::replace($app, $posted);
         // The organization may not be on the server yet
         $servers->each(fn ($type) => $app->{"{$type}_server_id"} = OrgServerService::forServer(
             $organization,
