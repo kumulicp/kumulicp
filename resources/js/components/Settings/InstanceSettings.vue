@@ -1,0 +1,171 @@
+<template>
+  <section id="instanceSettings" class="mb-4">
+    <h3 class="va-h4 mb-3">{{ $t('admin.instanceSettings.configuration') }}</h3>
+
+    <va-card class="mb-3">
+      <va-card-title>{{ $t('admin.instanceSettings.layersTitle') }}</va-card-title>
+      <va-card-content>
+        <div class="mb-2">
+          <template v-for="(layer, index) in layers" :key="layer.key">
+            <span v-if="index > 0" class="va-text-secondary mx-1">{{ $t('admin.instanceSettings.then') }}</span>
+            <va-chip size="small" :color="layer.color" :outline="layer.outline">{{ layer.label }}</va-chip>
+          </template>
+        </div>
+        <p class="va-text-secondary">{{ $t('admin.instanceSettings.layersNote') }}</p>
+      </va-card-content>
+    </va-card>
+
+    <div class="row align-center mb-3">
+      <div class="flex flex-col sm6 md4">
+        <va-input v-model="query" id="settingsSearch" clearable :placeholder="$t('admin.instanceSettings.search')" :aria-label="$t('admin.instanceSettings.search')" />
+      </div>
+      <div class="flex flex-col">
+        <div>
+          <va-button size="small" id="showAll" :color="filter === 'all' ? 'primary' : 'secondary'" class="mr-2" @click="filter = 'all'">{{ $t('admin.instanceSettings.all') }}</va-button>
+          <va-button size="small" id="showDiffers" :color="filter === 'differs' ? 'primary' : 'secondary'" @click="filter = 'differs'">{{ $t('admin.instanceSettings.differs') }}</va-button>
+        </div>
+      </div>
+    </div>
+
+    <SettingsGroup
+      v-for="group in groups"
+      :key="group.id"
+      :group="group"
+      :pins="pins"
+      :dirty-names="dirtyNames"
+      :errors="$page.props.errors || {}"
+      :filter="filter"
+      :query="query"
+      @update-pin="updatePin"
+      />
+
+    <va-card v-if="dirtyNames.length" class="settings-savebar" id="settingsSaveBar">
+      <va-card-content class="row align-center justify-space-between">
+        <div>
+          <b>{{ $t('admin.instanceSettings.unsavedCount', { count: dirtyNames.length }) }}</b>
+          <span class="va-text-secondary ml-2">{{ $t('admin.instanceSettings.saveNote') }}</span>
+        </div>
+        <div>
+          <va-button preset="secondary" class="mr-2" :disabled="saving" @click="discard">{{ $t('admin.instanceSettings.discard') }}</va-button>
+          <va-button id="saveSettings" :loading="saving" :disabled="saving" @click="save">{{ $t('common.save') }}</va-button>
+        </div>
+      </va-card-content>
+    </va-card>
+  </section>
+</template>
+
+<script>
+import { router } from '@inertiajs/vue3'
+import SettingsGroup from './SettingsGroup.vue'
+
+const clone = value => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)))
+
+// The configuration section of an app's edit page. The page holds the pins the admin is making, and saves them
+// together: a pin for each configuration that has one now, and a reset for each that had one and has not now.
+export default {
+  components: { SettingsGroup },
+  props: {
+    groups: {
+      type: Array,
+      default: () => []
+    },
+    url: {
+      type: String,
+      required: true
+    }
+  },
+  data () {
+    return {
+      filter: 'all',
+      query: '',
+      saving: false,
+      ...this.fresh()
+    }
+  },
+  computed: {
+    // The configurations that have a pin saved, whether or not it is used
+    pinnedNames () {
+      return new Set(this.groups.flatMap(group => group.items).filter(field => field.pinned).map(field => field.name))
+    },
+    dirtyNames () {
+      const names = new Set([...Object.keys(this.pins), ...Object.keys(this.initial), ...this.removed])
+
+      return [...names].filter(name => this.removed.includes(name) || JSON.stringify(this.pins[name]) !== JSON.stringify(this.initial[name]))
+    },
+    // Highest first, in the colours of the chips on each row
+    layers () {
+      return [
+        { key: 'pin', label: this.$t('admin.instanceSettings.sources.pin'), color: 'primary', outline: false },
+        { key: 'activation', label: this.$t('admin.instanceSettings.sources.activation'), color: 'warning', outline: false },
+        { key: 'customer', label: this.$t('admin.instanceSettings.sources.customer'), color: 'info', outline: false },
+        { key: 'plan', label: this.$t('admin.instanceSettings.sources.plan'), color: 'secondary', outline: true },
+        { key: 'default', label: this.$t('admin.instanceSettings.sources.default'), color: 'secondary', outline: true }
+      ]
+    }
+  },
+  watch: {
+    // What the server says now, after a save. With errors the page keeps what the admin was making
+    groups () {
+      if (Object.keys(this.$page.props.errors || {}).length === 0) {
+        Object.assign(this, this.fresh())
+      }
+    }
+  },
+  methods: {
+    // The pins as they are saved: a password is never sent back, so it is blank, which keeps it; JSON is text
+    fresh () {
+      const pins = {}
+
+      this.groups.forEach(group => group.items.forEach(field => {
+        if (field.pinned && !field.ignored_pin) {
+          if (field.type === 'password') {
+            pins[field.name] = ''
+          } else {
+            pins[field.name] = field.type === 'json' ? JSON.stringify(field.pin, null, 2) : clone(field.pin)
+          }
+        }
+      }))
+
+      return { pins, initial: clone(pins), removed: [] }
+    },
+    updatePin (name, value) {
+      if (value === undefined) {
+        delete this.pins[name]
+
+        if (this.pinnedNames.has(name) && !this.removed.includes(name)) {
+          this.removed.push(name)
+        }
+      } else {
+        this.pins[name] = value
+        this.removed = this.removed.filter(removed => removed !== name)
+      }
+    },
+    discard () {
+      Object.assign(this, this.fresh())
+    },
+    save () {
+      const pins = {}
+
+      this.dirtyNames.forEach(name => {
+        if (this.pins[name] !== undefined) {
+          pins[name] = this.pins[name]
+        }
+      })
+
+      router.put(this.url, { pins, resets: this.removed }, {
+        preserveScroll: true,
+        onStart: () => { this.saving = true },
+        onFinish: () => { this.saving = false }
+      })
+    }
+  }
+}
+</script>
+
+<style scoped>
+.settings-savebar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 5;
+}
+</style>
