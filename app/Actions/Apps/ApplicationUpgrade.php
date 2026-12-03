@@ -95,12 +95,13 @@ class ApplicationUpgrade extends NativeAction
 
         AppInstanceSubscriptionChanged::dispatch($task->app_instance);
 
-        // Check if upgrade required
+        // Check if upgrade required. An app that lives in its parent's volume has no quota of its own: the parent's
+        // counts it, and the parent's own upgrade expands the volume
         $app_storage_service = new AppStorageService($task->app_instance);
         $calculated_storage = $app_storage_service->calculateTotalAppStorage();
         $app_storage_quota = $app_instance->setting('storage_quota');
 
-        if ($calculated_storage > $app_storage_quota) {
+        if (! $task->app_instance->livesInParentVolume() && $calculated_storage > $app_storage_quota) {
             // Setting expand_storage to true triggers protocol to expand storage in kubernetes
             $app_instance->updateSetting('expand_storage', true);
             $app_instance->updateSetting('storage_quota', $calculated_storage);

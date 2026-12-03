@@ -18,8 +18,16 @@ class AppStorageService
         $this->organization = $this->app_instance->organization;
     }
 
+    /**
+     * The quota the app's volume is sized by. An app that lives in its parent's volume has none: it is counted
+     * in its parent's.
+     */
     public function totalAppStorage()
     {
+        if ($this->app_instance->livesInParentVolume()) {
+            return 0;
+        }
+
         $storage_quota = $this->app_instance->setting('storage_quota');
 
         if (! $storage_quota) {
@@ -29,7 +37,43 @@ class AppStorageService
         return $storage_quota;
     }
 
-    public function calculateTotalAppStorage()
+    /**
+     * What the app's volume has to hold: its own subscription's storage, and that of the apps that keep their data
+     * in it (a shared app's children, and the addons installed into it), and theirs in turn.
+     */
+    public function calculateTotalAppStorage(): int
+    {
+        return $this->ownStorage() + $this->childrenStorage();
+    }
+
+    /**
+     * The storage of the children that live in this app's volume: not one that is deactivated, and not an app
+     * that only has this one as its domain's parent. Each child's own storage is its base, additional and user
+     * storage, as for any app.
+     *
+     * @param  array<int, int>  $seen  the apps already counted on the way here
+     */
+    public function childrenStorage(array $seen = []): int
+    {
+        $seen[] = $this->app_instance->id;
+        $total = 0;
+
+        foreach ($this->app_instance->children()->notDeactivated()->get() as $child) {
+            if (in_array($child->id, $seen, true) || ! $child->livesInParentVolume()) {
+                continue;
+            }
+
+            $service = new self($child);
+            $total += $service->ownStorage() + $service->childrenStorage($seen);
+        }
+
+        return $total;
+    }
+
+    /**
+     * The storage of this app's own subscription: its base, what was added to it, and its users'.
+     */
+    public function ownStorage(): int
     {
         $total = 0;
         $total += Subscription::app_instance($this->app_instance)->setting('base.storage');
@@ -45,6 +89,10 @@ class AppStorageService
 
     public function updateQuota()
     {
+        if ($this->app_instance->livesInParentVolume()) {
+            return 0;
+        }
+
         $calculate_total = $this->calculateTotalAppStorage();
 
         $this->app_instance->updateSetting('storage_quota', $calculate_total);
