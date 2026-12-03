@@ -100,13 +100,13 @@ class Register extends Controller
         if (AccountManager::checkEmail($email)) {
             (new AnonymousNotifiable)
                 ->route('mail', $email)
-                ->notify(new OrgRegistrationExists($organization));
+                ->notify((new OrgRegistrationExists($organization))->locale($this->locale($organization)));
         } else {
             $registration = OrgUserRegistration::generate($organization, $email);
 
             (new AnonymousNotifiable)
                 ->route('mail', $email)
-                ->notify(new OrgRegistrationVerification($organization, $registration->plainToken));
+                ->notify((new OrgRegistrationVerification($organization, $registration->plainToken))->locale($this->locale($organization)));
         }
 
         return redirect()->route('public.org.register.pending', ['organization' => $organization->slug]);
@@ -245,7 +245,7 @@ class Register extends Controller
             $announced = true;
             event(new UserCreatedEvent($user));
 
-            $user->notify(new OrgRegistrationComplete($user, $code->code));
+            $user->notify((new OrgRegistrationComplete($user, $code->code))->locale($this->locale($organization)));
             $code->status = 'sent';
             $code->save();
 
@@ -354,6 +354,15 @@ class Register extends Controller
         OrganizationFacade::setOrganization($organization);
 
         return (new UserAllowance($organization))->allowedFor($organization->selfRegistrationApps()) ? null : __('messages.org_registration.full');
+    }
+
+    /**
+     * The language of what is sent to someone who has not signed in: their organization's, which is
+     * the control panel's when it has not set one.
+     */
+    private function locale(Organization $organization): string
+    {
+        return $organization->default_locale ?: Organization::systemDefaultLocale();
     }
 
     /**

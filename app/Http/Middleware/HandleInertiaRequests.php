@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Organization;
 use App\Services\Email\RecoveryEmailService;
 use App\Support\Billing\BillingSyncState;
 use App\Support\Facades\FastCache;
@@ -39,7 +40,8 @@ class HandleInertiaRequests extends Middleware
      * because this middleware runs after StartSession, so the authenticated user
      * is actually available. User locale always wins; falls back through the
      * organization, control panel setting, then app config. Guests (login, webhooks)
-     * have no user or organization, so they skip straight to the control panel setting.
+     * have no user or organization, so they skip straight to the control panel setting,
+     * except on an organization's public registration pages, which are in its language.
      */
     public function handle(Request $request, Closure $next)
     {
@@ -47,7 +49,7 @@ class HandleInertiaRequests extends Middleware
 
         App::setLocale(
             $user?->locale
-            ?: $user?->organization?->default_locale
+            ?: ($user->organization ?? $this->publicOrganization($request))?->default_locale
             ?: Settings::get('default_locale', null)
             ?: config('app.locale')
         );
@@ -58,6 +60,23 @@ class HandleInertiaRequests extends Middleware
         }
 
         return parent::handle($request, $next);
+    }
+
+    /**
+     * The organization a public page is for, when the page belongs to one (an organization's
+     * registration link): someone who is not signed in has no organization of their own there.
+     */
+    private function publicOrganization(Request $request): ?Organization
+    {
+        if (! str_starts_with((string) $request->route()?->getName(), 'public.org.')) {
+            return null;
+        }
+
+        $organization = $request->route('organization');
+
+        return $organization instanceof Organization
+            ? $organization
+            : Organization::where('slug', $organization)->first();
     }
 
     /**

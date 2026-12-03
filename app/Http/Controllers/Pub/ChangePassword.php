@@ -9,6 +9,7 @@ use App\Support\Facades\AccountManager;
 use App\Support\Facades\Organization;
 use App\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Validation\Rules\Password;
 
 class ChangePassword extends Controller
@@ -33,6 +34,7 @@ class ChangePassword extends Controller
         }
 
         Organization::setOrganization($new_user->organization);
+        $this->useOrganizationLanguage($new_user);
 
         if (! $new_user->activated) {
             $user = AccountManager::users()->find($new_user->username);
@@ -68,6 +70,7 @@ class ChangePassword extends Controller
         ]);
 
         Organization::setOrganization($new_user->organization);
+        $this->useOrganizationLanguage($new_user);
 
         $user = AccountManager::users()->find($new_user->username);
         $user->setPassword($request->input('password'));
@@ -77,6 +80,17 @@ class ChangePassword extends Controller
         $new_user->save();
 
         return redirect('/public/users/done/'.$code);
+    }
+
+    /**
+     * Someone setting a password has not signed in, so the page is in the language of the organization
+     * they were added to, as the email that brought them here was.
+     */
+    private function useOrganizationLanguage(NewUserCode $new_user): void
+    {
+        if ($locale = $new_user->organization->default_locale) {
+            App::setLocale($locale);
+        }
     }
 
     /**
@@ -114,6 +128,7 @@ class ChangePassword extends Controller
 
         }
         Organization::setOrganization($new_user->organization);
+        $this->useOrganizationLanguage($new_user);
 
         if (! $new_user) {
             return redirect(route('login'));
