@@ -83,24 +83,31 @@ class Permissions extends PermissionsManager implements PermissionsContract
         return null;
     }
 
-    public function updateAppRoles(AppInstance $app_instance, array $roles = [])
+    /**
+     * The app's default user roles that have a group for this instance. Only given when asked for
+     * (see User::addToDefaultUserGroups()): updateAppRoles() never falls back to them by itself.
+     */
+    public function defaultAppRoles(AppInstance $app_instance): array
     {
         $app_name = LdapSupport::getAppInstanceID($app_instance);
-        $version = $app_instance->version;
+        $roles = [];
 
-        // If no roles given, automatically use default user roles
-        if (count($roles) == 0) {
-            $user_groups = $version->defaultUserRoles();
+        foreach ($app_instance->version?->defaultUserRoles() ?? [] as $role) {
+            $group = LdapGroup::find(Dn::create($app_instance->organization, 'applications', [$role->app_slug($app_instance), $app_name]));
 
-            foreach ($user_groups as $group) {
-                $group = LdapGroup::find(Dn::create($app_instance->organization, 'applications', [$group->app_slug($app_instance), $app_name]));
-
-                if ($group instanceof LdapGroup) {
-                    $roles[] = $group->appRole();
-                }
+            if ($group instanceof LdapGroup && $app_role = $group->appRole()) {
+                $roles[] = $app_role;
             }
         }
 
+        return $roles;
+    }
+
+    /**
+     * Sets the user's roles on the app to exactly the ones given: an empty list takes all of them away.
+     */
+    public function updateAppRoles(AppInstance $app_instance, array $roles = [])
+    {
         $app_roles = $app_instance->application->roles;
 
         foreach ($roles as $role) {
