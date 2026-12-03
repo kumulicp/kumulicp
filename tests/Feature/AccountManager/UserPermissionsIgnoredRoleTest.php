@@ -67,6 +67,32 @@ it('takes the roles away again when none is picked', function () {
     expect(groupsOf('testing1'))->toBe([]);
 });
 
+it('does not give the default user roles when all roles are taken away', function () {
+    $version = $this->instance->version;
+    $version->roles = array_merge($version->roles ?? [], ['default_user_groups' => [$this->implied->id]]);
+    $version->save();
+
+    $user = $this->actingAs(User::where('username', 'demo')->firstOrFail());
+    $user->post('/users/testing1/permissions', ['permission' => [$this->instance->id => ['demo_role']]]);
+
+    $user->post('/users/testing1/permissions', ['permission' => [$this->instance->id => ['none']]]);
+
+    expect(groupsOf('testing1'))->toBe([]);
+});
+
+it('gives the default user roles only when asked for them', function () {
+    $version = $this->instance->version;
+    $version->roles = array_merge($version->roles ?? [], ['default_user_groups' => [$this->implied->id]]);
+    $version->save();
+
+    AccountManager::users()->find('testing1')->addToDefaultUserGroups([$this->instance->fresh()]);
+
+    $groups = groupsOf('testing1');
+
+    expect($groups)->toHaveCount(1)
+        ->and($groups[0])->toContain('-minimal_demo_role,');
+});
+
 // A multisite app (ERPNext) keeps its own role groups for each site, so a site's permissions are
 // written to, and have to be read from, the site's own group, not its shared app's
 describe('a site of a multisite shared app', function () {

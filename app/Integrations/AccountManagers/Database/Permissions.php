@@ -53,6 +53,11 @@ class Permissions extends PermissionsManager implements PermissionsContract
 
     public function updateAppRoles(AppInstance $app_instance, array $roles = []) {}
 
+    public function defaultAppRoles(AppInstance $app_instance): array
+    {
+        return [];
+    }
+
     public function addAppRole(AppInstance $app_instance, AppRole $role) {}
 
     public function removeAppRole(AppInstance $app_instance, AppRole $role) {}

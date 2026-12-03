@@ -223,8 +223,8 @@ class User extends UserManager
     public function addToDefaultUserGroups(?iterable $appInstances = null)
     {
         foreach ($appInstances ?? $this->organization->app_instances as $app) {
-            // updateAppRoles will automatically use default app roles if nothing provided.
-            $this->permissions()->updateAppRoles($app);
+            $permissions = $this->permissions();
+            $permissions->updateAppRoles($app, $permissions->defaultAppRoles($app));
         }
     }
 
