@@ -53,8 +53,8 @@ beforeEach(function () {
 });
 
 it('lists what registering gives access to, by the name the organization gave it', function () {
-    appForRegistration($this->organization, application: ['name' => 'Files', 'short_description' => 'Shared files for the team'], instance: ['label' => 'Team files']);
-    appForRegistration($this->organization, application: ['name' => 'Mail', 'short_description' => 'Email for everyone']);
+    appForRegistration($this->organization, application: ['name' => 'Files', 'slug' => 'files', 'short_description' => 'Shared files for the team'], instance: ['label' => 'Team files']);
+    appForRegistration($this->organization, application: ['name' => 'Mail', 'slug' => 'mail', 'short_description' => 'Email for everyone']);
 
     $this->get('/public/org/demo/register')
         ->assertOk()
@@ -64,8 +64,11 @@ it('lists what registering gives access to, by the name the organization gave it
             // The organization's own name for the app, or the app's when it gave none
             ->where('apps.0.name', 'Team files')
             ->where('apps.0.description', 'Shared files for the team')
+            // The app's slug, whatever the organization named it, is what its logo is found by
+            ->where('apps.0.slug', 'files')
             ->where('apps.1.name', 'Mail')
-            ->where('apps.1.description', 'Email for everyone'));
+            ->where('apps.1.description', 'Email for everyone')
+            ->where('apps.1.slug', 'mail'));
 });
 
 it('does not list the apps that are not handed out by the link', function () {

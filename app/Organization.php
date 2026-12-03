@@ -392,14 +392,14 @@ class Organization extends Model
 
     /**
      * What registering gives access to, for the people deciding whether to: each app by the name the
-     * organization gave it, with what it is.
+     * organization gave it, with what it is and the slug its logo is found by.
      *
-     * @return array<int, array{name: string, description: string|null}>
+     * @return array<int, array{name: string, slug: string, description: string|null}>
      */
     public function selfRegistrationAppSummaries(): array
     {
         return $this->selfRegistrationApps()
-            ->map(fn (AppInstance $app) => Arr::only($app->selfRegistrationSummary(), ['name', 'description']))
+            ->map(fn (AppInstance $app) => Arr::only($app->selfRegistrationSummary(), ['name', 'slug', 'description']))
             ->values()
             ->all();
     }
@@ -409,7 +409,7 @@ class Organization extends Model
      * $app: every app it already hands out, plus $app, each with the roles a registrant is put in. The page
      * leaves $app out again while its switch is off.
      *
-     * @return array<int, array{id: int, name: string, description: string|null, roles: array<int, array{name: string, description: string|null}>}>
+     * @return array<int, array{id: int, name: string, slug: string, description: string|null, roles: array<int, array{name: string, description: string|null}>}>
      */
     public function selfRegistrationAccess(AppInstance $app): array
     {

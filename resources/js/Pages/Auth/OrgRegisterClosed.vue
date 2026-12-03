@@ -1,6 +1,6 @@
 <script setup>
 import BlankLayout from '@/layouts/BlankLayout.vue'
-import VuesticLogo from '../../components/VuesticLogo.vue'
+import OrgRegisterCard from '@/components/OrgRegisterCard.vue'
 import { Head } from '@inertiajs/vue3'
 </script>
 
@@ -8,29 +8,16 @@ import { Head } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('auth.orgRegisterClosedTitle') }} - Control Panel</title>
   </Head>
-  <div class="auth-layout row align-content-center">
-    <div class="flex xs12 pa-3 justify-center">
-      <div class="py-5 justify-center d-flex">
-        <vuestic-logo height="32" />
-      </div>
-    </div>
-
-    <div class="flex xs12 pa-3">
-      <div class="d-flex justify-center">
-        <va-card class="auth-layout__card">
-          <va-card-title>{{ $t('auth.orgRegisterClosedHeading', { org: organization.name }) }}</va-card-title>
-          <va-card-content>
-            <p class="mb-3">
-              {{ $t('auth.orgRegisterClosedLine1') }}
-            </p>
-            <p class="mb-3">
-              {{ $t('auth.orgRegisterClosedLine2') }}
-            </p>
-          </va-card-content>
-        </va-card>
-      </div>
-    </div>
-  </div>
+  <org-register-card
+    icon="lock"
+    color="warning"
+    :title="$t('auth.orgRegisterClosedHeading', { org: organization.name })"
+    :subtitle="$t('auth.orgRegisterClosedLine1')"
+  >
+    <p class="org-register__muted mb-0">
+      {{ $t('auth.orgRegisterClosedLine2') }}
+    </p>
+  </org-register-card>
 </template>
 
 <script>
@@ -41,15 +28,3 @@ export default {
   },
 }
 </script>
-
-<style lang="scss">
-  .auth-layout {
-    min-height: 100vh;
-    background-image: linear-gradient(to right, var(--va-background-primary), var(--va-white));
-
-    &__card {
-      width: 100%;
-      max-width: 600px;
-    }
-  }
-</style>

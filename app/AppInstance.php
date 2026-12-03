@@ -498,13 +498,14 @@ class AppInstance extends Model
      * What the registration link hands out in this app: the app by the name the organization gave it, what
      * it is, and the roles a registrant is put in (the version's default user roles).
      *
-     * @return array{id: int, name: string, description: string|null, roles: array<int, array{name: string, description: string|null}>}
+     * @return array{id: int, name: string, slug: string, description: string|null, roles: array<int, array{name: string, description: string|null}>}
      */
     public function selfRegistrationSummary(): array
     {
         return [
             'id' => $this->id,
             'name' => $this->label ?: $this->application->name,
+            'slug' => $this->application->slug,
             'description' => $this->application->short_description,
             'roles' => collect($this->version?->defaultUserRoles() ?? [])
                 ->map(fn (AppRole $role) => [
