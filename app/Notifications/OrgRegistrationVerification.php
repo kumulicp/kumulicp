@@ -30,10 +30,19 @@ class OrgRegistrationVerification extends Notification implements ShouldQueue
     {
         $url = url("/public/org/{$this->organization->slug}/register/verify/{$this->token}");
 
-        return (new MailMessage)
+        // What registering gives access to, read when the email is sent: the apps are the organization's to change
+        $apps = collect($this->organization->selfRegistrationAppSummaries())->pluck('name')->implode(', ');
+
+        $mail = (new MailMessage)
             ->subject(__('messages.notification.org_registration.subject', ['org' => $this->organization->name]))
             ->greeting(__('messages.notification.org_registration.greeting'))
-            ->line(__('messages.notification.org_registration.line1', ['org' => $this->organization->name]))
+            ->line(__('messages.notification.org_registration.line1', ['org' => $this->organization->name]));
+
+        if ($apps !== '') {
+            $mail->line(__('messages.notification.org_registration.verify_apps', ['app_list' => $apps]));
+        }
+
+        return $mail
             ->action(__('messages.notification.org_registration.action'), $url)
             ->line(__('messages.notification.org_registration.line2'))
             ->line(__('messages.notification.org_registration.expiry'));

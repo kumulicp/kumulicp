@@ -390,6 +390,23 @@ class Organization extends Model
         return $this->app_instances->filter(fn ($app) => $app->selfRegistrationEnabled());
     }
 
+    /**
+     * What registering gives access to, for the people deciding whether to: each app by the name the
+     * organization gave it, with what it is.
+     *
+     * @return array<int, array{name: string, description: string|null}>
+     */
+    public function selfRegistrationAppSummaries(): array
+    {
+        return $this->selfRegistrationApps()
+            ->map(fn ($app) => [
+                'name' => $app->label ?: $app->application->name,
+                'description' => $app->application->short_description,
+            ])
+            ->values()
+            ->all();
+    }
+
     public function hasSelfRegistrationEnabled(): bool
     {
         return $this->selfRegistrationApps()->isNotEmpty();

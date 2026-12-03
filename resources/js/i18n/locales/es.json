@@ -68,6 +68,7 @@
     "orgUserRegisterHeading": "Únete a {org}",
     "orgUserRegisterSubheading": "Ingresa tu correo electrónico para comenzar. Te enviaremos un enlace de verificación.",
     "orgUserRegisterContinue": "Continuar",
+    "orgUserRegisterApps": "Tendrás acceso a:",
     "orgRegisterPendingTitle": "Revisa Tu Correo",
     "orgRegisterPendingHeading": "Revisa Tu Correo",
     "orgRegisterPendingLine1": "Hemos enviado un enlace de verificación a tu correo electrónico. Haz clic en el enlace para completar tu registro con {org}.",

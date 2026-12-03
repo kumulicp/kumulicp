@@ -68,6 +68,7 @@
     "orgUserRegisterHeading": "Join {org}",
     "orgUserRegisterSubheading": "Enter your email address to get started. We'll send you a verification link.",
     "orgUserRegisterContinue": "Continue",
+    "orgUserRegisterApps": "You will get access to:",
     "orgRegisterPendingTitle": "Check Your Email",
     "orgRegisterPendingHeading": "Check Your Email",
     "orgRegisterPendingLine1": "We've sent a verification link to your email address. Click the link to complete your registration with {org}.",

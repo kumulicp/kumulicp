@@ -345,6 +345,7 @@ return [
             'greeting' => 'Hello!',
             'line1' => 'You\'ve requested to register with :org. Click the button below to verify your email and complete your registration.',
             'action' => 'Verify Email & Continue',
+            'verify_apps' => 'Registering gives you access to: **:app_list**',
             'line2' => 'If you did not request this, you can safely ignore this email.',
             'expiry' => 'This link will expire in 1 hour.',
             'exists_subject' => 'You already have an account with :org',
