@@ -163,25 +163,13 @@ class LdapEmailInterface implements EmailContract, OrganizationInterface
     }
 
     /**
-     * Forwarding is not built on the directory: the methods below only answer "none" so a
-     * caller that asks anyway doesn't get nothing back. Callers should ask this first.
+     * Forwarding is not built on the directory (the panel keeps forwarders and a mail server
+     * plugin applies them), so this driver says it does not forward.
      */
     public static function supportsForwarders(): bool
     {
         return false;
     }
-
-    public function listEmailForwarders(OrgDomain $domain)
-    {
-        return [];
-    }
-
-    public function emailForwarders(string $email_address)
-    {
-        return ['list' => []];
-    }
-
-    public function deleteEmailForwarders(string $forwarder_address, string $destination_address) {}
 
     /**
      * Makes the user's own directory entry a docker-mailserver mailbox: the mail object class,

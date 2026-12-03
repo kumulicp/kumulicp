@@ -21,12 +21,12 @@ interface EmailContract
 
     public function deleteEmail(OrgDomain $domain, string $username);
 
-    public function listEmailForwarders(OrgDomain $domain);
-
-    public function emailForwarders(string $email_address);
-
-    public function deleteEmailForwarders(string $forwarder_address, string $destination_address);
-
+    /**
+     * Forwarders are not part of this contract: the panel keeps them (ForwarderService) and the
+     * mail server applies them from the ForwarderChanged and ForwarderRemoved events. A driver
+     * that cannot forward says so with a static `supportsForwarders(): bool` (see
+     * ServerInterfaceService::supportsForwarders); one that does not say is assumed to.
+     */
     public function createDkimKey(OrgDomain $domain);
 
     public function dkimKey(OrgDomain $domain, string $job_id);

@@ -29,6 +29,8 @@ import { useForm } from '@inertiajs/vue3'
                 <div v-for="(destination, index) in forwarder.destinations" :key="index">
                   {{ destination.address }}
                   <va-chip v-if="destination.waiting" size="small" color="warning" class="ml-2">{{ $t('organization.emailAccounts.waitingForConfirmation') }}</va-chip>
+                  <a v-if="destination.waiting" href="#" class="resendConfirmation ml-2" role="button"
+                    @click.prevent="resend(forwarder.id, destination.address)">{{ $t('organization.emailAccounts.resendConfirmation') }}</a>
                   <span v-if="forwarder.destinations.length > 1" class="clickable-icon ml-2"><va-icon name="entypo-cancel" size="small" color="danger"
                       @click="removeDestination(forwarder.id, destination.address)" /></span>
                 </div>
@@ -192,6 +194,9 @@ export default {
       this.removeEmailForwarder = forwarder.address
       this.removeEmailForwarderId = forwarder.id
       this.showRemoveEmailForwarder = true
+    },
+    resend (forwarderId, destination) {
+      this.remove.post('/settings/email/forwarders/' + forwarderId + '/destinations/' + encodeURIComponent(destination) + '/resend', { preserveScroll: true })
     },
     removeDestination (forwarderId, destination) {
       this.remove.delete('/settings/email/forwarders/' + forwarderId + '/destinations/' + encodeURIComponent(destination))

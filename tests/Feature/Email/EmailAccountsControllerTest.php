@@ -282,6 +282,30 @@ class EmailAccountsControllerTest extends TestCase
         $this->assertSame(1, $forwarder->destinations()->count());
     }
 
+    public function test_the_confirmation_link_can_be_sent_again_to_a_destination_that_is_waiting()
+    {
+        $this->mailServerThatForwards();
+        $forwarder = $this->forwarder();
+        $forwarder->destinations()->create(['destination' => 'waiting@gmail.com', 'kind' => 'external']);
+
+        $this->post('/settings/email/forwarders/'.$forwarder->id.'/destinations/'.rawurlencode('waiting@gmail.com').'/resend')
+            ->assertRedirect('/settings/email/forwarders')
+            ->assertSessionHas('success');
+
+        Notification::assertSentOnDemand(ForwarderDestinationConfirmation::class, fn ($notification, $channels, $notifiable) => $notifiable->routes['mail'] === 'waiting@gmail.com');
+    }
+
+    public function test_a_destination_that_is_not_waiting_has_nothing_to_resend()
+    {
+        $this->mailServerThatForwards();
+        $forwarder = $this->forwarder();
+
+        $this->post('/settings/email/forwarders/'.$forwarder->id.'/destinations/'.rawurlencode('someone@gmail.com').'/resend')
+            ->assertSessionHas('error', __('organization.email.forwarder.nothing_to_confirm', ['email' => 'someone@gmail.com']));
+
+        Notification::assertNothingSent();
+    }
+
     public function test_another_organizations_forwarder_cannot_be_removed()
     {
         $this->mailServerThatForwards();
@@ -291,6 +315,7 @@ class EmailAccountsControllerTest extends TestCase
         $this->delete('/settings/email/forwarders/'.$forwarder->id)->assertNotFound();
         $this->delete('/settings/email/forwarders/'.$forwarder->id.'/destinations/'.rawurlencode('someone@gmail.com'))->assertNotFound();
         $this->post('/settings/email/forwarders', ['forwarder' => $forwarder->id, 'destination' => 'other@gmail.com'])->assertNotFound();
+        $this->post('/settings/email/forwarders/'.$forwarder->id.'/destinations/'.rawurlencode('someone@gmail.com').'/resend')->assertNotFound();
 
         $this->assertDatabaseHas('email_forwarders', ['id' => $forwarder->id]);
     }

@@ -155,4 +155,21 @@ class Forwarders extends Controller
 
         return redirect('/settings/email/forwarders')->with('success', __('organization.email.forwarder.removed', ['email' => $destination]));
     }
+
+    /**
+     * Sends the confirmation link to an outside destination again, with a new token.
+     */
+    public function resend(int $forwarder, string $destination, ForwarderService $forwarders)
+    {
+        $forwarder = $this->own($forwarder);
+        Gate::authorize('edit-email-settings', $forwarder);
+
+        try {
+            $forwarders->resend($forwarder, $destination);
+        } catch (ForwarderException $e) {
+            return redirect('/settings/email/forwarders')->with('error', $e->getMessage());
+        }
+
+        return redirect('/settings/email/forwarders')->with('success', __('organization.email.forwarder.confirmation_sent', ['email' => $destination]));
+    }
 }

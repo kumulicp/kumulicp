@@ -501,6 +501,7 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                 Route::post('', 'Account\Email\Forwarders@store')->name('organization.email.forwarder.store');
                 Route::delete('{forwarder}', 'Account\Email\Forwarders@destroy')->name('organization.email.forwarder.destroy');
                 Route::delete('{forwarder}/destinations/{destination}', 'Account\Email\Forwarders@removeDestination')->name('organization.email.forwarder.destination.remove');
+                Route::post('{forwarder}/destinations/{destination}/resend', 'Account\Email\Forwarders@resend')->name('organization.email.forwarder.destination.resend');
             });
             Route::resource('accounts', 'Account\Email\Accounts');
         });

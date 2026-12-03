@@ -247,6 +247,7 @@ class Plans extends Controller
             'application.max' => 'numeric|nullable',
             'email.max' => 'numeric|nullable',
             'email.storage' => 'numeric|nullable',
+            'forwarder.max' => 'numeric|nullable',
             'app_plans' => 'array|nullable',
             'domains.connect' => 'boolean|nullable',
             'domains.register' => 'boolean|nullable',
@@ -311,6 +312,8 @@ class Plans extends Controller
             'storage.amount' => (int) $isAppType ? null : $request->input('storage.amount'),
             'email.max' => (int) $request->input('email.max'),
             'email.storage' => (int) $request->input('email.storage'),
+            // How many forwarders (not destinations) there can be; none or 0 is no limit
+            'forwarder.max' => (int) $request->input('forwarder.max'),
             'domains.connect' => $request->input('domains.connect'),
             'domains.register' => $request->input('domains.register'),
             'domains.transfer' => $request->input('domains.transfer'),

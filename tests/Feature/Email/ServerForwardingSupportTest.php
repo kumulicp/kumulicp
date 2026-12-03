@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Email;
 
+use App\Contracts\ServerManager\EmailContract;
 use App\Server;
 use App\Support\Facades\ServerInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ServerForwardingSupportTest extends TestCase
@@ -22,5 +24,18 @@ class ServerForwardingSupportTest extends TestCase
     {
         $this->assertTrue(ServerInterface::supportsForwarders(null));
         $this->assertTrue(ServerInterface::supportsForwarders(Server::factory()->create(['type' => 'email', 'interface' => 'not-installed'])));
+    }
+
+    public function test_forwarding_is_not_part_of_the_mail_server_contract()
+    {
+        foreach (['listEmailForwarders', 'emailForwarders', 'deleteEmailForwarders'] as $method) {
+            $this->assertFalse(method_exists(EmailContract::class, $method), "$method is not called by anything, the panel keeps forwarders");
+        }
+    }
+
+    public function test_the_old_mail_server_id_is_gone_from_forwarders()
+    {
+        $this->assertFalse(Schema::hasColumn('email_forwarders', 'server_email_id'));
+        $this->assertTrue(Schema::hasColumns('email_forwarders', ['status', 'applied_at', 'last_error']));
     }
 }

@@ -465,6 +465,19 @@ import { currencyByCode } from '@/constants/currencies'
               {{ $t('admin.plans.users') }}
             </template>
           </va-input>
+          <va-input
+            type="number"
+            min="0"
+            step="1"
+            v-model="form.forwarder.max"
+            id="forwarder-max"
+            :label="$t('admin.plans.maxForwarders')"
+            :messages="$t('admin.plans.maxForwardersCaption')"
+            :error="!!$page.props.errors['forwarder.max']"
+            :error-messages="$page.props.errors['forwarder.max']"
+            class="my-2"
+            immediateValidation
+          />
           <va-input v-model="form.email.storage"
             :label="$t('admin.plans.baseStorage')"
             :messages="$t('admin.plans.emailStorageCaption')"
@@ -710,6 +723,9 @@ export default {
         email: {
           storage: this.plan.settings.email?.storage,
           max: this.plan.settings.email?.max
+        },
+        forwarder: {
+          max: this.plan.settings.forwarder?.max
         },
         prices: {
           base: buildCurrencyPrices('base'),
