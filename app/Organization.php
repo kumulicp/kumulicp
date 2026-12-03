@@ -390,6 +390,38 @@ class Organization extends Model
         return $this->app_instances->filter(fn ($app) => $app->selfRegistrationEnabled());
     }
 
+    /**
+     * What registering gives access to, for the people deciding whether to: each app by the name the
+     * organization gave it, with what it is.
+     *
+     * @return array<int, array{name: string, description: string|null}>
+     */
+    public function selfRegistrationAppSummaries(): array
+    {
+        return $this->selfRegistrationApps()
+            ->map(fn (AppInstance $app) => Arr::only($app->selfRegistrationSummary(), ['name', 'description']))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * What the registration link would hand out, for the administrators deciding whether to switch it on for
+     * $app: every app it already hands out, plus $app, each with the roles a registrant is put in. The page
+     * leaves $app out again while its switch is off.
+     *
+     * @return array<int, array{id: int, name: string, description: string|null, roles: array<int, array{name: string, description: string|null}>}>
+     */
+    public function selfRegistrationAccess(AppInstance $app): array
+    {
+        return $this->app_instances
+            ->filter(fn (AppInstance $instance) => $instance->id === $app->id
+                ? $instance->canEnableSelfRegistration()
+                : $instance->selfRegistrationEnabled())
+            ->map(fn (AppInstance $instance) => $instance->selfRegistrationSummary())
+            ->values()
+            ->all();
+    }
+
     public function hasSelfRegistrationEnabled(): bool
     {
         return $this->selfRegistrationApps()->isNotEmpty();

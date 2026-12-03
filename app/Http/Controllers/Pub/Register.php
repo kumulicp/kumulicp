@@ -42,6 +42,7 @@ class Register extends Controller
                 'slug' => $organization->slug,
             ],
             'fullMessage' => $this->fullMessage($organization),
+            'apps' => $organization->selfRegistrationAppSummaries(),
             'captchaProvider' => SettingsFacade::get('captcha_provider'),
             'captchaSiteKey' => SettingsFacade::get('captcha_site_key'),
         ]);
