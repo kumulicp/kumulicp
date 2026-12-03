@@ -11,14 +11,15 @@ use Throwable;
 /**
  * What the app instances' settings hold, read from the database and changed in no way (docs/instance-settings-plan.md,
  * Slice 0). It answers what the plan needs to know before anything is moved: which top-level keys there are and
- * whose they are, which configuration values nothing reads, which overrides are ignored, where an override and an
- * instance's own value are both there and which one wins, what shapes features are stored in, and whether the keys the
+ * whose they are, which configuration values nothing reads, which overrides were set aside because they were not read,
+ * where an override and an instance's own value are both there, what shapes features are stored in, and whether the keys the
  * volume stack takes out are gone.
  *
  * Whether a value is read is decided the way AppInstanceService::configuration() decides it, so that what is reported
- * as ignored is ignored:
+ * as not read is not read:
  *
- *  - `override.<name>` is read only when the configuration is not persistent;
+ *  - `override.<name>` is read for every configuration (it was not for a persistent one before the rule changed, and
+ *    the ones that were not read were set aside, to `legacy.ignored_overrides`);
  *  - `configurations.<name>` is read only when it is persistent or personalized;
  *  - persistent is the profile's flag, or the plan's own for a configuration it adds; personalized is the profile's.
  *
@@ -163,6 +164,10 @@ final class SettingsAudit
         if (Arr::has($settings, 'override.chart')) {
             $this->note($report['release_names'], $app_instance, 'override.chart');
         }
+
+        foreach (array_keys((array) Arr::get($settings, IgnoredOverrides::KEY)) as $name) {
+            $this->note($report['ignored_overrides'], $app_instance, (string) $name);
+        }
     }
 
     /**
@@ -227,16 +232,12 @@ final class SettingsAudit
             $persistent = (bool) Arr::get((array) $definition, 'persistent', false) || (bool) Arr::get((array) $addition, 'persistent', false);
             $personalized = (bool) Arr::get((array) $definition, 'personalized', false);
 
-            if ($has_override && $persistent) {
-                $this->note($report['ignored_overrides'], $app_instance, $name);
-            }
-
             if ($has_own && ! $persistent && ! $personalized) {
                 $this->note($report['dead_values'], $app_instance, $name);
             }
 
             if ($has_override && $has_own) {
-                $this->note($report['both_layers'], $app_instance, $name.' (the '.($persistent ? 'instance\'s own value' : 'override').' wins)');
+                $this->note($report['both_layers'], $app_instance, $name.' (the override wins)');
             }
         }
     }

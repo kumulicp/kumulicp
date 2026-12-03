@@ -32,6 +32,8 @@ describe('the keys', function () {
 
         expect($settings->get('chart_storage')['legacy'])->toBeTrue()
             ->and($settings->get('existing_claim')['legacy'])->toBeTrue()
+            // Where the overrides that were not read are set aside
+            ->and($settings->get('legacy'))->toMatchArray(['kind' => InstanceSettings::SYSTEM, 'owners' => ['system'], 'legacy' => true])
             ->and($settings->get('volumes')['legacy'])->toBeFalse();
     });
 

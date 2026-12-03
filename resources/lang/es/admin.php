@@ -549,7 +549,6 @@ return [
     'instance_settings' => [
         'updated' => 'Se guardaron los ajustes de :app.',
         'unknown' => 'Ese no es un ajuste de esta aplicación.',
-        'not_pinnable' => 'Este ajuste se fija al activar la aplicación y todavía no se puede sustituir.',
         'not_editable' => 'Los guarda el sistema o el cliente y no se pueden cambiar aquí: :keys.',
         'not_an_object' => 'Los ajustes deben ser un objeto JSON.',
         'groups' => [
