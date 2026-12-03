@@ -158,7 +158,7 @@ it('closes every registration page for a deactivated organization', function () 
     $this->organization->save();
 
     $this->get('/public/org/demo/register')->assertNotFound();
-    $this->post('/public/org/demo/register', ['email' => 'new@example.com'])->assertNotFound();
+    $this->post('/public/org/demo/register', ['email' => 'new@example.com'])->assertRedirect('/public/org/demo/register');
     $this->get('/public/org/demo/register/pending')->assertNotFound();
     $this->get('/public/org/demo/register/verify/'.$token)->assertNotFound();
 

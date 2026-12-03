@@ -112,11 +112,12 @@ it('is closed on every step unless an app opts in', function (array $switches) {
     selfRegistrationApp($this->organization, $switches);
     $token = OrgUserRegistration::generate($this->organization, 'someone@example.com')->plainToken;
 
+    // A link followed gets the page that says it is closed; a form sent goes back to it
     $this->get($this->base)->assertNotFound();
-    $this->post($this->base, ['email' => 'someone@example.com'])->assertNotFound();
+    $this->post($this->base, ['email' => 'someone@example.com'])->assertRedirect($this->base);
     $this->get($this->base.'/pending')->assertNotFound();
     $this->get($this->base.'/verify/'.$token)->assertNotFound();
-    $this->post($this->base.'/verify/'.$token, registrationDetails())->assertNotFound();
+    $this->post($this->base.'/verify/'.$token, registrationDetails())->assertRedirect($this->base);
 
     Notification::assertNothingSent();
     expect(User::where('username', 'newperson')->exists())->toBeFalse();
@@ -628,7 +629,7 @@ it('does not add users to a deactivated organization', function () {
     $this->organization->status = 'deactivated';
     $this->organization->save();
 
-    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails())->assertNotFound();
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails())->assertRedirect($this->base);
 
     expect(User::where('username', 'newperson')->exists())->toBeFalse();
 });
