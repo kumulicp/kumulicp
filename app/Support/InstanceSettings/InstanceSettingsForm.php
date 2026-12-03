@@ -169,7 +169,8 @@ final class InstanceSettingsForm
         }
 
         DB::transaction(function () use ($app_instance, $posted, $editable) {
-            $stored = (array) (AppInstance::query()->whereKey($app_instance->getKey())->lockForUpdate()->first()->settings ?? $app_instance->settings);
+            $locked = $app_instance->exists ? AppInstance::query()->whereKey($app_instance->getKey())->lockForUpdate()->first() : null;
+            $stored = (array) ($locked ? $locked->settings : $app_instance->settings);
 
             $settings = Arr::except($stored, $editable) + $posted;
 
