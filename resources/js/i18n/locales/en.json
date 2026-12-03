@@ -1857,6 +1857,7 @@
       "total": "Total",
       "pastInvoices": "Past Invoices",
       "paymentMethod": "Payment Method",
+      "paymentMethodDescription": "The card your subscription is charged to.",
       "billingManagers": "Billing Managers",
       "addBillingManager": "Add Billing Manager",
       "removeBillingManager": "Remove Billing Manager",

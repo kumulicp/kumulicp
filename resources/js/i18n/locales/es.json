@@ -1778,6 +1778,7 @@
       "total": "Total",
       "pastInvoices": "Facturas Pasadas",
       "paymentMethod": "Método de Pago",
+      "paymentMethodDescription": "La tarjeta a la que se cobra tu suscripción.",
       "billingManagers": "Gestores de Facturación",
       "addBillingManager": "Agregar Gestor de Facturación",
       "removeBillingManager": "Quitar Gestor de Facturación",
