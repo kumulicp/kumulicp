@@ -145,6 +145,7 @@ class Applications extends Controller
         return inertia('Organization/Apps/AppEdit', [
             'app' => [
                 'name' => $app->application->name,
+                'slug' => $app->application->slug,
                 'id' => $app->id,
                 'domain' => $app->primary_domain ? $app->primary_domain->id : 0,
                 'parent_app' => $is_addon ? [

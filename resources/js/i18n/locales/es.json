@@ -1429,7 +1429,13 @@
       "plansTitle": "Planes de {label}",
       "visitWebsite": "Visitar Sitio Web",
       "maintenanceMode": "En modo de mantenimiento",
-      "maintenanceNotice": "Esta aplicación está en modo de mantenimiento. Quienes visiten su dirección ven una página de mantenimiento hasta que se vuelva a activar."
+      "maintenanceNotice": "Esta aplicación está en modo de mantenimiento. Quienes visiten su dirección ven una página de mantenimiento hasta que se vuelva a activar.",
+      "sectionGeneral": "General",
+      "sectionGeneralDescription": "Cómo se llama esta aplicación y dónde la encuentran las personas.",
+      "sectionAccess": "Acceso de administrador",
+      "sectionAccessDescription": "La cuenta que usas para iniciar sesión en la aplicación como administrador.",
+      "sectionSettingsDescription": "Opciones propias de esta aplicación.",
+      "sectionRegistrationDescription": "Permite que las personas se unan a tu organización por su cuenta."
     },
     "city": "Ciudad",
     "state": "Provincia/Estado",

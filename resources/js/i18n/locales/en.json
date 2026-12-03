@@ -1508,7 +1508,13 @@
       "plansTitle": "{label} Plans",
       "visitWebsite": "Visit Website",
       "maintenanceMode": "In maintenance mode",
-      "maintenanceNotice": "This app is in maintenance mode. Visitors to its address see a maintenance page until it is switched back on."
+      "maintenanceNotice": "This app is in maintenance mode. Visitors to its address see a maintenance page until it is switched back on.",
+      "sectionGeneral": "General",
+      "sectionGeneralDescription": "What this app is called and where people find it.",
+      "sectionAccess": "Admin access",
+      "sectionAccessDescription": "The account you use to sign in to the app as an administrator.",
+      "sectionSettingsDescription": "Options specific to this app.",
+      "sectionRegistrationDescription": "Let people join your organization on their own."
     },
     "city": "City",
     "state": "Province/State",
