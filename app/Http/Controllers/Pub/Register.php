@@ -355,6 +355,10 @@ class Register extends Controller
         return (new UserAllowance($organization))->allowedFor($organization->selfRegistrationApps()) ? null : __('messages.org_registration.full');
     }
 
+    /**
+     * Registration being closed is answered before a request gets here, by EnsureRegistrationOpen on the
+     * routes: with a page that says so. This stays as the last word, should a route ever not have it.
+     */
     private function abortIfDisabled(Organization $organization): void
     {
         if ($organization->status === 'deactivated' || ! $organization->hasSelfRegistrationEnabled()) {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Webhooks\TicketInbound;
+use App\Http\Middleware\EnsureRegistrationOpen;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
@@ -603,7 +604,7 @@ Route::prefix('public')->namespace('App\Http\Controllers')->group(function () {
     Route::post('{account}/{email}', 'Pub\ChangePassword@update')->name('public.password.update');
     Route::get('/users/done/{code}', 'Pub\ChangePassword@done')->name('public.changepassword.done');
 
-    Route::prefix('org/{organization:slug}')->middleware('tenancy:multi')->group(function () {
+    Route::prefix('org/{organization:slug}')->middleware(['tenancy:multi', EnsureRegistrationOpen::class])->group(function () {
         Route::get('register', 'Pub\Register@show')->name('public.org.register');
         Route::post('register', 'Pub\Register@submit')->name('public.org.register.submit');
         Route::get('register/pending', 'Pub\Register@pending')->name('public.org.register.pending');
