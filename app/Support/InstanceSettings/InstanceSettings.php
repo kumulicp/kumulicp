@@ -71,6 +71,8 @@ final class InstanceSettings
         'expand_storage' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         'existing_claim' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
         'chart_storage' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
+        // Where what was set aside is kept, until a later release removes it (see IgnoredOverrides)
+        'legacy' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
     ];
 
     /** A key a profile declares is one word, so it is one key and not a path */

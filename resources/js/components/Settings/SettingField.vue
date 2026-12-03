@@ -77,9 +77,6 @@
         <va-alert v-if="editing && field.persistent" color="warning" icon="warning" class="mt-2" dense>
           {{ $t('admin.instanceSettings.persistentNote') }}
         </va-alert>
-        <va-alert v-if="field.ignored_pin && !editing" color="warning" icon="warning" class="mt-2" dense>
-          {{ $t('admin.instanceSettings.ignoredPin') }}
-        </va-alert>
       </va-list-item-label>
     </va-list-item-section>
     <va-list-item-section icon class="setting-field__side">
@@ -87,19 +84,8 @@
         {{ source.label }}<template v-if="dirty"> · {{ $t('admin.instanceSettings.unsaved') }}</template>
       </va-chip>
       <div class="mt-1">
-        <va-button v-if="editing || field.ignored_pin" size="small" preset="secondary" @click="reset">
-          {{ $t(field.ignored_pin && !editing ? 'common.remove' : 'admin.instanceSettings.reset') }}
-        </va-button>
-        <va-button
-          v-else
-          size="small"
-          preset="secondary"
-          :disabled="!field.can_pin"
-          :title="field.can_pin ? '' : $t('admin.instanceSettings.notPinnable')"
-          @click="start"
-          >
-          {{ $t('admin.instanceSettings.override') }}
-        </va-button>
+        <va-button v-if="editing" size="small" preset="secondary" @click="reset">{{ $t('admin.instanceSettings.reset') }}</va-button>
+        <va-button v-else size="small" preset="secondary" @click="start">{{ $t('admin.instanceSettings.override') }}</va-button>
       </div>
     </va-list-item-section>
   </va-list-item>

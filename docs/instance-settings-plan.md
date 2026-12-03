@@ -360,14 +360,20 @@ Rules that keep it honest:
    every test from slice 0 still passes: no behavior change. `updateSetting()` and `SettingsSnapshot::apply()` take
    the row lock (`SettingsSnapshot` is on the volume stack, and takes it when that lands). `updateSetting()` gets the
    guard (logging, not throwing, until the audit is clean), and `AppProfile::instanceSettings()` is added, for
-   plugins. *Built*: #327 (`SettingValue`), #328 (the lock), #329 (`InstanceSettings`). `ShadowedImages` moves onto
-   the resolver with the rule change, since it reads `override` before `configurations` whatever the configuration
-   is, and a persistent one is read the other way round. `PlanValuesPreview` is left as it is: it strips the
-   instance's layers on purpose, so that an edit to the plan is what the preview shows.
+   plugins. *Built*: #327 (`SettingValue`), #328 (the lock), #329 (`InstanceSettings`). `ShadowedImages` is left as it
+   is: it reports what the instance *holds* for an image the version sets itself, a `configurations` value
+   included that `configuration()` does not read, and it reads `override` before `configurations`, which is now the
+   order for every configuration. `PlanValuesPreview` is left as it is too: it strips the instance's layers on
+   purpose, so that an edit to the plan is what the preview shows.
 2. **The rule change, the migration, the fingerprint change.** Together in one release: pins start to apply to
    persistent configurations, the ignored ones are set aside, the fingerprints read the registry (live values only,
-   without `override.chart`), and the fingerprints are re-stamped. With the proof above. It comes before the page,
-   so the page never offers a pin the code would ignore.
+   without `override.chart`), and the fingerprints are re-stamped. With the proof above. *Built in two*: the rule
+   and the migration first (`SettingValue` reads a pin for every configuration; `IgnoredOverrides` and the migration
+   set aside, under `legacy.ignored_overrides`, the overrides of a persistent configuration, which were never read, so
+   no app changes for what was typed long ago, and `down()` puts them back; the form and the page lose the flag that
+   said a pin could not be made; the audit reports what was set aside), then the fingerprints and the re-stamp. The
+   re-stamp can tell what an instance's old fingerprint was by folding `legacy.ignored_overrides` back under
+   `override`, which is why they are kept and not dropped.
 3. **The components and the configuration section.** `SettingField`, `SettingsGroup`, `KeyValueEditor`,
    `SystemSettings`, the settings route and form, and the page's Configuration, Organization options and System
    sections. The Volumes card moves onto the shared parts. `PlanConfigurations` is not changed; it is the next

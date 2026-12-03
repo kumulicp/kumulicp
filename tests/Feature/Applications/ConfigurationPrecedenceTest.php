@@ -91,18 +91,27 @@ describe('a persistent configuration', function () {
         expect(Fixtures::value($app_instance, 'fixed'))->toBe('plan-fixed');
     });
 
-    // The rule the plan changes: an override applies to every configuration (docs/instance-settings-plan.md, "The model")
-    it('ignores the admin\'s override, which is only read for a configuration that is not persistent', function () {
+    // The rule that changed (docs/instance-settings-plan.md, "The model"): an override is read for every configuration,
+    // and was not for a persistent one
+    it('is the admin\'s override over what the instance holds, and over the plan\'s', function () {
         $app_instance = Fixtures::instance(
             ['fixed' => 'plan-fixed'],
             ['configurations' => ['fixed' => 'copied-at-activation'], 'override' => ['fixed' => 'pinned']],
         );
 
-        expect(Fixtures::value($app_instance, 'fixed'))->toBe('copied-at-activation');
+        expect(Fixtures::value($app_instance, 'fixed'))->toBe('pinned');
 
         $without_copy = Fixtures::instance(['fixed' => 'plan-fixed'], ['override' => ['fixed' => 'pinned']]);
 
-        expect(Fixtures::value($without_copy, 'fixed'))->toBe('plan-fixed');
+        expect(Fixtures::value($without_copy, 'fixed'))->toBe('pinned');
+    });
+
+    it('is what the instance holds again when the override is taken off', function () {
+        $app_instance = Fixtures::instance(['fixed' => 'plan-fixed'], ['configurations' => ['fixed' => 'copied-at-activation'], 'override' => ['fixed' => 'pinned']]);
+
+        $app_instance->updateSettings([], ['override.fixed']);
+
+        expect(Fixtures::value($app_instance, 'fixed'))->toBe('copied-at-activation');
     });
 });
 
@@ -131,25 +140,29 @@ describe('a personalized configuration, which the customer may change', function
 });
 
 describe('a configuration that is persistent and personalized', function () {
-    it('is the instance\'s own value, and the admin\'s override is ignored, as for any persistent one', function () {
+    it('is the admin\'s override, else the instance\'s own value', function () {
         $app_instance = Fixtures::instance(
             ['fixed-custom' => 'plan-value'],
             ['configurations' => ['fixed-custom' => 'own'], 'override' => ['fixed-custom' => 'pinned']],
         );
+
+        expect(Fixtures::value($app_instance, 'fixed-custom'))->toBe('pinned');
+
+        $app_instance->updateSettings([], ['override.fixed-custom']);
 
         expect(Fixtures::value($app_instance, 'fixed-custom'))->toBe('own');
     });
 });
 
 describe('a configuration the plan adds to the profile\'s', function () {
-    it('is persistent when the plan says so', function () {
-        $app_instance = Fixtures::instance(
-            ['extra' => 'plan-extra'],
-            ['configurations' => ['extra' => 'own'], 'override' => ['extra' => 'pinned']],
-            ['extra' => ['name' => 'extra', 'type' => 'string', 'persistent' => true]],
-        );
+    it('is persistent when the plan says so: what the instance holds is read, and an override is read over it', function () {
+        $added = ['extra' => ['name' => 'extra', 'type' => 'string', 'persistent' => true]];
 
-        expect(Fixtures::value($app_instance, 'extra'))->toBe('own');
+        $held = Fixtures::instance(['extra' => 'plan-extra'], ['configurations' => ['extra' => 'own']], $added);
+        $pinned = Fixtures::instance(['extra' => 'plan-extra'], ['configurations' => ['extra' => 'own'], 'override' => ['extra' => 'pinned']], $added);
+
+        expect(Fixtures::value($held, 'extra'))->toBe('own')
+            ->and(Fixtures::value($pinned, 'extra'))->toBe('pinned');
     });
 
     it('takes the admin\'s override when it is not persistent', function () {

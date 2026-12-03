@@ -96,11 +96,12 @@ describe('pinning', function () {
         expect(storedOverride($this))->toBe([]);
     });
 
-    // Changed in the slice that has an override apply to a persistent configuration
-    it('refuses a pin the code would not read', function () {
+    it('pins a configuration that was fixed at activation', function () {
         $this->actingAs($this->user)
             ->put("{$this->base}/settings", ['pins' => ['persistent-value' => 'pinned']])
-            ->assertSessionHasErrors('pins.persistent-value');
+            ->assertSessionHasNoErrors();
+
+        expect(storedOverride($this))->toBe(['persistent-value' => 'pinned']);
     });
 
     it('is not for another organization\'s app', function () {
