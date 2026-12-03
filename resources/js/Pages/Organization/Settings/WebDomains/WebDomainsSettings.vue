@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import DomainReadinessPanel from '@/components/DomainReadinessPanel.vue'
-import WebDomainsLayout from './WebDomainsLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
 import EnableEmailDomainModal from './modals/EnableEmailDomainModal.vue'
 import RenewDomainModal from './modals/RenewDomainModal.vue'
 import ReactivateDomainModal from './modals/ReactivateDomainModal.vue'
@@ -17,189 +18,223 @@ import { useToast } from 'vuestic-ui'
   <Head>
     <title>{{ $t('organization.webDomains.domainSettings') }} - Control Panel</title>
   </Head>
-  <div class="domain-header">
-    <div class="domain-header__title">
-      <h4 class="va-h4 domain-header__name">{{ domain.name }}</h4>
-      <div class="domain-header__badges">
-        <va-chip v-if="domainTypeLabel" size="small" outline color="secondary">{{ domainTypeLabel }}</va-chip>
-        <va-chip size="small" :color="emailStatus.color" :outline="emailStatus.outline" class="domain-header__email">
-          <va-icon name="fa-envelope" size="small" class="mr-1" />
+  <va-card class="mb-4">
+    <settings-header :title="domain.name" icon="language">
+      <template #subtitle>
+        <va-chip v-if="domainTypeLabel" size="small" outline color="textSecondary">{{ domainTypeLabel }}</va-chip>
+        <va-chip size="small" :color="emailStatus.color" :outline="emailStatus.outline">
+          <va-icon name="mail" size="small" class="mr-1" />
           {{ emailStatus.label }}
         </va-chip>
-      </div>
-    </div>
-    <va-button-dropdown v-if="number_of_actions > 0"
-      size="medium"
-      :label="$t('organization.webDomains.actions')"
-      color="secondary"
-      :verticalScrollOnOverflow="false"
-    >
-      <div>
-        <a v-if="domain.actions.enable_email" href="#" @click="showActionModal(domain.name, 'enable_email')"><div class="action_dropdown">{{ $t('organization.webDomains.enableEmailAccounts') }}</div></a>
-        <a v-if="domain.actions.renew" href="#" @click="showActionModal(domain.name, 'renew')"><div class="action_dropdown">{{ $t('organization.webDomains.renew') }}</div></a>
-        <a v-if="domain.actions.reactivate" href="#" @click="showActionModal(domain.name, 'reactivate')"><div class="action_dropdown">{{ $t('organization.webDomains.reactivate') }}</div></a>
-        <a v-if="domain.actions.self_manage" href="#" @click="showActionModal(domain.name, 'self_manage')"><div class="action_dropdown">{{ $t('organization.webDomains.selfManage') }}</div></a>
-        <a v-if="domain.actions.transfer_in" href="#" @click="showActionModal(domain.name, 'transfer_in')"><div class="action_dropdown">{{ $t('organization.webDomains.transferIn') }}</div></a>
-        <a v-if="domain.actions.request_transfer" href="#" @click="showActionModal(domain.name, 'request_transfer')"><div class="action_dropdown">{{ $t('organization.webDomains.requestTransfer') }}</div></a>
-        <a v-if="domain.actions.remove" color="danger" href="#" @click="showActionModal(domain.name, 'remove')"><div class="action_dropdown">{{ $t('form.remove') }}</div></a>
-      </div>
-    </va-button-dropdown>
-  </div>
-  <va-alert
-    v-if="domain.registrar_offline"
-    dense
-    color="warning"
-    icon="warning"
-    outline
-    class="mb-4 py-2"
-  >
-    {{ $t('organization.webDomains.registrarOffline') }}
-  </va-alert>
-  <va-alert
-    v-if="domain.email.status == 'activating'"
-    dense
-    color="primary"
-    icon="star"
-    outline
-    class="mb-4 py-2"
-  >
-    {{ $t('organization.webDomains.emailBeingActivated') }} <span v-if="domain.type == 'connection'">{{ $t('organization.webDomains.dnsRecordsMust') }}</span>
-  </va-alert>
-  <va-alert
-    v-if="domain.email.status == 'waiting_dns'"
-    dense
-    color="warning"
-    icon="warning"
-    outline
-    class="mb-4 py-2"
-  >
-    <span v-if="domain.type == 'connection'">{{ $t('organization.webDomains.beforeEmailAccounts') }}</span>
-    <span v-else>{{ $t('organization.webDomains.waitingDns') }}</span>
-  </va-alert>
-  <domain-readiness-panel v-if="domain.email.readiness" :domain-name="domain.name" :readiness="domain.email.readiness" />
-  <form v-if="organizations.length > 1" @submit.prevent="form.post('/settings/domains/'+domain.name)">
-    <div class="row my-3">
-      <div class="flex flex-col xs12 lg6">
-        <va-select
-          v-model="form.organization"
-          value-by="id"
-          text-by="name"
-          :label="$t('organization.organization')"
-          immediateValidation
-          :options="organizations"
-          :error="$page.props.errors.organization"
-          :error-messages="$page.props.errors.organization"
-        />
-      </div>
-    </div>
-    <div class="row ml-1 mb-3">
-      <div class="flex flex-col xs12">
-        <div>
-          <va-button type="submit">{{ $t('common.update') }}</va-button>
+      </template>
+      <template v-if="number_of_actions > 0" #actions>
+        <va-button-dropdown
+          size="small"
+          preset="secondary"
+          border-color="primary"
+          :label="$t('organization.webDomains.actions')"
+          :verticalScrollOnOverflow="false"
+        >
+          <div>
+            <a v-if="domain.actions.enable_email" href="#" @click.prevent="showActionModal(domain.name, 'enable_email')"><div class="action_dropdown">{{ $t('organization.webDomains.enableEmailAccounts') }}</div></a>
+            <a v-if="domain.actions.renew" href="#" @click.prevent="showActionModal(domain.name, 'renew')"><div class="action_dropdown">{{ $t('organization.webDomains.renew') }}</div></a>
+            <a v-if="domain.actions.reactivate" href="#" @click.prevent="showActionModal(domain.name, 'reactivate')"><div class="action_dropdown">{{ $t('organization.webDomains.reactivate') }}</div></a>
+            <a v-if="domain.actions.self_manage" href="#" @click.prevent="showActionModal(domain.name, 'self_manage')"><div class="action_dropdown">{{ $t('organization.webDomains.selfManage') }}</div></a>
+            <a v-if="domain.actions.transfer_in" href="#" @click.prevent="showActionModal(domain.name, 'transfer_in')"><div class="action_dropdown">{{ $t('organization.webDomains.transferIn') }}</div></a>
+            <a v-if="domain.actions.request_transfer" href="#" @click.prevent="showActionModal(domain.name, 'request_transfer')"><div class="action_dropdown">{{ $t('organization.webDomains.requestTransfer') }}</div></a>
+            <a v-if="domain.actions.remove" href="#" @click.prevent="showActionModal(domain.name, 'remove')"><div class="action_dropdown action_dropdown--danger">{{ $t('form.remove') }}</div></a>
+          </div>
+        </va-button-dropdown>
+      </template>
+    </settings-header>
+
+    <va-card-content>
+      <va-alert
+        v-if="domain.registrar_offline"
+        color="warning"
+        icon="warning"
+        border="left"
+        class="mb-4"
+      >
+        {{ $t('organization.webDomains.registrarOffline') }}
+      </va-alert>
+      <va-alert
+        v-if="domain.email.status == 'activating'"
+        color="primary"
+        icon="hourglass_top"
+        border="left"
+        class="mb-4"
+      >
+        {{ $t('organization.webDomains.emailBeingActivated') }} <span v-if="domain.type == 'connection'">{{ $t('organization.webDomains.dnsRecordsMust') }}</span>
+      </va-alert>
+      <va-alert
+        v-if="domain.email.status == 'waiting_dns'"
+        color="warning"
+        icon="warning"
+        border="left"
+        class="mb-4"
+      >
+        <span v-if="domain.type == 'connection'">{{ $t('organization.webDomains.beforeEmailAccounts') }}</span>
+        <span v-else>{{ $t('organization.webDomains.waitingDns') }}</span>
+      </va-alert>
+      <domain-readiness-panel v-if="domain.email.readiness" :domain-name="domain.name" :readiness="domain.email.readiness" />
+
+      <settings-section
+        v-if="organizations.length > 1"
+        icon="corporate_fare"
+        :title="$t('organization.organization')"
+        :description="$t('organization.webDomains.organizationDescription')"
+      >
+        <form class="domain-org-form" @submit.prevent="form.post('/settings/domains/'+domain.name)">
+          <va-select
+            v-model="form.organization"
+            class="full-width"
+            value-by="id"
+            text-by="name"
+            :label="$t('organization.organization')"
+            immediateValidation
+            :options="organizations"
+            :error="$page.props.errors.organization"
+            :error-messages="$page.props.errors.organization"
+          />
+          <va-button type="submit" :disabled="form.processing" :loading="form.processing">{{ $t('common.update') }}</va-button>
+        </form>
+      </settings-section>
+
+      <settings-section
+        v-if="domain.email.status != 'disabled' && domain.required_records.length > 0"
+        stacked
+        icon="mail"
+        :title="$t('organization.webDomains.emailRecords')"
+        :description="domain.type === 'connection' ? $t('organization.webDomains.emailRecordsConnectionHelp') : $t('organization.webDomains.emailRecordsManagedHelp')"
+      >
+        <template #actions>
+          <va-button
+            size="small"
+            preset="secondary"
+            border-color="primary"
+            :icon="showEmailRecords ? 'expand_less' : 'expand_more'"
+            @click="showEmailRecords = !showEmailRecords"
+          >
+            {{ showEmailRecords ? $t('organization.webDomains.hideRecords') : $t('organization.webDomains.showRecords') }}
+            ({{ domain.required_records.length }})
+          </va-button>
+        </template>
+        <va-scroll-container v-if="showEmailRecords" class="dns-table-box" color="primary" horizontal>
+          <table class="dns-table">
+            <colgroup>
+              <col class="dns-table__col-type" />
+              <col class="dns-table__col-host" />
+              <col />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>{{ $t('organization.webDomains.type') }}</th>
+                <th>{{ $t('organization.webDomains.host') }}</th>
+                <th>{{ $t('organization.webDomains.value') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="record in domain.required_records" :key="record.type + record.host">
+                <td><span class="record-type">{{ record.type }}</span></td>
+                <td class="dns-table__host">{{ record.host }}</td>
+                <td class="dns-table__value-cell">
+                  <div class="dns-table__value-wrap">
+                    <div class="dns-table__value" tabindex="0">{{ record.value }}</div>
+                    <va-button
+                      size="small"
+                      preset="plain"
+                      :icon="copiedKey === record.type + record.host ? 'fa-check' : 'fa-copy'"
+                      :color="copiedKey === record.type + record.host ? 'success' : 'primary'"
+                      :title="$t('organization.webDomains.copyValue')"
+                      :aria-label="$t('organization.webDomains.copyValue')"
+                      @click="copyValue(record)"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </va-scroll-container>
+      </settings-section>
+
+      <settings-section
+        stacked
+        icon="dns"
+        :title="$t('organization.webDomains.dnsRecords')"
+        :description="$t('organization.webDomains.dnsRecordsDescription')"
+      >
+        <template #actions>
+          <va-button size="small" icon="add" @click="showAddRecordModal = true">{{ $t('organization.webDomains.addRecord') }}</va-button>
+        </template>
+        <div v-if="subdomains.length === 0" class="domain-empty">
+          <va-icon name="dns" size="2rem" />
+          <div>{{ $t('organization.webDomains.noDnsRecords') }}</div>
         </div>
-      </div>
-    </div>
-  </form>
+        <va-scroll-container
+          v-else
+          class="dns-table-box"
+          color="primary"
+          horizontal
+        >
+          <table class="dns-table dns-table--hoverable">
+            <colgroup>
+              <col class="dns-table__col-type" />
+              <col class="dns-table__col-host" />
+              <col />
+              <col v-if="domain.type === 'managed'" class="dns-table__col-ttl" />
+              <col class="dns-table__col-actions" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>{{ $t('organization.webDomains.type') }}</th>
+                <th>{{ $t('organization.webDomains.host') }}</th>
+                <th>{{ $t('organization.webDomains.value') }}</th>
+                <th v-if="domain.type === 'managed'">{{ $t('organization.webDomains.ttl') }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="subdomain in subdomains.slice((curPageValue - 1), (curPageValue - 1 + pageSize))" :key="subdomain.name">
+                <td><span class="record-type">{{ subdomain.type }}</span></td>
+                <td class="dns-table__host" :title="subdomain.name">{{ subdomain.host }}</td>
+                <td class="dns-table__value-cell">
+                  <div class="dns-table__value-wrap">
+                    <div class="dns-table__value" tabindex="0">
+                      <Link v-if="subdomain.app !== null" :href="'/apps/'+subdomain.app.id+'/edit'">{{ subdomain.app.name }}</Link>
+                      <span v-else>{{ subdomain.value }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td v-if="domain.type === 'managed'" class="dns-table__ttl">{{ subdomain.ttl }}</td>
+                <td class="dns-table__actions">
+                  <va-button v-if="subdomain.can.edit"
+                    size="small"
+                    preset="plain"
+                    icon="fa-pen"
+                    color="primary"
+                    :title="$t('organization.webDomains.editName', { name: subdomain.name })"
+                    :aria-label="$t('organization.webDomains.editName', { name: subdomain.name })"
+                    @click="showEditRecord(subdomain)"
+                  />
+                  <va-button v-if="subdomain.can.delete"
+                    size="small"
+                    preset="plain"
+                    icon="fa-trash"
+                    color="danger"
+                    :title="$t('organization.webDomains.removeName', { name: subdomain.name })"
+                    :aria-label="$t('organization.webDomains.removeName', { name: subdomain.name })"
+                    @click="deleteSubdomain(subdomain)"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </va-scroll-container>
+      </settings-section>
+    </va-card-content>
+  </va-card>
 
-  <va-collapse v-if="domain.email.status != 'disabled' && domain.required_records.length > 0" class="records-panel mb-3">
-    <template #header-content>
-      <div class="records-panel__header">
-        <va-icon name="fa-envelope" color="secondary" />
-        <span class="records-panel__title">{{ $t('organization.webDomains.emailRecords') }}</span>
-        <span class="va-text-secondary">{{ $t('organization.webDomains.recordCount', { count: domain.required_records.length }) }}</span>
-      </div>
-    </template>
-    <p class="va-text-secondary mb-3">
-      {{ domain.type === 'connection' ? $t('organization.webDomains.emailRecordsConnectionHelp') : $t('organization.webDomains.emailRecordsManagedHelp') }}
-    </p>
-    <table class="va-table dns-table">
-      <thead>
-        <tr>
-          <th>{{ $t('organization.webDomains.type') }}</th>
-          <th>{{ $t('organization.webDomains.host') }}</th>
-          <th>{{ $t('organization.webDomains.value') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="record in domain.required_records" :key="record.type + record.host">
-          <td><span class="record-type">{{ record.type }}</span></td>
-          <td class="dns-table__host">{{ record.host }}</td>
-          <td class="dns-table__value-cell">
-            <div class="dns-table__value-wrap">
-              <div class="dns-table__value" tabindex="0">{{ record.value }}</div>
-              <va-button
-                size="small"
-                preset="plain"
-                :icon="copiedKey === record.type + record.host ? 'fa-check' : 'fa-copy'"
-                :color="copiedKey === record.type + record.host ? 'success' : 'secondary'"
-                :title="$t('organization.webDomains.copyValue')"
-                :aria-label="$t('organization.webDomains.copyValue')"
-                @click="copyValue(record)"
-              />
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </va-collapse>
-
-  <div class="section-header">
-    <h6 class="va-h6 section-header__title">{{ $t('organization.webDomains.dnsRecords') }}</h6>
-    <va-button size="small" icon="fa-plus" @click="showAddRecordModal = true">{{ $t('organization.webDomains.addRecord') }}</va-button>
-  </div>
-  <div v-if="subdomains.length === 0" class="va-text-secondary py-4 text-center">{{ $t('organization.webDomains.noDnsRecords') }}</div>
-  <va-scroll-container
-    v-else
-    color="primary"
-    horizontal
-  >
-    <table class="va-table va-table--hoverable dns-table">
-      <thead>
-        <tr>
-          <th>{{ $t('organization.webDomains.type') }}</th>
-          <th>{{ $t('organization.webDomains.host') }}</th>
-          <th>{{ $t('organization.webDomains.value') }}</th>
-          <th v-if="domain.type === 'managed'">{{ $t('organization.webDomains.ttl') }}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="subdomain in subdomains.slice((curPageValue - 1), (curPageValue - 1 + pageSize))" :key="subdomain.name">
-          <td><span class="record-type">{{ subdomain.type }}</span></td>
-          <td class="dns-table__host" :title="subdomain.name">{{ subdomain.host }}</td>
-          <td class="dns-table__value-cell">
-            <div class="dns-table__value-wrap">
-              <div class="dns-table__value" tabindex="0">
-                <Link v-if="subdomain.app !== null" :href="'/apps/'+subdomain.app.id+'/edit'">{{ subdomain.app.name }}</Link>
-                <span v-else>{{ subdomain.value }}</span>
-              </div>
-            </div>
-          </td>
-          <td v-if="domain.type === 'managed'" class="dns-table__ttl">{{ subdomain.ttl }}</td>
-          <td class="dns-table__actions">
-            <va-button v-if="subdomain.can.edit"
-              size="small"
-              preset="plain"
-              icon="fa-pen"
-              color="secondary"
-              :title="$t('organization.webDomains.editName', { name: subdomain.name })"
-              :aria-label="$t('organization.webDomains.editName', { name: subdomain.name })"
-              @click="showEditRecord(subdomain)"
-            />
-            <va-button v-if="subdomain.can.delete"
-              size="small"
-              preset="plain"
-              icon="fa-trash"
-              color="danger"
-              :title="$t('organization.webDomains.removeName', { name: subdomain.name })"
-              :aria-label="$t('organization.webDomains.removeName', { name: subdomain.name })"
-              @click="deleteSubdomain(subdomain)"
-            />
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </va-scroll-container>
   <va-modal v-model="showAddRecordModal" no-outside-dismiss no-padding size="small" class="p-0">
     <template #content="{ ok }">
       <form @submit.prevent="recordForm.post('/settings/domains/'+domain.name+'/subdomains', {onSuccess: () => recordAdded()})">
@@ -366,9 +401,7 @@ import { useToast } from 'vuestic-ui'
 
 <script lang="ts">
 export default {
-  layout: (h, page) => {
-    return h(AppLayout, () => h(WebDomainsLayout, () => page))
-  },
+  layout: (h, page) => h(AppLayout, [page]),
   props: {
     domain: Object,
     enable_preview: Object,
@@ -385,6 +418,8 @@ export default {
 
     return {
       curPageValue: 1,
+      // A connected domain's records have to be added by hand, so they start open until email works
+      showEmailRecords: this.domain.type === 'connection' && this.domain.email.status !== 'active',
       copiedKey: null,
       pageSize: 100,
       actions: {
@@ -521,97 +556,110 @@ export default {
     display: flex;
     justify-content: left;
     align-items: center;
+
+    &--danger {
+      color: var(--va-danger);
+    }
   }
 
-  .domain-header {
+  .domain-org-form {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.75rem 1rem;
-    margin-bottom: 1.25rem;
+    align-items: flex-start;
+    gap: 0.75rem;
 
-    &__title {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem 0.875rem;
-      min-width: 0;
-    }
-
-    &__name {
-      margin: 0;
-      overflow-wrap: anywhere;
-    }
-
-    &__badges {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+    .va-button {
+      flex-shrink: 0;
+      margin-top: 1.125rem;
     }
   }
 
-  .section-header {
+  .domain-empty {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--va-background-border);
-
-    &__title {
-      margin: 0;
-    }
+    gap: 0.5rem;
+    padding: 2rem 1rem;
+    border: 1px dashed var(--va-background-border);
+    border-radius: 0.75rem;
+    color: var(--va-text-secondary);
   }
 
-  .records-panel {
+  // Record tables: full width of the section, in a bordered box. Type and host have fixed widths so the
+  // email records and the DNS records line up; the value takes what is left and scrolls on its own when a
+  // TXT/DKIM value is longer than that. Narrow screens scroll the whole table sideways instead of squashing it.
+  .dns-table-box {
     border: 1px solid var(--va-background-border);
-    border-radius: 0.5rem;
-    overflow: hidden;
-
-    &__header {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.25rem 0.625rem;
-    }
-
-    &__title {
-      font-weight: 600;
-    }
+    border-radius: 0.75rem;
   }
 
-  // Compact record tables: tight cells. Full width on mobile and tablet; on a wide screen the table stops growing
-  // at a readable width instead of spanning the whole card. The value column takes the space the others leave and
-  // scrolls on its own when a TXT/DKIM value is longer than that.
-  .va-table.dns-table {
+  .dns-table {
     width: 100%;
+    min-width: 36rem;
+    table-layout: fixed;
+    // Separate borders, so the header's corners can follow the box's rounded ones
+    border-collapse: separate;
+    border-spacing: 0;
 
-    th,
+    thead th:first-child {
+      border-top-left-radius: 0.75rem;
+    }
+
+    thead th:last-child {
+      border-top-right-radius: 0.75rem;
+    }
+
+    th {
+      padding: 0.625rem 1rem;
+      background: var(--va-background-element);
+      border-bottom: 1px solid var(--va-background-border);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-align: left;
+      text-transform: uppercase;
+      color: var(--va-text-secondary);
+    }
+
     td {
-      padding: 0.375rem 0.75rem;
+      padding: 0.625rem 1rem;
       vertical-align: middle;
+      border-bottom: 1px solid var(--va-background-border);
     }
 
-    @media (min-width: 1200px) {
-      max-width: 64rem;
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    &--hoverable tbody tr:hover td {
+      background: color-mix(in srgb, var(--va-primary) 4%, transparent);
     }
   }
 
-  .dns-table__value-cell {
-    width: 100%;
-    max-width: 0;
+  .dns-table__col-type {
+    width: 6rem;
+  }
+
+  .dns-table__col-host {
+    width: 13rem;
+  }
+
+  .dns-table__col-ttl {
+    width: 5.5rem;
+  }
+
+  .dns-table__col-actions {
+    width: 5.5rem;
   }
 
   .dns-table__value-wrap {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.5rem;
   }
 
+  // Shrinks for a long value so the copy button stays in view, right after the value
   .dns-table__value {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     overflow-x: auto;
     white-space: nowrap;
@@ -620,34 +668,38 @@ export default {
 
   // The app's base styles set a font on every element, so the children (span, link) need it too
   .dns-table__value,
-  .dns-table__value * {
+  .dns-table__value *,
+  .dns-table__host {
     font-family: Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 0.8125rem;
   }
 
   .dns-table__host {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
   }
 
   .dns-table__ttl {
     white-space: nowrap;
+    font-size: 0.875rem;
     color: var(--va-text-secondary);
   }
 
   .dns-table__actions {
-    width: 1%;
     white-space: nowrap;
     text-align: right;
   }
 
   .record-type {
     display: inline-block;
-    min-width: 3rem;
-    padding: 0.0625rem 0.5rem;
-    border-radius: 0.25rem;
-    background: var(--va-background-element);
+    min-width: 3.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    background: color-mix(in srgb, var(--va-primary) 10%, transparent);
+    color: var(--va-primary);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 700;
     text-align: center;
   }
 </style>

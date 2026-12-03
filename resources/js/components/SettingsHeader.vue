@@ -8,7 +8,8 @@
  *   </settings-header>
  *
  * Give `image` for a logo (it falls back to the generic one when missing) or `icon` for a Material
- * icon. The #badge slot sits on the picture's corner, for a status icon.
+ * icon. The #badge slot sits on the picture's corner, for a status icon. The #subtitle slot takes the
+ * place of `subtitle` for more than text (status chips).
  */
 defineProps({
   title: {
@@ -51,7 +52,9 @@ const showFallback = (event: Event) => {
       </div>
       <div class="min-w-0">
         <h1 class="settings-header__title">{{ title }}</h1>
-        <p v-if="subtitle" class="settings-header__subtitle">{{ subtitle }}</p>
+        <div v-if="subtitle || $slots.subtitle" class="settings-header__subtitle">
+          <slot name="subtitle">{{ subtitle }}</slot>
+        </div>
       </div>
     </div>
     <div v-if="$slots.actions" class="settings-header__actions">
@@ -113,6 +116,7 @@ const showFallback = (event: Event) => {
 
     &__title {
       margin: 0;
+      overflow-wrap: anywhere;
       font-size: 1.5rem;
       font-weight: 700;
       line-height: 1.2;
@@ -120,7 +124,11 @@ const showFallback = (event: Event) => {
     }
 
     &__subtitle {
-      margin: 0.125rem 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.375rem 0.5rem;
+      margin-top: 0.125rem;
       color: var(--va-text-secondary);
     }
 

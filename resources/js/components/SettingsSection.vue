@@ -13,6 +13,10 @@
  *
  * Fields are spaced evenly on their own. Wrap two short ones in .settings-section__row to put them side
  * by side; they stack again on narrow screens.
+ *
+ * For a table or a list that needs the whole width, set `stacked`: the title goes above the content
+ * instead of beside it. The #actions slot holds buttons for the section (Add record): beside the title
+ * when stacked, under the description otherwise.
  */
 defineProps({
   title: {
@@ -33,21 +37,31 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  // Title above the content, which then takes the full width of the card
+  stacked: {
+    type: Boolean,
+    default: false,
+  },
 })
 </script>
 
 <template>
-  <section class="settings-section">
+  <section class="settings-section" :class="{ 'settings-section--stacked': stacked }">
     <div class="settings-section__intro">
-      <h2 class="settings-section__title">
-        <va-icon v-if="icon" :name="icon" size="1.25rem" />
-        {{ title }}
-      </h2>
-      <p v-if="description || $slots.description" class="settings-section__description">
-        <slot name="description">{{ description }}</slot>
-      </p>
+      <div class="min-w-0">
+        <h2 class="settings-section__title">
+          <va-icon v-if="icon" :name="icon" size="1.25rem" />
+          {{ title }}
+        </h2>
+        <p v-if="description || $slots.description" class="settings-section__description">
+          <slot name="description">{{ description }}</slot>
+        </p>
+      </div>
+      <div v-if="$slots.actions" class="settings-section__actions">
+        <slot name="actions"></slot>
+      </div>
     </div>
-    <div class="settings-section__body" :class="{ 'settings-section__body--wide': wide }">
+    <div class="settings-section__body" :class="{ 'settings-section__body--wide': wide || stacked }">
       <slot></slot>
     </div>
   </section>
@@ -65,8 +79,39 @@ defineProps({
       padding-top: 0.5rem;
     }
 
+    // Nothing after it to divide off
+    &:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
     @media (min-width: 992px) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+
+    &--stacked {
+      @media (min-width: 992px) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    &__intro {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    &--stacked &__intro {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
 
     &__title {
