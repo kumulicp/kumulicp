@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import CountryDropdown from '@/components/FormInputs/CountryDropdown.vue'
 import StateDropdown from '@/components/FormInputs/StateDropdown.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsToggle from '@/components/SettingsToggle.vue'
 import { useForm } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import { useInputMask, createRegexMask } from 'vuestic-ui'
 
+
+const orgPhoneNumber = ref()
+useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), orgPhoneNumber)
 
 const phoneNumber = ref()
 useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNumber)
@@ -14,168 +21,176 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
     <title>{{ $t('organization.settings.editOrgTitle', { name: org.name }) }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('common.edit') }} {{ org.name }}</va-card-title>
+    <settings-header
+      :title="org.name"
+      :subtitle="$t('organization.settings.suborganization')"
+      icon="account_tree"
+    />
+
     <va-card-content>
       <form @submit.prevent="form.put('/settings/suborganizations/'+org.id)">
-        <div class="row">
-          <div class="flex flex-col xs12 lg6 mb-2">
-            <va-input v-model="form.name"
-              :label="$t('common.name')"
-              id="name"
-              immediateValidation
-              :error="$page.props.errors.name"
-              :error-messages="$page.props.errors.name"
-              />
-          </div>
-          <div class="flex flex-col xs12 lg6 mb-2">
-            <va-textarea v-model="form.description"
-              :label="$t('organization.settings.description')"
-              id="description"
-              :error="$page.props.errors.description"
-              :error-messages="$page.props.errors.description"
-              />
-          </div>
-        </div>
-        <div class="row">
-          <div class="flex flex-col xs12 lg6 mb-2">
-            <va-input v-model="form.org_email"
-              :label="$t('organization.settings.organizationEmail')"
+        <settings-section
+          icon="info"
+          :title="$t('organization.settings.about')"
+          :description="$t('organization.settings.aboutDescription')"
+        >
+          <va-input
+            id="name"
+            v-model="form.name"
+            class="full-width"
+            :label="$t('common.name')"
+            immediateValidation
+            :error="$page.props.errors.name"
+            :error-messages="$page.props.errors.name"
+          />
+          <va-textarea
+            id="description"
+            v-model="form.description"
+            class="full-width"
+            :label="$t('organization.settings.description')"
+            autosize
+            :min-rows="2"
+            :error="$page.props.errors.description"
+            :error-messages="$page.props.errors.description"
+          />
+          <div class="settings-section__row">
+            <va-input
               id="orgEmail"
+              v-model="form.org_email"
+              class="full-width"
+              :label="$t('organization.settings.organizationEmail')"
               immediateValidation
               :error="$page.props.errors.org_email"
               :error-messages="$page.props.errors.org_email"
-              />
-          </div>
-          <div class="flex flex-col xs12 lg6 mb-2">
-            <va-input v-model="form.org_phone_number"
-              :label="$t('organization.settings.organizationPhoneNumber')"
+            />
+            <va-input
               id="orgPhoneNumber"
+              ref="orgPhoneNumber"
+              v-model="form.org_phone_number"
+              class="full-width"
+              :label="$t('organization.settings.organizationPhoneNumber')"
               immediateValidation
-              ref="phoneNumber"
               placeholder="### ### ####"
               :mask="{ blocks: [3, 3, 4] }"
               :error="$page.props.errors.org_phone_number"
               :error-messages="$page.props.errors.org_phone_number"
-              />
+            />
           </div>
-      </div>
-      <h6 class="va-h6 my-3"><span v-if="! form.include_in_parent_invoice">{{ $t('organization.settings.billing') }} </span>{{ $t('organization.settings.address') }}</h6>
-      <div class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-model="form.street"
-            :label="$t('organization.street')"
+        </settings-section>
+
+        <settings-section
+          icon="receipt_long"
+          :title="$t('organization.settings.invoiceSettings')"
+          :description="$t('organization.settings.invoiceSettingsDescription')"
+        >
+          <settings-toggle
+            id="include_in_parent_invoice"
+            v-model="form.include_in_parent_invoice"
+            :label="$t('organization.settings.includeInParentInvoice')"
+            :error-messages="$page.props.errors.include_in_parent_invoice"
+          />
+          <settings-toggle
+            v-if="org.can_manage_activation && form.include_in_parent_invoice"
+            id="allow_app_activation"
+            v-model="form.allow_app_activation"
+            :label="$t('organization.settings.allowAppActivation')"
+            :error-messages="$page.props.errors.allow_app_activation"
+          />
+        </settings-section>
+
+        <settings-section
+          icon="location_on"
+          :title="form.include_in_parent_invoice ? $t('organization.settings.address') : $t('organization.settings.billingAddress')"
+          :description="form.include_in_parent_invoice ? $t('organization.settings.addressDescription') : $t('organization.settings.billingAddressDescription')"
+        >
+          <va-input
             id="street"
+            v-model="form.street"
+            class="full-width"
+            :label="$t('organization.street')"
             immediateValidation
             :error="$page.props.errors.street"
             :error-messages="$page.props.errors.street"
+          />
+          <div class="settings-section__row">
+            <va-input
+              id="city"
+              v-model="form.city"
+              class="full-width"
+              :label="$t('organization.city')"
+              immediateValidation
+              :error="$page.props.errors.city"
+              :error-messages="$page.props.errors.city"
             />
-        </div>
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-model="form.zipcode"
-            :label="$t('organization.zipcode')"
-            id="zipcode"
-            immediateValidation
-            :error="$page.props.errors.zipcode"
-            :error-messages="$page.props.errors.zipcode"
+            <va-input
+              id="zipcode"
+              v-model="form.zipcode"
+              class="full-width"
+              :label="$t('organization.zipcode')"
+              immediateValidation
+              :error="$page.props.errors.zipcode"
+              :error-messages="$page.props.errors.zipcode"
             />
-        </div>
-      </div>
-      <div class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-model="form.city"
-            :label="$t('organization.city')"
-            id="city"
-            immediateValidation
-            :error="$page.props.errors.city"
-            :error-messages="$page.props.errors.city"
-            />
-        </div>
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <state-dropdown :label="$t('organization.state')" class="va-input" id="province" :country="form.country" v-model:state="form.state" />
-        </div>
-      </div>
-      <div class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <country-dropdown :label="$t('organization.country')" required class="va-input" id="country" v-model:country="form.country" />
-        </div>
-        <div class="flex flex-col xs12 lg6 mb-2">
-        </div>
-      </div>
-      <h5 class="va-h5 my-3">{{ $t('organization.settings.invoiceSettings') }}</h5>
-      <div class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-switch v-model="form.include_in_parent_invoice"
-            id="include_in_parent_invoice"
-            left-label
-            immediateValidation
-            :error="$page.props.errors.include_in_parent_invoice"
-            :error-messages="$page.props.errors.include_in_parent_invoice"
-            >
-            {{ $t('organization.settings.includeInParentInvoice') }}
-          </va-switch>
-        </div>
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-switch v-if="org.can_manage_activation && form.include_in_parent_invoice"
-            v-model="form.allow_app_activation"
-            id="allow_app_activation"
-            left-label
-            :error="$page.props.errors.allow_app_activation"
-            :error-messages="$page.props.errors.allow_app_activation"
-            >
-            {{ $t('organization.settings.allowAppActivation') }}
-          </va-switch>
-        </div>
-      </div>
-      <template v-if="! form.include_in_parent_invoice">
-        <h6 class="va-h6 my-3">{{ $t('organization.settings.billingContactInfo') }}</h6>
-        <div class="row">
-          <div class="flex flex-col xs12 lg6 mb-2">
-            <va-input v-model="form.user_first_name"
-              :label="$t('organization.users.firstName')"
+          </div>
+          <div class="settings-section__row">
+            <country-dropdown id="country" v-model:country="form.country" :label="$t('organization.country')" required class="va-input full-width" />
+            <state-dropdown id="province" v-model:state="form.state" :label="$t('organization.state')" class="va-input full-width" :country="form.country" />
+          </div>
+        </settings-section>
+
+        <settings-section
+          v-if="! form.include_in_parent_invoice"
+          icon="contact_mail"
+          :title="$t('organization.settings.billingContactInfo')"
+          :description="$t('organization.settings.billingContactDescription')"
+        >
+          <div class="settings-section__row">
+            <va-input
               id="user_first_name"
+              v-model="form.user_first_name"
+              class="full-width"
+              :label="$t('organization.users.firstName')"
               immediateValidation
               :error="$page.props.errors.user_first_name"
               :error-messages="$page.props.errors.user_first_name"
-              />
-          </div>
-          <div class="flex flex-col xs12 lg6 mb-2">
-            <va-input v-model="form.user_last_name"
-              :label="$t('organization.users.lastName')"
+            />
+            <va-input
               id="user_last_name"
+              v-model="form.user_last_name"
+              class="full-width"
+              :label="$t('organization.users.lastName')"
               immediateValidation
               :error="$page.props.errors.user_last_name"
               :error-messages="$page.props.errors.user_last_name"
-              />
+            />
           </div>
-        </div>
-        <div class="row">
-          <div class="flex flex-col xs12 lg6 mb-2">
-            <va-input v-model="form.user_phone_number"
-              :label="$t('organization.users.phoneNumber')"
-              id="user_phone_number"
-              immediateValidation
-              ref="phoneNumber"
-              :error="$page.props.errors.user_phone_number"
-              :error-messages="$page.props.errors.user_phone_number"
-              />
-          </div>
-          <div class="flex flex-col xs12 lg6 mb-2">
-            <va-input v-model="form.user_email"
-              :label="$t('auth.email')"
+          <div class="settings-section__row">
+            <va-input
               id="user_email"
+              v-model="form.user_email"
+              class="full-width"
+              :label="$t('auth.email')"
               immediateValidation
               :error="$page.props.errors.user_email"
               :error-messages="$page.props.errors.user_email"
-              />
+            />
+            <va-input
+              id="user_phone_number"
+              ref="phoneNumber"
+              v-model="form.user_phone_number"
+              class="full-width"
+              :label="$t('organization.users.phoneNumber')"
+              immediateValidation
+              :error="$page.props.errors.user_phone_number"
+              :error-messages="$page.props.errors.user_phone_number"
+            />
           </div>
-        </div>
-      </template>
-      <div class="row justify">
-        <div class="flex flex-col">
-          <va-button type="submit" id="submit" class="mt-3">{{ $t('common.update') }}</va-button>
-        </div>
-      </div>
-    </form>
+        </settings-section>
+
+        <settings-footer>
+          <va-button id="submit" type="submit" :disabled="form.processing" :loading="form.processing">{{ $t('common.update') }}</va-button>
+        </settings-footer>
+      </form>
     </va-card-content>
   </va-card>
 </template>

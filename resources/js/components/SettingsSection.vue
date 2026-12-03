@@ -4,8 +4,15 @@
  * right. Stacks on narrow screens. Put several in a row; each draws a line under itself.
  *
  *   <settings-section icon="tune" :title="..." :description="...">
- *     <va-input ... />
+ *     <va-input class="full-width" ... />
+ *     <div class="settings-section__row">
+ *       <va-input class="full-width" ... />
+ *       <va-input class="full-width" ... />
+ *     </div>
  *   </settings-section>
+ *
+ * Fields are spaced evenly on their own. Wrap two short ones in .settings-section__row to put them side
+ * by side; they stack again on narrow screens.
  */
 defineProps({
   title: {
@@ -90,6 +97,16 @@ defineProps({
 
       &--wide {
         max-width: none;
+      }
+    }
+
+    &__row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem 1rem;
+
+      @media (min-width: 576px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
   }

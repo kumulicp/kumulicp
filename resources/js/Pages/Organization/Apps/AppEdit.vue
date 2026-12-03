@@ -3,7 +3,10 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import AppCustomizations from '@/components/App/AppCustomizations.vue'
 import AppSettings from '@/components/App/AppSettings.vue'
 import AppStatusIcon from '@/components/App/AppStatusIcon.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsToggle from '@/components/SettingsToggle.vue'
 import { useForm, Link } from '@inertiajs/vue3'
 
 </script>
@@ -13,22 +16,19 @@ import { useForm, Link } from '@inertiajs/vue3'
     <title>{{ $t('organization.apps.settingsTitle') }} - Control Panel</title>
   </Head>
   <va-card class="app-edit mb-4">
-    <div class="app-edit__header">
-      <div class="app-edit__identity">
-        <div class="app-edit__logo">
-          <img :src="'/images/' + app.slug + '.png'" :alt="app.name" @error="showGenericLogo" />
-          <app-status-icon :status="app.status" :maintenance="app.maintenance" class="app-edit__status" />
-        </div>
-        <div class="min-w-0">
-          <h1 class="app-edit__title">{{ app.label }}</h1>
-          <p class="app-edit__subtitle">{{ $t('organization.apps.settingsTitle') }} · {{ app.name }}</p>
-        </div>
-      </div>
-      <div v-if="$page.props.flags?.tickets" class="flex flex-wrap gap-2">
+    <settings-header
+      :title="app.label"
+      :subtitle="$t('organization.apps.settingsTitle') + ' · ' + app.name"
+      :image="'/images/' + app.slug + '.png'"
+    >
+      <template #badge>
+        <app-status-icon :status="app.status" :maintenance="app.maintenance" />
+      </template>
+      <template v-if="$page.props.flags?.tickets" #actions>
         <Link :href="`/support/tickets?assigned=all&status=all&app=${app.id}`"><va-button size="small" preset="secondary" border-color="primary">{{ $t('tickets.viewAppTickets') }}</va-button></Link>
         <Link :href="`/support/tickets/create?app=${app.id}`"><va-button size="small" icon="support_agent">{{ $t('tickets.getHelp') }}</va-button></Link>
-      </div>
-    </div>
+      </template>
+    </settings-header>
 
     <va-card-content>
       <va-alert v-if="app.maintenance && app.status === 'active'" id="maintenanceMode" color="warning" icon="fa-screwdriver-wrench" border="left" class="mb-4">
@@ -169,19 +169,13 @@ import { useForm, Link } from '@inertiajs/vue3'
           :title="$t('organization.settings.registration')"
           :description="$t('organization.apps.sectionRegistrationDescription')"
         >
-          <div class="app-edit__toggle" :class="{ 'app-edit__toggle--on': form.self_registration_enabled }">
-            <div>
-              <div class="app-edit__toggle-label">{{ $t('organization.settings.selfRegistrationEnabled') }}</div>
-              <div class="app-edit__muted">{{ $t('organization.settings.selfRegistrationDescription') }}</div>
-            </div>
-            <va-switch
-              id="self_registration_enabled"
-              v-model="form.self_registration_enabled"
-              immediateValidation
-              :error="$page.props.errors.self_registration_enabled"
-              :error-messages="$page.props.errors.self_registration_enabled"
-            />
-          </div>
+          <settings-toggle
+            id="self_registration_enabled"
+            v-model="form.self_registration_enabled"
+            :label="$t('organization.settings.selfRegistrationEnabled')"
+            :description="$t('organization.settings.selfRegistrationDescription')"
+            :error-messages="$page.props.errors.self_registration_enabled"
+          />
 
           <va-input
             v-if="form.self_registration_enabled"
@@ -227,7 +221,7 @@ import { useForm, Link } from '@inertiajs/vue3'
           </div>
         </settings-section>
 
-        <div class="app-edit__footer">
+        <settings-footer>
           <va-button
             id="submit"
             type="submit"
@@ -241,7 +235,7 @@ import { useForm, Link } from '@inertiajs/vue3'
               {{ $t('organization.apps.unableToUpdate') }}
             </template>
           </va-button>
-        </div>
+        </settings-footer>
       </form>
     </va-card-content>
   </va-card>
@@ -331,61 +325,6 @@ export default {
 
 <style lang="scss">
   .app-edit {
-    &__header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 1.5rem;
-      border-bottom: 1px solid var(--va-background-border);
-    }
-
-    &__identity {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      min-width: 0;
-    }
-
-    &__logo {
-      position: relative;
-      flex-shrink: 0;
-      width: 3.5rem;
-      height: 3.5rem;
-      padding: 0.5rem;
-      border-radius: 0.75rem;
-      background: var(--va-background-element);
-
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-    }
-
-    &__status {
-      position: absolute;
-      right: -0.375rem;
-      bottom: -0.375rem;
-      padding: 2px;
-      border-radius: 50%;
-      background: var(--va-background-secondary);
-    }
-
-    &__title {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 700;
-      line-height: 1.2;
-      color: var(--va-text-primary);
-    }
-
-    &__subtitle {
-      margin: 0.125rem 0 0;
-      color: var(--va-text-secondary);
-    }
-
     &__muted {
       margin: 0;
       font-size: 0.9rem;
@@ -409,27 +348,6 @@ export default {
       dd {
         margin: 0;
       }
-    }
-
-    &__toggle {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1.5rem;
-      padding: 1rem 1.25rem;
-      border: 1px solid var(--va-background-border);
-      border-radius: 0.75rem;
-      transition: border-color 0.2s, background-color 0.2s;
-
-      &--on {
-        border-color: color-mix(in srgb, var(--va-primary) 40%, transparent);
-        background: color-mix(in srgb, var(--va-primary) 5%, transparent);
-      }
-    }
-
-    &__toggle-label {
-      font-weight: 600;
-      color: var(--va-text-primary);
     }
 
     &__list-label {
@@ -482,10 +400,5 @@ export default {
       }
     }
 
-    &__footer {
-      display: flex;
-      justify-content: flex-end;
-      padding-top: 1.5rem;
-    }
   }
 </style>

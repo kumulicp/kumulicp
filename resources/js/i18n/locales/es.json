@@ -1739,7 +1739,13 @@
       "selfRegistrationAccessDescription": "El enlace es el mismo para todas las aplicaciones con autorregistro activado, por lo que da acceso a todas ellas.",
       "selfRegistrationRole": "Como {role}",
       "copied": "¡Copiado!",
-      "defaultLanguage": "Idioma Predeterminado"
+      "defaultLanguage": "Idioma Predeterminado",
+      "aboutDescription": "El nombre de la organización y cómo contactarla.",
+      "billingAddressDescription": "La dirección que aparece en las facturas.",
+      "addressDescription": "Dónde se encuentra esta organización.",
+      "billingContactDescription": "La persona que recibe las facturas y los avisos de facturación.",
+      "invoiceSettingsDescription": "Factura a esta organización por separado o agrega sus cargos a tu factura.",
+      "suborganization": "Suborganización"
     },
     "subscription": {
       "plan": "Plan",

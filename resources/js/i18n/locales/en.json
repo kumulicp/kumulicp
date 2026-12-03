@@ -1818,7 +1818,13 @@
       "selfRegistrationAccessDescription": "The link is shared by every app with self-registration on, so it gives access to all of them.",
       "selfRegistrationRole": "As {role}",
       "copied": "Copied!",
-      "defaultLanguage": "Default Language"
+      "defaultLanguage": "Default Language",
+      "aboutDescription": "The organization's name and how people can reach it.",
+      "billingAddressDescription": "The address printed on invoices.",
+      "addressDescription": "Where this organization is located.",
+      "billingContactDescription": "The person who receives invoices and billing notices.",
+      "invoiceSettingsDescription": "Bill this organization on its own, or add its charges to your invoice.",
+      "suborganization": "Suborganization"
     },
     "subscription": {
       "plan": "Plan",
