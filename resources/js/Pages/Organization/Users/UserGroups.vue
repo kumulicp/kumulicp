@@ -11,11 +11,6 @@ import { Link } from '@inertiajs/vue3'
   <div class="user-permissions">
     <div class="row">
       <div class="flex flex-col sm12">
-        <h5 class="va-h5 mt-0 pt-0">{{ user.name }}</h5>
-      </div>
-    </div>
-    <div class="row">
-      <div class="flex flex-col sm12">
         <template v-if="groups.length === 0">
           <div class="row m-5">
             <div class="flex lg12 va-text-center mt-4">

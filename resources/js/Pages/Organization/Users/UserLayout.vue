@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link } from '@inertiajs/vue3'
 
 </script>
 <template>
   <va-card class="mb-4">
+    <settings-header :title="$page.props.user.name" :subtitle="$page.props.user.type ?? ''" icon="person" />
     <va-card-content>
       <va-tabs v-model="value" hide-slider>
         <template #tabs>

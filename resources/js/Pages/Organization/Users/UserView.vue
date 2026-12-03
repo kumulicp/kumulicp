@@ -9,14 +9,6 @@ import UserLayout from './UserLayout.vue'
     <title>{{ $t('organization.users.userProfile') }} - Control Panel</title>
   </Head>
   <div class="user-view">
-    <va-badge
-      class="mt-0"
-      color="primary"
-      offset="20px"
-      :text="user.type"
-    >
-      <h5 class="va-h5 mt-0 pt-0 mr-2">{{ user.name }}</h5>
-    </va-badge>
     <div class="row">
       <div class="flex xs12 lg12">
         <va-list>

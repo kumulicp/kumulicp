@@ -2,6 +2,8 @@
 import MailboxAliases from '@/components/MailboxAliases.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import UserLayout from './UserLayout.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
 import { useForm } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import { useInputMask, createRegexMask } from 'vuestic-ui'
@@ -15,161 +17,174 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
     <title>{{ $t('organization.users.editUser') }} - Control Panel</title>
   </Head>
   <div class="user-profile">
-    <div class="row">
-      <div class="flex xs12">
-        <h5 class="va-h5 mt-0 pt-0">{{ user.name }}</h5>
-      </div>
-    </div>
     <form @submit.prevent="form.put('/users/'+user.id)">
-      <div class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-model="form.id"
-            :label="$t('auth.username')"
-            id="userName"
-            readonly
-            />
-        </div>
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-if="user.org_email"
-            :model-value="user.org_email"
-            :label="$t('organization.users.loginEmail')"
-            id="loginEmail"
-            readonly
-            >
-            <template #appendInner>
-              <a href="#" id="deleteLoginEmail" role="button" @click.prevent="confirmDeleteEmail(true)">
-                <va-icon name="entypo-cancel"
-                  :title="$t('organization.users.deleteEmail')"
-                  color="danger"
-                  />
-              </a>
-            </template>
-          </va-input>
-          <va-input v-else
-            v-model="form.personal_email"
-            :label="$t('organization.users.loginRecoveryEmail')"
-            id="personalEmail"
-            required-mark
-            immediateValidation
-            :error="$page.props.errors.personal_email"
-            :error-messages="$page.props.errors.personal_email"
-            />
-        </div>
-      </div>
-      <div v-if="organizations.length > 1" class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-select
-            v-model="form.organization"
-            :label="$t('organization.organization')"
-            :options="organizations"
-            text-by="name"
-            value-by="id"
-            placement="auto"
-            immediateValidation
-            :errors="$page.props.errors.organization"
-            :error-messages="$page.props.errors.organization"
-            />
-        </div>
-      </div>
-      <div class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-model="form.first_name"
-            :label="$t('organization.users.firstName')"
+      <settings-section
+        icon="account_circle"
+        :title="$t('organization.users.sectionAccount')"
+        :description="$t('organization.users.sectionAccountDescription')"
+      >
+        <va-input
+          id="userName"
+          v-model="form.id"
+          class="full-width"
+          :label="$t('auth.username')"
+          readonly
+        />
+        <va-input
+          v-if="user.org_email"
+          id="loginEmail"
+          class="full-width"
+          :model-value="user.org_email"
+          :label="$t('organization.users.loginEmail')"
+          readonly
+        >
+          <template #appendInner>
+            <a href="#" id="deleteLoginEmail" role="button" @click.prevent="confirmDeleteEmail(true)">
+              <va-icon
+                name="entypo-cancel"
+                :title="$t('organization.users.deleteEmail')"
+                color="danger"
+              />
+            </a>
+          </template>
+        </va-input>
+        <va-input
+          v-else
+          id="personalEmail"
+          v-model="form.personal_email"
+          class="full-width"
+          :label="$t('organization.users.loginRecoveryEmail')"
+          required-mark
+          immediateValidation
+          :error="$page.props.errors.personal_email"
+          :error-messages="$page.props.errors.personal_email"
+        />
+        <va-select
+          v-if="organizations.length > 1"
+          v-model="form.organization"
+          class="full-width"
+          :label="$t('organization.organization')"
+          :options="organizations"
+          text-by="name"
+          value-by="id"
+          placement="auto"
+          immediateValidation
+          :error="!!$page.props.errors.organization"
+          :error-messages="$page.props.errors.organization"
+        />
+      </settings-section>
+
+      <settings-section
+        icon="person"
+        :title="$t('organization.users.sectionPersonal')"
+        :description="$t('organization.users.sectionPersonalDescription')"
+      >
+        <div class="settings-section__row">
+          <va-input
             id="firstName"
+            v-model="form.first_name"
+            class="full-width"
+            :label="$t('organization.users.firstName')"
             required-mark
             immediateValidation
             :error="$page.props.errors.first_name"
             :error-messages="$page.props.errors.first_name"
-            />
-        </div>
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-model="form.last_name"
-            :label="$t('organization.users.lastName')"
+          />
+          <va-input
             id="lastName"
+            v-model="form.last_name"
+            class="full-width"
+            :label="$t('organization.users.lastName')"
             required-mark
             immediateValidation
             :error="$page.props.errors.last_name"
             :error-messages="$page.props.errors.last_name"
-            />
+          />
         </div>
-      </div>
-      <div class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-model="form.phone_number"
-            :label="$t('organization.users.phoneNumber')"
+        <div :class="{ 'settings-section__row': user.org_email }">
+          <va-input
             id="phoneNumber"
+            ref="phoneNumber"
+            v-model="form.phone_number"
+            class="full-width"
+            :label="$t('organization.users.phoneNumber')"
             immediateValidation
             placeholder="(###) ###-####"
-            ref="phoneNumber"
             :error="$page.props.errors.phone_number"
             :error-messages="$page.props.errors.phone_number"
-            />
-        </div>
-        <div v-if="user.org_email" class="flex flex-col xs12 lg6 mb-2">
-          <va-input v-model="form.personal_email"
-            :label="$t('recoveryEmail.label')"
+          />
+          <va-input
+            v-if="user.org_email"
             id="personalEmail"
+            v-model="form.personal_email"
+            class="full-width"
+            :label="$t('recoveryEmail.label')"
             disabled
-            />
+          />
         </div>
-      </div>
-      <va-alert v-if="user.offered_email"
-        id="offeredEmail"
-        color="info"
-        outline
-        icon="fa-envelope"
-        class="mb-4"
-        >
-        <div class="org-email-message">
-          <div>
+      </settings-section>
+
+      <settings-section
+        v-if="user.offered_email || canCreateOrgEmail || aliases?.enabled"
+        icon="mail"
+        :title="$t('organization.users.sectionEmail')"
+        :description="$t('organization.users.sectionEmailDescription')"
+      >
+        <div v-if="user.offered_email" id="offeredEmail" class="user-email-card">
+          <va-icon name="schedule_send" color="info" />
+          <div class="user-email-card__text">
             <b>{{ user.offered_email }}</b>
             <div class="va-text-secondary">{{ $t('organization.users.offeredEmail') }}</div>
           </div>
-          <a href="#" id="removeOfferedEmail" role="button" @click.prevent="confirmDeleteEmail(false)">
-            <va-icon name="entypo-cancel" color="danger" class="mr-1" />{{ $t('organization.users.deleteEmail') }}
-          </a>
+          <va-button id="removeOfferedEmail" type="button" size="small" preset="secondary" color="danger" icon="delete" @click="confirmDeleteEmail(false)">
+            {{ $t('organization.users.deleteEmail') }}
+          </va-button>
         </div>
-      </va-alert>
-      <va-alert v-else-if="canCreateOrgEmail"
-        id="orgEmailPrompt"
-        color="info"
-        outline
-        icon="fa-envelope"
-        class="mb-4"
-        >
-        <div class="org-email-message">
-          <div>
+        <div v-else-if="canCreateOrgEmail" id="orgEmailPrompt" class="user-email-card">
+          <va-icon name="forward_to_inbox" color="primary" />
+          <div class="user-email-card__text">
             <b>{{ $t('organization.users.orgEmailsEnabled') }}</b>
-            <div>{{ $t('organization.users.usingOtherEmail', { name: user.name, email: user.personal_email }) }}</div>
+            <div class="va-text-secondary">{{ $t('organization.users.usingOtherEmail', { name: user.name, email: user.personal_email }) }}</div>
           </div>
-          <va-button type="button" size="small" id="createOrgEmail" @click="showCreateOrgEmail = true">
+          <va-button id="createOrgEmail" type="button" size="small" icon="add" @click="showCreateOrgEmail = true">
             {{ $t('organization.users.createOrgEmail') }}
           </va-button>
         </div>
-      </va-alert>
-      <mailbox-aliases v-if="aliases"
-        :mailbox-id="aliases.mailbox_id"
-        :aliases="aliases.list"
-        :domains="aliases.domains"
-        :enabled="aliases.enabled"
-      />
-      <div v-for="(storage, index) in user.additional_storage" :key="index" class="row">
-        <div class="flex flex-col xs12 lg6 mb-2">
-          <h5>{{ $t('organization.users.appStorage', { app: storage.app_name }) }}</h5>
-        </div>
-        <div class="flex flex-col xs12 lg6 mb-2">
+        <mailbox-aliases
+          v-if="aliases"
+          :mailbox-id="aliases.mailbox_id"
+          :aliases="aliases.list"
+          :domains="aliases.domains"
+          :enabled="aliases.enabled"
+        />
+      </settings-section>
+
+      <settings-section
+        v-if="Object.keys(user.additional_storage).length > 0"
+        icon="storage"
+        :title="$t('organization.users.storageLabel')"
+        :description="$t('organization.users.sectionStorageDescription')"
+      >
+        <div v-for="storage in user.additional_storage" :key="storage.id">
           <va-select
             v-model="form['additional_storage'][storage.id]"
+            class="full-width"
+            :label="$t('organization.users.appStorage', { app: storage.app_name })"
             :options="storage.options"
             immediateValidation
             text-by="text"
             value-by="value"
             placement="auto"
-            />
-          <div v-if="form['additional_storage'][storage.id] != storage.quantity" class="subscription_warning"><b>{{ $t('organization.users.warningLabel') }}</b> {{ $t('organization.users.storageWarning', { name: storage.name }) }}</div>
+          />
+          <div v-if="form['additional_storage'][storage.id] != storage.quantity" class="subscription_warning mt-1">
+            <b>{{ $t('organization.users.warningLabel') }}</b> {{ $t('organization.users.storageWarning', { name: storage.name }) }}
+          </div>
         </div>
-      </div>
-      <va-button type="submit" id="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.submit') }}</va-button>
+      </settings-section>
+
+      <settings-footer>
+        <va-button id="submit" type="submit" :disabled="form.processing" :loading="form.processing">{{ $t('common.submit') }}</va-button>
+      </settings-footer>
     </form>
 
     <va-modal v-model="showCreateOrgEmail" no-padding size="small" class="p-0">
@@ -281,12 +296,19 @@ export default {
  color: var(--va-red-800)
 }
 
-.org-email-message {
+.user-email-card {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--va-background-border);
+  border-radius: 0.75rem;
+
+  &__text {
+    flex: 1;
+    min-width: 12rem;
+  }
 }
 
 .org-email-options {
