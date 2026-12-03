@@ -88,7 +88,7 @@ class ChangePassword extends Controller
      */
     private function useOrganizationLanguage(NewUserCode $new_user): void
     {
-        if ($locale = $new_user->organization?->default_locale) {
+        if ($locale = $new_user->organization->default_locale) {
             App::setLocale($locale);
         }
     }

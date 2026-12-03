@@ -49,7 +49,7 @@ class HandleInertiaRequests extends Middleware
 
         App::setLocale(
             $user?->locale
-            ?: ($user?->organization ?? $this->publicOrganization($request))?->default_locale
+            ?: ($user->organization ?? $this->publicOrganization($request))?->default_locale
             ?: Settings::get('default_locale', null)
             ?: config('app.locale')
         );
