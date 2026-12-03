@@ -175,6 +175,22 @@ import { useForm, Link } from '@inertiajs/vue3'
               </va-input>
             </div>
           </div>
+          <div v-if="registrationApps.length > 0" id="registrationAccess" class="row">
+            <div class="flex flex-col xs12 mb-2">
+              <p class="mb-1">{{ $t('organization.settings.selfRegistrationAccess') }}</p>
+              <p class="va-text-secondary mb-2">{{ $t('organization.settings.selfRegistrationAccessDescription') }}</p>
+              <ul class="mb-0">
+                <li v-for="registrationApp in registrationApps" :key="registrationApp.id" class="mb-2">
+                  <strong>{{ registrationApp.name }}</strong><span v-if="registrationApp.description"> - {{ registrationApp.description }}</span>
+                  <ul class="ml-4">
+                    <li v-for="role in registrationApp.roles" :key="role.name">
+                      {{ $t('organization.settings.selfRegistrationRole', { role: role.name }) }}<span v-if="role.description" class="va-text-secondary"> - {{ role.description }}</span>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </div>
         </template>
         <div class="row">
           <div class="flex flex-col xs12">
@@ -210,7 +226,17 @@ export default {
     can: Object,
     parent_domains: Object,
     settings: Object,
-    can_enable_self_registration: Boolean
+    can_enable_self_registration: Boolean,
+    registration_access: {
+      type: Array,
+      default: () => []
+    }
+  },
+  computed: {
+    // Every app the link hands out, with this one only while its switch is on, so the list shows what saving would do
+    registrationApps () {
+      return this.registration_access.filter((registrationApp) => registrationApp.id !== this.app.id || this.form.self_registration_enabled)
+    }
   },
   data () {
     const customizationsForm = {}

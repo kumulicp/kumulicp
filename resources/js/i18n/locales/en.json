@@ -68,6 +68,7 @@
     "orgUserRegisterHeading": "Join {org}",
     "orgUserRegisterSubheading": "Enter your email address to get started. We'll send you a verification link.",
     "orgUserRegisterContinue": "Continue",
+    "orgUserRegisterApps": "You will get access to:",
     "orgRegisterPendingTitle": "Check Your Email",
     "orgRegisterPendingHeading": "Check Your Email",
     "orgRegisterPendingLine1": "We've sent a verification link to your email address. Click the link to complete your registration with {org}.",
@@ -1803,6 +1804,9 @@
       "selfRegistrationEnabled": "Allow Self-Registration",
       "selfRegistrationDescription": "When enabled, anyone with the registration link can join your organization after verifying their email address.",
       "selfRegistrationUrl": "Registration Link",
+      "selfRegistrationAccess": "Anyone who registers with the link gets access to:",
+      "selfRegistrationAccessDescription": "The link is shared by every app with self-registration on, so it gives access to all of them.",
+      "selfRegistrationRole": "As {role}",
       "copied": "Copied!",
       "defaultLanguage": "Default Language"
     },

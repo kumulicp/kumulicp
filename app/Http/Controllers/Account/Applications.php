@@ -165,9 +165,13 @@ class Applications extends Controller
                 'admin_access' => $app->plan->setting('admin_access', false),
                 'admin_password' => $app->api_password(),
                 'self_registration_enabled' => $app->selfRegistrationEnabled(),
-                'registration_url' => route('public.org.register', ['organization' => $organization->slug]),
+                // The link of the organization the app belongs to, which is a suborganization's own when the app
+                // is one of its apps: registering there makes a user of that suborganization
+                'registration_url' => route('public.org.register', ['organization' => $app->organization->slug]),
             ],
             'can_enable_self_registration' => $app->canEnableSelfRegistration(),
+            // The link is the organization's, not the app's: say everything it hands out, roles included
+            'registration_access' => $app->canEnableSelfRegistration() ? $app->organization->selfRegistrationAccess($app) : [],
             'customizations' => $features,
             'settings' => $settings,
             'domains' => $domains,

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Server;
 use Closure;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
@@ -20,9 +21,9 @@ class ServerChoices
      * list, so what is selected can still be shown when that server was since
      * turned off.
      *
-     * @return Collection<int, Server>
+     * @return EloquentCollection<int, Server>
      */
-    public static function for(string $type, bool $backup = false, ?int $keep = null): Collection
+    public static function for(string $type, bool $backup = false, ?int $keep = null): EloquentCollection
     {
         return Server::query()
             ->where(fn ($query) => $query

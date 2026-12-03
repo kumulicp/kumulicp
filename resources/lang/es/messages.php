@@ -335,6 +335,7 @@ return [
             'greeting' => '¡Hola!',
             'line1' => 'Has solicitado registrarte con :org. Haz clic en el botón de abajo para verificar tu correo y completar tu registro.',
             'action' => 'Verificar correo y continuar',
+            'verify_apps' => 'Al registrarte tendrás acceso a: **:app_list**',
             'line2' => 'Si no solicitaste esto, puedes ignorar este correo con confianza.',
             'expiry' => 'Este enlace expirará en 1 hora.',
             'exists_subject' => 'Ya tienes una cuenta con :org',

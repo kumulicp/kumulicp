@@ -15,6 +15,15 @@ import { Head, useForm } from '@inertiajs/vue3'
     <h5 class="mb-3">{{ $t('auth.orgUserRegisterHeading', { org: organization.name }) }}</h5>
     <p class="mb-4">{{ $t('auth.orgUserRegisterSubheading') }}</p>
 
+    <div v-if="apps.length > 0" class="mb-4">
+      <p class="mb-2">{{ $t('auth.orgUserRegisterApps') }}</p>
+      <ul class="mb-0">
+        <li v-for="app in apps" :key="app.name">
+          <strong>{{ app.name }}</strong><span v-if="app.description"> - {{ app.description }}</span>
+        </li>
+      </ul>
+    </div>
+
     <va-input
       v-model="form.email"
       id="email"
@@ -50,6 +59,10 @@ export default {
     organization: Object,
     errors: Object,
     fullMessage: String,
+    apps: {
+      type: Array,
+      default: () => [],
+    },
     captchaProvider: String,
     captchaSiteKey: String,
   },
