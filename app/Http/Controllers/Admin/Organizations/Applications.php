@@ -268,8 +268,7 @@ class Applications extends Controller
     }
 
     /**
-     * Pins configurations of the app, and takes pins off, in one write. A name nothing declares, or one whose pin the
-     * code would not read, is refused.
+     * Pins configurations of the app, and takes pins off, in one write. A name nothing declares is refused.
      */
     public function updateSettings(Request $request, Organization $organization, AppInstance $app)
     {

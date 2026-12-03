@@ -91,8 +91,8 @@ final class InstanceSettingsForm
     }
 
     /**
-     * Pins the configurations given and takes the pins off the ones to reset, together. A name that is not declared, or
-     * whose pin would not be read, is refused, and nothing is written.
+     * Pins the configurations given and takes the pins off the ones to reset, together. A name that is not declared is
+     * refused, and nothing is written.
      *
      * @param  array<string, mixed>  $pins  name => value, already validated
      * @param  array<int, string>  $resets
@@ -107,8 +107,6 @@ final class InstanceSettingsForm
 
             if (! isset($declared[$name])) {
                 $errors["pins.{$name}"] = __('admin.instance_settings.unknown');
-            } elseif (! SettingValue::for($app_instance, $name)->reads(SettingValue::PIN)) {
-                $errors["pins.{$name}"] = __('admin.instance_settings.not_pinnable');
             }
         }
 
@@ -434,9 +432,6 @@ final class InstanceSettingsForm
             'value' => $mask($setting->value),
             'pinned' => $pinned,
             'pin' => $pinned ? $mask($setting->layers[SettingValue::PIN]['value']) : null,
-            // A pin that is held and would be read, or can be made
-            'can_pin' => $setting->reads(SettingValue::PIN),
-            'ignored_pin' => $pinned && ! $setting->reads(SettingValue::PIN),
             'beneath' => ['source' => $beneath['source'], 'value' => $mask($beneath['value'])],
             'plan' => $mask($plan['value'] ?? null),
             'differs' => in_array($setting->source, [SettingValue::PIN, SettingValue::INSTANCE], true) && $setting->value !== ($plan['value'] ?? null),
