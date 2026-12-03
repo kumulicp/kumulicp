@@ -257,6 +257,8 @@ class CiviCRMStandaloneProfile extends AppProfile
         'ingress-annotations' => [
             'name' => 'ingress-annotations',
             'type' => 'yaml',
+            // A flat map of text: the admin's page shows it as rows
+            'editor' => 'key_value',
             'persistent' => false,
             'validations' => 'array',
             'default' => [

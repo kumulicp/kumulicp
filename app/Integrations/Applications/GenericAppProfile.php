@@ -46,6 +46,8 @@ class GenericAppProfile extends AppProfile
         'env' => [
             'name' => 'env',
             'type' => 'yaml',
+            // A flat map of text: the admin's page shows it as rows
+            'editor' => 'key_value',
             'persistent' => true,
             'default' => [],
             'validations' => 'nullable|array',
@@ -152,6 +154,7 @@ class GenericAppProfile extends AppProfile
         'ingress-annotations' => [
             'name' => 'ingress-annotations',
             'type' => 'yaml',
+            'editor' => 'key_value',
             'persistent' => false,
             'default' => [],
             'validations' => 'nullable|array',

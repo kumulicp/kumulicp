@@ -642,4 +642,21 @@ return [
         'sync_unavailable' => 'There is nothing to sync: LDAP is not in use, or no LDAP attribute is set for the recovery email or for aliases.',
         'sync_finished' => 'Sync finished: :updated updated, :unchanged already in sync, :problems with problems.',
     ],
+
+    'instance_settings' => [
+        'updated' => 'The settings of :app were saved.',
+        'unknown' => 'That is not a setting of this app.',
+        'not_pinnable' => 'This setting is fixed when the app is activated, and cannot be overridden yet.',
+        'not_editable' => 'These are kept by the system or by the customer and cannot be changed here: :keys.',
+        'not_an_object' => 'The settings must be a JSON object.',
+        'groups' => [
+            'general' => 'General',
+            'install' => 'Install-time',
+            'customer' => 'Customer-editable',
+        ],
+        'blurbs' => [
+            'install' => 'Fixed when the app was activated. The plan no longer changes them.',
+            'customer' => 'The customer can change these from their own page. An override here wins over theirs.',
+        ],
+    ],
 ];

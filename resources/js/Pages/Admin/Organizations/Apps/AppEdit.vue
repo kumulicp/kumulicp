@@ -5,6 +5,8 @@ import AppsLayout from './AppsLayout.vue'
 import AppDomainFields from '@/components/AppDomainFields.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
 import VolumeCard from '@/components/VolumeCard.vue'
+import InstanceSettings from '@/components/Settings/InstanceSettings.vue'
+import SystemSettings from '@/components/Settings/SystemSettings.vue'
 
 </script>
 <template>
@@ -171,6 +173,9 @@ import VolumeCard from '@/components/VolumeCard.vue'
       </form>
     </va-collapse>
     <va-list-separator class="my-3" fit />
+    <template v-if="instance_settings">
+      <InstanceSettings :groups="instance_settings.groups" :url="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/settings'" />
+    </template>
     <section v-if="volumes.length" id="volumes" class="mt-3 mb-4">
       <h3 class="va-h5 mb-3">{{ $t('admin.volumes.title') }}</h3>
       <div class="volume-grid">
@@ -208,6 +213,9 @@ import VolumeCard from '@/components/VolumeCard.vue'
         <va-button id="saveClaim" :disabled="claimForm.processing" @click="submitClaim">{{ $t('common.save') }}</va-button>
       </template>
     </va-modal>
+    <SystemSettings v-if="instance_settings" :system="instance_settings.system" :raw="instance_settings.raw" />
+    <va-collapse v-model="showJson" id="jsonSettings" :header="$t('admin.instanceSettings.jsonTitle')" class="mb-3">
+    <va-alert color="info" icon="info" class="mb-3">{{ $t('admin.instanceSettings.jsonNote') }}</va-alert>
     <form @submit.prevent="form.put('/admin/organizations/'+organization.id+'/apps/'+app.id)">
 
       <div class="row mt-3">
@@ -228,6 +236,7 @@ import VolumeCard from '@/components/VolumeCard.vue'
       </div>
       <va-button type="submit" id="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.update') }}</va-button>
     </form>
+    </va-collapse>
     </template>
     <va-modal v-model="showDomainModal"
     hide-default-actions
@@ -509,6 +518,11 @@ export default {
       type: Array,
       default: () => []
     },
+    // The configurations by group, what the system keeps, and all of it with the secrets taken out
+    instance_settings: {
+      type: Object,
+      default: null
+    },
     database_servers: Array,
     sso_servers: {
       type: Array,
@@ -596,6 +610,7 @@ export default {
       volumeForm: useForm({ enabled: true, size: null, storage_class: null, access_mode: null }),
       claimForm: useForm({ claim: '' }),
       showRepair: false,
+      showJson: false,
       confirmRepair: false,
       repairForm: useForm({
         settings,

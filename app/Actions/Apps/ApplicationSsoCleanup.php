@@ -25,6 +25,9 @@ class ApplicationSsoCleanup extends NativeAction
 {
     public $slug = 'application_sso_cleanup';
 
+    // Where pending() leaves the server each move left, so it is not looked up again for each
+    private const PREVIOUS = 'previous_org_server';
+
     public function __construct(AppInstance $app_instance, Task $move)
     {
         $this->organization = $app_instance->organization;
@@ -47,11 +50,19 @@ class ApplicationSsoCleanup extends NativeAction
     {
         $current = $app_instance->sso_server?->server_id;
 
-        return Task::where('app_instance_id', $app_instance->id)
+        $moves = Task::where('app_instance_id', $app_instance->id)
             ->where('action_slug', 'application_sso_move')
             ->where('status', TaskStatus::COMPLETE->value)
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        // The servers they left, with their `Server`s, in one query, for previousServer() to find on each
+        $previous = OrgServer::with('server')
+            ->findMany($moves->map(fn (Task $move) => $move->getValue('previous_org_server_id'))->filter()->unique()->values())
+            ->keyBy('id');
+        $moves->each(fn (Task $move) => $move->setRelation(self::PREVIOUS, $previous->get($move->getValue('previous_org_server_id'))));
+
+        return $moves
             ->filter(function (Task $move) use ($current) {
                 $previous = self::previousServer($move);
 
@@ -66,6 +77,11 @@ class ApplicationSsoCleanup extends NativeAction
 
     public static function previousServer(Task $move): ?OrgServer
     {
+        // Found already when the move came from pending()
+        if ($move->relationLoaded(self::PREVIOUS)) {
+            return $move->getRelation(self::PREVIOUS);
+        }
+
         return OrgServer::find($move->getValue('previous_org_server_id'));
     }
 

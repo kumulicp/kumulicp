@@ -19,6 +19,7 @@ use App\Support\Facades\Action;
 use App\Support\Facades\Application;
 use App\Support\Facades\Domain;
 use App\Support\Facades\ServerInterface;
+use App\Support\InstanceSettings\SettingValue;
 use App\Support\Redactor;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -219,33 +220,14 @@ class AppInstanceService
 
     public function configuration($configuration, $required = false)
     {
-        $settings = $this->app_instance->settings;
+        // Which layer wins is SettingValue's to say: the admin's override, the instance's own value, the plan's, the default
+        $setting = SettingValue::for($this->app_instance, (string) $configuration);
 
-        $config = Application::profileFor($this->app_instance)->configuration($configuration);
-        $config_persistent = Arr::get($config, 'persistent', false) || Arr::get($this->app_instance->plan?->additionalConfigs(), "$configuration.persistent", false);
-        $config_personalized = Arr::get($config, 'personalized', false);
-
-        // Check if value is overriden
-        if (! $config_persistent && Arr::has($settings, "override.$configuration")) {
-            return Arr::get($settings, "override.$configuration");
-            // Check if a config is persistent and if so, get value from
-        } elseif (($config_persistent && Arr::has($settings, "configurations.$configuration"))
-            || ($config_personalized && Arr::has($settings, "configurations.$configuration"))
-        ) {
-            return Arr::get($settings, "configurations.$configuration");
-            //  Check if plan has configuration set
-        } elseif ($this->app_instance->plan && Arr::has($this->app_instance->plan->settings ?? [], "configurations.$configuration")) {
-            return $this->app_instance->plan->setting("configurations.$configuration");
-            // If all else fails, get the default from the app's profiles
-        } elseif (Arr::has($config, 'default')) {
-            return Arr::get($config, 'default');
-        }
-
-        if ($required) {
+        if (! $setting->has() && $required) {
             throw new \Exception("Could not obtain {$this->app_instance->application->name} configuration $configuration");
         }
 
-        return null;
+        return $setting->value;
     }
 
     // Resolves the `<prefix>-<index>-<field>` array configurations (see

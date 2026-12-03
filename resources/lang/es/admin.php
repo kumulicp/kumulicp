@@ -545,4 +545,21 @@ return [
         'sync_unavailable' => 'No hay nada que sincronizar: LDAP no está en uso, o no hay un atributo LDAP definido para el correo de recuperación ni para los alias.',
         'sync_finished' => 'Sincronización terminada: :updated actualizados, :unchanged ya estaban sincronizados, :problems con problemas.',
     ],
+
+    'instance_settings' => [
+        'updated' => 'Se guardaron los ajustes de :app.',
+        'unknown' => 'Ese no es un ajuste de esta aplicación.',
+        'not_pinnable' => 'Este ajuste se fija al activar la aplicación y todavía no se puede sustituir.',
+        'not_editable' => 'Los guarda el sistema o el cliente y no se pueden cambiar aquí: :keys.',
+        'not_an_object' => 'Los ajustes deben ser un objeto JSON.',
+        'groups' => [
+            'general' => 'General',
+            'install' => 'Al instalar',
+            'customer' => 'Editables por el cliente',
+        ],
+        'blurbs' => [
+            'install' => 'Se fijan al activar la aplicación. El plan ya no los cambia.',
+            'customer' => 'El cliente puede cambiarlos desde su propia página. Una sustitución aquí tiene prioridad sobre la suya.',
+        ],
+    ],
 ];
