@@ -99,6 +99,7 @@
     "soundsGood": "Sounds Good!",
     "copy": "Copy",
     "search": "Search",
+    "noMatches": "Nothing matches your search.",
     "close": "Close"
   },
   "modal": {
@@ -1486,6 +1487,8 @@
     },
     "apps": {
       "manage": "Manage",
+      "appCount": "{n} app | {n} apps",
+      "visitWebsiteTitle": "Visit website",
       "loginPassword": "Login Password",
       "recommendPasswordChange": "It's recommended you change this password when you login",
       "settingsTitle": "App Settings",
@@ -1581,6 +1584,7 @@
     },
     "groups": {
       "addGroup": "Add Group",
+      "groupCount": "{n} group | {n} groups",
       "category": "Category",
       "createGroup": "Create Group",
       "deletingNextcloudFolder": "Deleting Nextcloud Team Folder",
@@ -1623,6 +1627,9 @@
       "emailAccounts": "Email Accounts",
       "emailForwarders": "Email Forwarders",
       "accounts": "Accounts",
+      "accountCount": "{n} account | {n} accounts",
+      "forwarderCount": "{n} forwarder | {n} forwarders",
+      "noForwarders": "No forwarders yet.",
       "forwarders": "Forwarders",
       "createEmail": "Create Email",
       "createEmailWarning": "Please do not use this to create email accounts for people. We recommend creating a new user and giving them an email account through their user account. Then they can change their own password.",
@@ -1655,6 +1662,8 @@
     "webDomains": {
       "webDomains": "Web Domains",
       "domains": "Domains",
+      "domainCount": "{n} domain | {n} domains",
+      "noDomains": "No domains yet.",
       "addDomain": "Add Domain",
       "domainName": "Domain Name",
       "pointsTo": "Points To",
@@ -1820,6 +1829,8 @@
       "includeInParentInvoice": "Include in Parent Invoice",
       "allowAppActivation": "Let this organization activate apps (billed to the parent)",
       "suborganizations": "Suborganizations",
+      "suborganizationCount": "{n} suborganization | {n} suborganizations",
+      "noSuborganizations": "No suborganizations yet.",
       "registration": "Registration",
       "selfRegistrationEnabled": "Allow Self-Registration",
       "selfRegistrationDescription": "When enabled, anyone with the registration link can join your organization after verifying their email address.",
@@ -1839,6 +1850,8 @@
     "subscription": {
       "plan": "Plan",
       "plansTitle": "Plans",
+      "planCount": "{n} plan | {n} plans",
+      "plansDescription": "Each plan and app, and what you can change about it.",
       "organizationPlans": "Organization Plans",
       "baseAppName": "Base App Name",
       "retired": "Retired",
@@ -2317,6 +2330,7 @@
   },
   "tickets": {
     "title": "Support tickets",
+    "ticketCount": "{n} ticket | {n} tickets",
     "newTicket": "New ticket",
     "documentation": "documentation",
     "assignedTo": "Assigned to",

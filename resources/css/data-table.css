@@ -7,7 +7,8 @@
  *   </va-scroll-container>
  *
  * Cells: .data-table__number for amounts (right-aligned, digits line up), .data-table__muted for
- * secondary text, .data-table__shrink for a column as narrow as its content (chips, buttons).
+ * secondary text, .data-table__shrink for a column as narrow as its content (chips, buttons). More below:
+ * .data-table__person / __name / __stack / __sub for a first cell, __actions for row buttons.
  * .data-table-empty is the dashed box shown in place of a table with no rows.
  */
 .data-table-box {
@@ -82,4 +83,68 @@
     border: 1px dashed var(--va-background-border);
     border-radius: 0.75rem;
     color: var(--va-text-secondary);
+}
+
+/*
+ * For a table that draws its own border, where a wrapper cannot go around it (a list that swaps the table
+ * for cards on a narrow screen): add to the table, next to .data-table
+ */
+.data-table--framed {
+    border: 1px solid var(--va-background-border);
+    border-radius: 0.75rem;
+}
+
+/* A first cell with a picture beside the name */
+.data-table__person {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.data-table__name {
+    font-weight: 600;
+}
+
+/* A line of text with a smaller one under it */
+.data-table__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.data-table__sub {
+    font-size: 0.875rem;
+    color: var(--va-text-secondary);
+}
+
+/* Row buttons, usually icons with a tooltip, in the cell marked .data-table__shrink */
+.data-table__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+}
+
+.data-table__actions .va-button--icon-only {
+    padding: 0.375rem;
+}
+
+/* A search and buttons above a table, for pages whose header cannot hold them */
+.list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.list-toolbar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    /* Stays on the right when there is no search before it */
+    margin-left: auto;
 }

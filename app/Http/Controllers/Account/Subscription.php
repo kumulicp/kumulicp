@@ -177,6 +177,8 @@ class Subscription extends Controller
                 'id' => $base_plan->id,
                 'name' => $base_plan->name,
                 'status' => implode(' ', [__('labels.'.$base_plan->status()), $organization->deactivate_at?->format('M d, Y')]),
+                // What the label says, for the page to pick its colour by
+                'status_key' => $base_plan->status(),
                 'type' => 'base',
                 'entity' => [
                     'name' => __('organization.subscription.base_plan'),
@@ -192,10 +194,12 @@ class Subscription extends Controller
                     'id' => $plan->id,
                     'name' => $plan->name,
                     'status' => $this->appStatus($plan),
+                    'status_key' => $plan->status(),
                     'type' => 'app',
                     'entity' => [
                         'name' => $plan->app_instance->label,
                         'id' => $plan->app_instance->id,
+                        'slug' => $plan->app_instance->application->slug,
                     ],
                     'notice' => $this->planNotice($plan),
                     'plans_url' => "/apps/{$plan->app_instance->id}/plans",
@@ -217,6 +221,7 @@ class Subscription extends Controller
                         'id' => $base_plan->id,
                         'name' => $base_plan->name,
                         'status' => implode(' ', [__('labels.'.$base_plan->status()), $suborg_info->deactivate_at?->format('M d, Y')]),
+                        'status_key' => $base_plan->status(),
                         'type' => 'base',
                         'entity' => [
                             'name' => __('organization.subscription.base_plan'),
@@ -232,10 +237,12 @@ class Subscription extends Controller
                             'id' => $plan->id,
                             'name' => $plan->name,
                             'status' => $this->appStatus($plan),
+                            'status_key' => $plan->status(),
                             'type' => 'app',
                             'entity' => [
                                 'name' => $plan->app_instance->label,
                                 'id' => $plan->app_instance->id,
+                                'slug' => $plan->app_instance->application->slug,
                             ],
                             'notice' => $this->planNotice($plan),
                             'plans_url' => "/apps/{$plan->app_instance->id}/plans",

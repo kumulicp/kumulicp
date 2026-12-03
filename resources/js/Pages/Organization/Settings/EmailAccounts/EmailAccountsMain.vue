@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link } from '@inertiajs/vue3'
 
 </script>
@@ -7,13 +8,18 @@ import { Link } from '@inertiajs/vue3'
     <title>{{ $t('organization.emailAccounts.emailAccounts') }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('organization.emailAccounts.emailAccounts') }}</va-card-title>
+    <settings-header
+      :title="$t('organization.emailAccounts.emailAccounts')"
+      :subtitle="subtitle"
+      icon="mail"
+    />
     <va-card-content>
       <va-tabs v-model="value" hide-slider>
         <template #tabs>
           <Link v-for="(tab, index) in tabs" :href="tab.url" :key="index"><va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab></Link>
         </template>
       </va-tabs>
+      <va-separator class="mb-4" />
       <slot />
     </va-card-content>
   </va-card>
@@ -44,12 +50,20 @@ export default {
       tabs,
       value
     }
+  },
+  computed: {
+    // How many there are of what the open tab lists, read from the page itself
+    subtitle () {
+      const props = this.$page.props
+      if (props.accounts) {
+        return this.$t('organization.emailAccounts.accountCount', props.accounts.length)
+      }
+      if (props.forwarders) {
+        return this.$t('organization.emailAccounts.forwarderCount', props.forwarders.length)
+      }
+
+      return ''
+    }
   }
 }
 </script>
-
-<style lang="scss">
-  .va-table {
-    width: 100%;
-  }
-</style>

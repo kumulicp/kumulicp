@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppStatusIcon from '@/components/App/AppStatusIcon.vue'
+import EntityTile from '@/components/EntityTile.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, useForm, router } from '@inertiajs/vue3'
 
 </script>
@@ -10,88 +12,94 @@ import { Link, useForm, router } from '@inertiajs/vue3'
     <title>{{ $t('organization.apps.appsTitle') }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('organization.apps.appsTitle') }}</va-card-title>
+    <settings-header
+      :title="$t('organization.apps.appsTitle')"
+      :subtitle="$t('organization.apps.appCount', apps.length)"
+      icon="apps"
+    >
+      <template v-if="$page.props.auth.status !== 'deactivated'" #actions>
+        <Link href="/discover"><va-button icon="explore">{{ $t('organization.apps.discoverMore') }}</va-button></Link>
+      </template>
+    </settings-header>
+
     <va-card-content>
-      <div v-if="$page.props.auth.status !== 'deactivated'" class="row justify-center">
-        <Link href="/discover"><va-button class="">{{ $t('organization.apps.discoverMore') }}</va-button></Link>
-      </div>
-      <div class="va-table-responsive">
-        <va-scroll-container
-          color="primary"
-          horizontal
-        >
-          <table class="va-table va-table--hoverable mt-3">
-            <thead>
-              <tr>
-                <th style="width: 1%" class="va-text-center">{{ $t('status.enabled') }}</th>
-                <th>{{ $t('admin.apps.appWord') }}</th>
-                <th v-if="multiple_orgs">{{ $t('organization.organization') }}</th>
-                <th v-if="$page.props.auth.status !== 'deactivated'" style="width: 30rem" class="va-text-right"></th>
-                <th v-if="$page.props.auth.status !== 'deactivated'" style="width: 1%" class="va-text-center hidden xl:table-cell"></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(app, i) in apps" :key="i">
-                <td class="va-text-center" style="vertical-align: middle">
-                  <app-status-icon :status="app.status" :maintenance="app.maintenance" />
-                </td>
-                <td class="vertical-middle">
-                  <Link :href="'/apps/'+app.id+'/edit'" v-if="$page.props.auth.status !== 'deactivated' && !deactivated_statuses.includes(app.status)">
-                    {{ app.name }}
-                  </Link>
-                  <div v-else>
-                    {{ app.name }}
+      <va-scroll-container class="data-table-box" horizontal>
+        <table class="data-table data-table--hoverable">
+          <thead>
+            <tr>
+              <th>{{ $t('admin.apps.appWord') }}</th>
+              <th v-if="multiple_orgs">{{ $t('organization.organization') }}</th>
+              <th v-if="$page.props.auth.status !== 'deactivated'" class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="app in apps" :key="app.id">
+              <td>
+                <div class="data-table__person">
+                  <entity-tile :image="'/images/'+app.slug+'.png'" :name="app.name">
+                    <template #badge>
+                      <app-status-icon :status="app.status" :maintenance="app.maintenance" />
+                    </template>
+                  </entity-tile>
+                  <div class="data-table__stack">
+                    <Link v-if="isOpen(app)" :href="'/apps/'+app.id+'/edit'" class="data-table__name">{{ app.name }}</Link>
+                    <span v-else class="data-table__name">{{ app.name }}</span>
+                    <Link v-if="app.manage_url" :id="'manage-'+app.id" :href="app.manage_url" class="data-table__sub">
+                      {{ $t('organization.apps.manage') }}
+                    </Link>
+                    <span v-if="app.maintenance && app.status === 'active'" :id="'maintenance-'+app.id" class="data-table__sub">
+                      {{ $t('organization.apps.maintenanceMode') }}
+                    </span>
+                    <span v-for="(task, index) in app.tasks" :key="index" class="data-table__sub">
+                      {{ task.description }}
+                    </span>
                   </div>
-                  <Link v-if="app.manage_url" :id="'manage-'+app.id" :href="app.manage_url" class="manage-link">
-                    {{ $t('organization.apps.manage') }}
-                  </Link>
-                  <va-list-item-label v-if="app.maintenance && app.status === 'active'" :id="'maintenance-'+app.id" caption>
-                    {{ $t('organization.apps.maintenanceMode') }}
-                  </va-list-item-label>
-                  <va-list-item-label caption v-for="(task, index) in app.tasks" :key="index">
-                    {{ task.description }}
-                  </va-list-item-label>
-                </td>
-                <td v-if="multiple_orgs" class="vertical-middle">
-                  {{ app.organization.name }}
-                </td>
-                <td class="va-text-right vertical-middle hidden xl:table-cell">
-                  <template v-if="$page.props.auth.status !== 'deactivated' && !deactivated_statuses.includes(app.status)">
+                </div>
+              </td>
+              <td v-if="multiple_orgs" class="data-table__muted">{{ app.organization.name }}</td>
+              <td v-if="$page.props.auth.status !== 'deactivated'" class="data-table__shrink">
+                <div class="data-table__actions">
+                  <template v-if="isOpen(app)">
                     <a v-if="app.address && app.has_admin_address" :href="app.address" target="_blank">
-                      {{ $t('organization.apps.visitWebsite') }}
+                      <va-button
+                        preset="plain"
+                        icon="open_in_new"
+                        :title="$t('organization.apps.visitWebsite')"
+                        :aria-label="$t('organization.apps.visitWebsite')"
+                      />
                     </a>
-                    <a v-else-if="app.address && ! app.has_admin_address" :href="app.address" target="_blank">
-                      {{ $t('organization.apps.loginToApp') }}
+                    <a v-else-if="app.address" :href="app.address" target="_blank">
+                      <va-button
+                        preset="plain"
+                        icon="login"
+                        :title="$t('organization.apps.loginToApp')"
+                        :aria-label="$t('organization.apps.loginToApp')"
+                      />
                     </a>
-                    <a v-if="app.has_admin_address" :href="app.admin_address" class="ml-3" target="_blank">
-                      {{ $t('organization.apps.loginToApp') }}
+                    <a v-if="app.has_admin_address" :href="app.admin_address" target="_blank">
+                      <va-button
+                        preset="plain"
+                        icon="login"
+                        :title="$t('organization.apps.loginToApp')"
+                        :aria-label="$t('organization.apps.loginToApp')"
+                      />
                     </a>
                   </template>
-                </td>
-                <td class="va-text-center vertical-middle hidden xl:table-cell">
                   <va-button
+                    preset="plain"
                     color="danger"
-                  :disabled="deactivated_statuses.includes(app.status)"
-                  @click="deactivateApp(app)">
-                  {{ $t('plan.deactivate') }}
-                  </va-button>
-                </td>
-              <td class="xl:hidden va-text-right">
-                <va-button-dropdown
-                  id="actions"
-                  :label="$t('organization.apps.actions')"
-                >
-                  <a v-if="app.address && app.has_admin_address" :href="app.address" target="_blank" class="mr-3"><div class="py-1">{{ $t('organization.apps.visitWebsite') }}</div></a>
-                  <a v-else-if="app.address && ! app.has_admin_address" :href="app.address" target="_blank" class="mr-3"><div class="py-1">{{ $t('organization.apps.loginToApp') }}</div></a>
-                  <a v-if="app.has_admin_address" :href="app.admin_address" target="_blank" class="mr-3"><div class="py-1">{{ $t('organization.apps.loginToApp') }}</div></a>
-                  <a href="#" @click="deactivateApp(app)"><div class="py-1" color="danger">{{ $t('modal.deactivate') }}</div></a>
-                </va-button-dropdown>
+                    icon="power_settings_new"
+                    :disabled="deactivated_statuses.includes(app.status)"
+                    :title="$t('plan.deactivate')"
+                    :aria-label="$t('plan.deactivate')"
+                    @click="deactivateApp(app)"
+                  />
+                </div>
               </td>
-              </tr>
-            </tbody>
-          </table>
-        </va-scroll-container>
-      </div>
+            </tr>
+          </tbody>
+        </table>
+      </va-scroll-container>
     </va-card-content>
   </va-card>
   <va-modal v-model="showDeactivateModal" hide-default-actions>
@@ -142,6 +150,10 @@ export default {
     clearInterval(this.interval)
   },
   methods: {
+    // An app that can be opened and changed: not one that is being set up, updated or taken away
+    isOpen (app) {
+      return this.$page.props.auth.status !== 'deactivated' && !this.deactivated_statuses.includes(app.status)
+    },
     deactivateApp (app) {
       this.showDeactivateModal = true
       this.appToDeactivate = app
@@ -152,6 +164,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-</style>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import EmailAccountsLayout from './EmailAccountsMain.vue'
+import ListSearch from '@/components/ListSearch.vue'
 import MailboxAliases from '@/components/MailboxAliases.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { useForm } from '@inertiajs/vue3'
 
 </script>
@@ -10,52 +12,68 @@ import { useForm } from '@inertiajs/vue3'
     <title>{{ $t('organization.emailAccounts.emailAccounts') }} - Control Panel</title>
   </Head>
   <div class="web-domains-domains">
-    <div class="row justify-center">
-      <va-button class="mb-3" v-if="can.add_email_accounts" @click="showAddEmailAccount = true">{{ $t('organization.emailAccounts.createEmail') }}</va-button>
-    </div>
-    <va-alert
-      outline
-      >{{ $t('organization.emailAccounts.createEmailWarning') }}</va-alert
-    >
-    <template v-if="accounts.length === 0">
-      <div class="row m-5">
-        <div class="flex lg12 va-text-center mt-4">
-          <va-icon name="fa-envelopes-bulk" style="color: var(--va-list-item-label-caption-color)" size="5rem" />
-        </div>
-        <div class="flex lg12 va-text-center mb-4">
-          <h2 class="va-h2" style="color: var(--va-list-item-label-caption-color)">{{ $t('organization.emailAccounts.noEmailAccounts') }}</h2>
-        </div>
+    <va-alert color="info" icon="info" border="left" class="mb-4">{{ $t('organization.emailAccounts.createEmailWarning') }}</va-alert>
+
+    <div class="list-toolbar">
+      <list-search v-if="accounts.length > 0" v-model="search" />
+      <div v-if="can.add_email_accounts" class="list-toolbar__actions">
+        <va-button icon="add" @click="showAddEmailAccount = true">{{ $t('organization.emailAccounts.createEmail') }}</va-button>
       </div>
-    </template>
-    <div v-else class="table-wrapper">
-      <va-scroll-container horizontal>
-        <table class="va-table va-table--hoverable mt-3">
+    </div>
+
+    <div v-if="accounts.length === 0" class="data-table-empty">
+      <va-icon name="mail" size="2rem" />
+      <div>{{ $t('organization.emailAccounts.noEmailAccounts') }}</div>
+    </div>
+    <div v-else-if="filteredAccounts.length === 0" class="data-table-empty">
+      <va-icon name="search_off" size="2rem" />
+      <div>{{ $t('common.noMatches') }}</div>
+    </div>
+    <template v-else>
+      <va-scroll-container class="data-table-box" horizontal>
+        <table class="data-table data-table--hoverable">
           <thead>
             <tr>
-              <th style="width: 1%"></th>
-              <th style="width: 10%">{{ $t('organization.emailAccounts.name') }}</th>
-              <th style="width: 90%">{{ $t('organization.emailAccounts.email') }}</th>
-              <th></th>
+              <th>{{ $t('organization.emailAccounts.name') }}</th>
+              <th>{{ $t('organization.emailAccounts.email') }}</th>
+              <th class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="account in accounts.slice((curPageValue - 1), (curPageValue - 1 + pageSize))" :key="account.email">
+            <tr v-for="account in pagedAccounts" :key="account.email">
               <td>
-                <va-icon name="fa-edit" class="clickable-icon" color="primary" @click="showEditEmailAccountModal(account)" />
+                <div class="data-table__person">
+                  <user-avatar :name="account.name" size="2.25rem" />
+                  <span class="data-table__name">{{ account.name }}</span>
+                </div>
               </td>
-              <td>{{ account.name }}</td>
-              <td>{{ account.email }}</td>
-              <td>
-                <va-icon name="entypo-cancel" class="clickable-icon" color="danger" @click="showRemoveEmailAccountModal(account.email)" />
+              <td class="data-table__muted">{{ account.email }}</td>
+              <td class="data-table__shrink">
+                <div class="data-table__actions">
+                  <va-button
+                    preset="plain"
+                    icon="edit"
+                    :title="$t('common.edit')"
+                    :aria-label="$t('common.edit')"
+                    @click="showEditEmailAccountModal(account)"
+                  />
+                  <va-button
+                    preset="plain"
+                    color="danger"
+                    icon="delete"
+                    :title="$t('common.delete')"
+                    :aria-label="$t('common.delete')"
+                    @click="showRemoveEmailAccountModal(account.email)"
+                  />
+                </div>
               </td>
             </tr>
           </tbody>
         </table>
       </va-scroll-container>
 
-      <va-pagination v-if="accounts.length > pageSize" class="mt-3 mb-3 justify-center" v-model="curPageValue" :total="accounts.length" :direction-links="false" :page-size="pageSize" />
-
-    </div>
+      <va-pagination v-if="pages > 1" v-model="curPageValue" class="mt-4 justify-center" :pages="pages" input />
+    </template>
   </div>
   <va-modal
     v-model="showRemoveEmailAccount"
@@ -201,6 +219,7 @@ export default {
     return {
       curPageValue: 1,
       pageSize: 10,
+      search: '',
       showAddEmailAccount: false,
       removeEmailAccount: '',
       showRemoveEmailAccount: false,
@@ -222,9 +241,39 @@ export default {
     }
   },
   computed: {
+    // Every account whose name or address has the search in it
+    filteredAccounts () {
+      const search = this.search.trim().toLowerCase()
+      if (search === '') {
+        return this.accounts
+      }
+
+      return this.accounts.filter((account) => [account.name, account.email]
+        .some((value) => (value ?? '').toLowerCase().includes(search)))
+    },
+    pages () {
+      return Math.ceil(this.filteredAccounts.length / this.pageSize)
+    },
+    pagedAccounts () {
+      const start = (this.curPageValue - 1) * this.pageSize
+
+      return this.filteredAccounts.slice(start, start + this.pageSize)
+    },
     // From the page's own data, so an alias added or removed shows without closing the dialog
     currentAliases () {
       return this.accounts.find(account => account.email === this.editEmailAccount.email)?.aliases ?? []
+    }
+  },
+  watch: {
+    // A new search starts on its first page, which always exists
+    search () {
+      this.curPageValue = 1
+    },
+    // So does a list that got shorter (the last account on a page was removed)
+    pages (value) {
+      if (this.curPageValue > Math.max(1, value)) {
+        this.curPageValue = Math.max(1, value)
+      }
     }
   },
   methods: {
@@ -250,14 +299,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-  .clickable-icon {
-    transition: 0.3s;
-
-    &:hover {
-      opacity: 0.25;
-      cursor: pointer;
-    }
-  }
-</style>

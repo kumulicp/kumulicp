@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import EntityTile from '@/components/EntityTile.vue'
+import ListSearch from '@/components/ListSearch.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, useForm } from '@inertiajs/vue3'
 
 </script>
@@ -9,95 +12,109 @@ import { Link, useForm } from '@inertiajs/vue3'
     <title>{{ $t('organization.groups.groups') }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('organization.groups.groups') }} </va-card-title>
-    <va-card-content>
-      <div v-if="$page.props.auth.status !== 'deactivated'" class="row justify-center">
-        <va-button id="addGroup" @click="showAddGroup = !showAddGroup">{{ $t('organization.groups.createGroup') }}</va-button>
-      </div>
-      <va-modal v-model="showAddGroup" no-outside-dismiss no-padding>
-        <template #content="{ ok }">
-          <form @submit.prevent="save()">
-            <va-card-title>{{ $t('organization.groups.addGroup') }}</va-card-title>
-            <va-card-content>
-              <va-input v-model="form.name"
-                id="name"
-                immediateValidation
-                required-mark :label="$t('organization.groups.groupName')"
-                class="mb-3"
-                :error="$page.props.errors.name"
-                :error-messages="$page.props.errors.name" />
-              <va-select v-model="form.category"
-                id="category"
-                required-mark
-                immediateValidation
-                :label="$t('organization.groups.groupType')"
-                :options="categoryOptions"
-                text-by="text"
-                value-by="value"
-                :placeholder="form.category.text"
-                :error="$page.props.errors.category"
-                :error-messages="$page.props.errors.category" />
-            </va-card-content>
-            <va-card-actions align="right">
-              <va-button color="textInverted" :disabled="form.processing" @click="ok">{{ $t('common.cancel') }}</va-button>
-              <va-button type="submit" id="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.submit') }}</va-button>
-            </va-card-actions>
-          </form>
-        </template>
-      </va-modal>
-      <template v-if="groups.length === 0">
-        <div class="row m-5">
-          <div class="flex lg12 va-text-center mt-4">
-            <va-icon name="fa-user-group" style="color: var(--va-list-item-label-caption-color)"  size="5rem" />
-          </div>
-        </div>
-        <div class="row">
-          <div class="flex lg12 va-text-center mb-1">
-            <h2 class="va-h2 mb-3 sm12" style="color: var(--va-list-item-label-caption-color)">{{ $t('organization.groups.noGroups') }}</h2>
-          </div>
-        </div>
+    <settings-header
+      :title="$t('organization.groups.groups')"
+      :subtitle="$t('organization.groups.groupCount', groups.length)"
+      icon="groups"
+    >
+      <template #actions>
+        <list-search v-if="groups.length > 0" v-model="search" />
+        <va-button v-if="$page.props.auth.status !== 'deactivated'" id="addGroup" icon="add" @click="showAddGroup = !showAddGroup">{{ $t('organization.groups.createGroup') }}</va-button>
       </template>
-      <va-scroll-container
-        v-else
-        color="warning"
-        horizontal
-      >
-        <table class="va-table va-table--hoverable mt-3">
+    </settings-header>
+
+    <va-card-content>
+      <div v-if="groups.length === 0" class="data-table-empty">
+        <va-icon name="groups" size="2rem" />
+        <div>{{ $t('organization.groups.noGroups') }}</div>
+      </div>
+      <div v-else-if="filteredGroups.length === 0" class="data-table-empty">
+        <va-icon name="search_off" size="2rem" />
+        <div>{{ $t('common.noMatches') }}</div>
+      </div>
+      <va-scroll-container v-else class="data-table-box" horizontal>
+        <table class="data-table data-table--hoverable">
           <thead>
             <tr>
-              <th style="width:20rem">{{ $t('common.name') }}</th>
+              <th>{{ $t('common.name') }}</th>
               <th>{{ $t('organization.groups.category') }}</th>
               <th v-if="multiple_orgs">{{ $t('organization.organization') }}</th>
-              <th style="width:6rem"></th>
+              <th class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="group in groups.slice(initialListValue, (initialListValue + pageSize))" :key="'group' + group.slug" class="table-row">
+            <tr v-for="group in pagedGroups" :key="'group' + group.slug">
               <td>
-                <Link :href="'/groups/'+group.slug+'?organization='+group.organization_id">{{ group.name }}</Link>
+                <div class="data-table__person">
+                  <entity-tile icon="groups" size="2.25rem" />
+                  <Link :href="'/groups/'+group.slug+'?organization='+group.organization_id" class="data-table__name">{{ group.name }}</Link>
+                </div>
               </td>
               <td>
-                {{ group.category }}
+                <va-chip size="small" outline color="textSecondary">{{ group.category }}</va-chip>
               </td>
-              <td v-if="multiple_orgs">
-                {{ group.organization }}
-              </td>
-              <td class="va-text-right">
-                <va-button
-                  color="danger"
-                  :id="'delete-'+group.slug"
-                  @click="showRemoveGroupModal(group)">
-                  {{ $t('common.delete') }}
-                </va-button>
+              <td v-if="multiple_orgs" class="data-table__muted">{{ group.organization }}</td>
+              <td class="data-table__shrink">
+                <div class="data-table__actions">
+                  <Link :href="'/groups/'+group.slug+'?organization='+group.organization_id">
+                    <va-button
+                      preset="plain"
+                      icon="edit"
+                      :title="$t('common.edit')"
+                      :aria-label="$t('common.edit')"
+                    />
+                  </Link>
+                  <va-button
+                    :id="'delete-'+group.slug"
+                    preset="plain"
+                    color="danger"
+                    icon="delete"
+                    :title="$t('common.delete')"
+                    :aria-label="$t('common.delete')"
+                    @click="showRemoveGroupModal(group)"
+                  />
+                </div>
               </td>
             </tr>
           </tbody>
         </table>
       </va-scroll-container>
 
-      <va-pagination v-if="numberOfGroups > pageSize" class="mt-3 mb-3 justify-center" v-model="curPageValue" :pages="pages" input />
+      <va-pagination v-if="pages > 1" v-model="curPageValue" class="mt-4 justify-center" :pages="pages" input />
     </va-card-content>
   </va-card>
+
+  <va-modal v-model="showAddGroup" no-outside-dismiss no-padding>
+    <template #content="{ ok }">
+      <form @submit.prevent="save()">
+        <va-card-title>{{ $t('organization.groups.addGroup') }}</va-card-title>
+        <va-card-content>
+          <va-input v-model="form.name"
+            id="name"
+            immediateValidation
+            required-mark :label="$t('organization.groups.groupName')"
+            class="mb-3"
+            :error="$page.props.errors.name"
+            :error-messages="$page.props.errors.name" />
+          <va-select v-model="form.category"
+            id="category"
+            required-mark
+            immediateValidation
+            :label="$t('organization.groups.groupType')"
+            :options="categoryOptions"
+            text-by="text"
+            value-by="value"
+            :placeholder="form.category.text"
+            :error="$page.props.errors.category"
+            :error-messages="$page.props.errors.category" />
+        </va-card-content>
+        <va-card-actions align="right">
+          <va-button color="textInverted" :disabled="form.processing" @click="ok">{{ $t('common.cancel') }}</va-button>
+          <va-button type="submit" id="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.submit') }}</va-button>
+        </va-card-actions>
+      </form>
+    </template>
+  </va-modal>
   <va-modal v-model="showRemoveGroup" hide-default-actions :title="$t('organization.groups.removeTitle', { name: removeGroup.name })"
     :message="$t('organization.groups.removeMessage', { name: removeGroup.name })">
     <template #footer="{ cancel }">
@@ -123,9 +140,10 @@ export default {
     return {
       curPageValue: 1,
       pageSize: 10,
+      search: '',
       showAddGroup: false,
       showRemoveGroup: false,
-      removeGroup: '',
+      removeGroup: {},
       categoryOptions: [
         {
           text: this.$t('organization.groups.department'),
@@ -171,14 +189,35 @@ export default {
       }
       return groups
     },
-    numberOfGroups () {
-      return this.groups.length
+    // Every group whose name, category or organization has the search in it
+    filteredGroups () {
+      const search = this.search.trim().toLowerCase()
+      if (search === '') {
+        return this.groups
+      }
+
+      return this.groups.filter((group) => [group.name, group.category, group.organization]
+        .some((value) => (value ?? '').toLowerCase().includes(search)))
     },
     pages () {
-      return Math.ceil(this.numberOfGroups / this.pageSize)
+      return Math.ceil(this.filteredGroups.length / this.pageSize)
     },
-    initialListValue () {
-      return (this.curPageValue - 1) * this.pageSize
+    pagedGroups () {
+      const start = (this.curPageValue - 1) * this.pageSize
+
+      return this.filteredGroups.slice(start, start + this.pageSize)
+    }
+  },
+  watch: {
+    // A new search starts on its first page, which always exists
+    search () {
+      this.curPageValue = 1
+    },
+    // So does a list that got shorter (the last group on a page was removed)
+    pages (value) {
+      if (this.curPageValue > Math.max(1, value)) {
+        this.curPageValue = Math.max(1, value)
+      }
     }
   },
   methods: {
@@ -192,22 +231,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-.row-equal .flex {
-  .va-card {
-    height: 100%;
-  }
-}
-
-.groups-list {
-  .va-card {
-    margin-bottom: 0 !important;
-
-    &__title {
-      display: flex;
-      justify-content: space-between;
-    }
-  }
-}
-</style>

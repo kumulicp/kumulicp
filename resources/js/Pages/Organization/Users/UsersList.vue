@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ListSearch from '@/components/ListSearch.vue'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Link, useForm } from '@inertiajs/vue3'
@@ -13,24 +14,14 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
   <Head>
     <title>{{ $t('organization.users.usersTitle') }} - Control Panel</title>
   </Head>
-  <va-card class="users-list mb-4">
+  <va-card class="mb-4">
     <settings-header
       :title="$t('organization.users.usersTitle')"
       :subtitle="$t('organization.users.userCount', users.length)"
       icon="group"
     >
       <template #actions>
-        <va-input
-          v-model="search"
-          class="users-list__search"
-          :placeholder="$t('organization.users.searchUsers')"
-          :aria-label="$t('common.search')"
-          clearable
-        >
-          <template #prependInner>
-            <va-icon name="search" size="small" color="textSecondary" />
-          </template>
-        </va-input>
+        <list-search v-model="search" :placeholder="$t('organization.users.searchUsers')" />
         <va-button v-if="can.add_user" id="createUser" icon="person_add" @click="showAddUser = !showAddUser">{{ $t('organization.users.createUser') }}</va-button>
       </template>
     </settings-header>
@@ -41,7 +32,7 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
         <div>{{ $t('organization.users.noUsersFound') }}</div>
       </div>
       <va-scroll-container v-else class="data-table-box" horizontal>
-        <table class="data-table data-table--hoverable users-table">
+        <table class="data-table data-table--hoverable">
           <thead>
             <tr>
               <th>{{ $t('common.name') }}</th>
@@ -53,13 +44,13 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
           <tbody>
             <tr v-for="user in pagedUsers" :key="user.id">
               <td>
-                <div class="users-table__person">
+                <div class="data-table__person">
                   <user-avatar :name="user.name" size="2.25rem" />
-                  <Link :href="user.links.show" class="users-table__name">{{ user.name }}</Link>
+                  <Link :href="user.links.show" class="data-table__name">{{ user.name }}</Link>
                 </div>
               </td>
               <td>
-                <div class="users-table__email">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <a :href="'mailto:'+(user.org_email || user.personal_email)" class="data-table__muted">{{ user.org_email || user.personal_email }}</a>
                   <va-chip v-if="user.recovery_missing" size="small" color="warning" icon="warning">{{ $t('recoveryEmail.missingBadge') }}</va-chip>
                 </div>
@@ -68,7 +59,7 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
                 <va-chip size="small" outline color="textSecondary">{{ user.access_type }}</va-chip>
               </td>
               <td class="data-table__shrink">
-                <div class="users-table__actions">
+                <div class="data-table__actions">
                   <template v-if="can.active">
                     <Link :href="user.links.edit">
                       <va-button
@@ -241,39 +232,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-  .users-list__search {
-    width: 16rem;
-    max-width: 100%;
-  }
-
-  .users-table {
-    &__person {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    &__name {
-      font-weight: 600;
-    }
-
-    &__email {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.25rem 0.5rem;
-    }
-
-    &__actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.25rem;
-
-      .va-button {
-        padding: 0.375rem;
-      }
-    }
-  }
-</style>

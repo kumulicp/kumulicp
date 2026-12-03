@@ -99,6 +99,7 @@
     "soundsGood": "¡Suena bien!",
     "copy": "Copiar",
     "search": "Buscar",
+    "noMatches": "Nada coincide con tu búsqueda.",
     "close": "Cerrar"
   },
   "modal": {
@@ -1407,6 +1408,8 @@
     },
     "apps": {
       "manage": "Gestionar",
+      "appCount": "{n} aplicación | {n} aplicaciones",
+      "visitWebsiteTitle": "Visitar el sitio web",
       "loginPassword": "Contraseña de Inicio de Sesión",
       "recommendPasswordChange": "Se recomienda cambiar esta contraseña al iniciar sesión",
       "settingsTitle": "Configuración de la Aplicación",
@@ -1502,6 +1505,7 @@
     },
     "groups": {
       "addGroup": "Agregar Grupo",
+      "groupCount": "{n} grupo | {n} grupos",
       "category": "Categoría",
       "createGroup": "Crear Grupo",
       "deletingNextcloudFolder": "Eliminando Carpeta de Equipo de Nextcloud",
@@ -1544,6 +1548,9 @@
       "emailAccounts": "Cuentas de Correo",
       "emailForwarders": "Reenviadores de Correo",
       "accounts": "Cuentas",
+      "accountCount": "{n} cuenta | {n} cuentas",
+      "forwarderCount": "{n} reenviador | {n} reenviadores",
+      "noForwarders": "Aún no hay reenviadores.",
       "forwarders": "Reenviadores",
       "createEmail": "Crear Correo",
       "createEmailWarning": "Por favor no uses esto para crear cuentas de correo para personas. Recomendamos crear un nuevo usuario y darle una cuenta de correo a través de su cuenta de usuario. Así podrán cambiar su propia contraseña.",
@@ -1576,6 +1583,8 @@
     "webDomains": {
       "webDomains": "Dominios Web",
       "domains": "Dominios",
+      "domainCount": "{n} dominio | {n} dominios",
+      "noDomains": "Aún no hay dominios.",
       "addDomain": "Agregar Dominio",
       "domainName": "Nombre de Dominio",
       "pointsTo": "Apunta A",
@@ -1741,6 +1750,8 @@
       "includeInParentInvoice": "Incluir en Factura Padre",
       "allowAppActivation": "Permitir que esta organización active aplicaciones (se factura a la principal)",
       "suborganizations": "Suborganizaciones",
+      "suborganizationCount": "{n} suborganización | {n} suborganizaciones",
+      "noSuborganizations": "Aún no hay suborganizaciones.",
       "registration": "Registro",
       "selfRegistrationEnabled": "Permitir Autorregistro",
       "selfRegistrationDescription": "Cuando está habilitado, cualquier persona con el enlace de registro puede unirse a tu organización después de verificar su dirección de correo electrónico.",
@@ -1760,6 +1771,8 @@
     "subscription": {
       "plan": "Plan",
       "plansTitle": "Planes",
+      "planCount": "{n} plan | {n} planes",
+      "plansDescription": "Cada plan y aplicación, y lo que puedes cambiar de él.",
       "organizationPlans": "Planes de la Organización",
       "baseAppName": "Nombre de la Aplicación Base",
       "retired": "Retirada",
@@ -2211,6 +2224,7 @@
   },
   "tickets": {
     "title": "Tickets de soporte",
+    "ticketCount": "{n} ticket | {n} tickets",
     "newTicket": "Nuevo ticket",
     "documentation": "documentación",
     "assignedTo": "Asignado a",

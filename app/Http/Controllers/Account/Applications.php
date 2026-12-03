@@ -29,7 +29,7 @@ class Applications extends Controller
     public function index()
     {
         $organization = Organization::account();
-        $apps = Organization::apps(['organization', 'version']);
+        $apps = Organization::apps(['organization', 'version', 'application']);
         // An admin of a single-organization install manages an app from the same list
         $can_manage = Tenancy::isSingle() && Gate::allows('admin');
 
@@ -41,6 +41,7 @@ class Applications extends Controller
                     return [
                         'id' => $app->id,
                         'name' => $app->label,
+                        'slug' => $app->application->slug,
                         'has_admin_address' => ! is_null($app->version->admin_path),
                         'status' => $app->status,
                         'maintenance' => $app->inMaintenance(),

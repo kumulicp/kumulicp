@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import EntityTile from '@/components/EntityTile.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, router } from '@inertiajs/vue3'
 import NewDomainModal from './modals/NewDomainModal.vue'
 
@@ -9,55 +11,72 @@ import NewDomainModal from './modals/NewDomainModal.vue'
     <title>{{ $t('organization.webDomains.domains') }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('organization.webDomains.webDomains') }}</va-card-title>
-    <va-card-content>
-      <div v-if="can.register_domains || can.transfer_domains" class="row justify-center">
-        <va-button v-if="can.add_domains" id="addDomain" class="" @click="showAddDomain = !showAddDomain">{{ $t('organization.webDomains.addDomain') }}</va-button>
-        <new-domain-modal :showModal="showAddDomain" @update:showModal="showAddDomain = $event" />
-      </div>
-      <div v-else-if="can.connect_domains"  class="row justify-center">
-        <Link id="connect" href="/settings/domains/connect">
-          <va-button id="addDomain">{{ $t('organization.webDomains.addDomain') }}</va-button>
+    <settings-header
+      :title="$t('organization.webDomains.webDomains')"
+      :subtitle="$t('organization.webDomains.domainCount', meta.total)"
+      icon="language"
+    >
+      <template v-if="addMode" #actions>
+        <va-button v-if="addMode === 'modal'" id="addDomain" icon="add" @click="showAddDomain = !showAddDomain">{{ $t('organization.webDomains.addDomain') }}</va-button>
+        <Link v-else id="connect" href="/settings/domains/connect">
+          <va-button id="addDomain" icon="add">{{ $t('organization.webDomains.addDomain') }}</va-button>
         </Link>
+      </template>
+    </settings-header>
+
+    <va-card-content>
+      <div v-if="domains.length === 0" class="data-table-empty">
+        <va-icon name="language" size="2rem" />
+        <div>{{ $t('organization.webDomains.noDomains') }}</div>
       </div>
-      <div class="web-domains-domains">
-        <div class="table-wrapper">
-          <va-scroll-container
-            color="primary"
-            horizontal
-          >
-            <table class="va-table va-table--hoverable mt-3">
-              <thead>
-                <tr>
-                  <th style="width: 20%">{{ $t('organization.webDomains.domainName') }}</th>
-                  <th style="width: 20%">{{ $t('organization.webDomains.pointsTo') }}</th>
-                  <th v-if="suborganization_count > 0">{{ $t('organization.organization') }}</th>
-                  <th>{{ $t('organization.webDomains.registered') }}</th>
-                  <th>{{ $t('organization.webDomains.expires') }}</th>
-                  <th>{{ $t('admin.apps.status') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="domain in domains" :key="domain.name">
-                  <td>
-                    <Link :href="'/settings/domains/'+domain.name">{{ domain.name }}</Link>
-                    <span v-if="domain.email_status === 'activating'" style="color: var(--va-list-item-label-caption-color)"> - {{ $t('organization.webDomains.emailActivating') }}<span v-if="domain.type === 'custom'">. {{ $t('organization.webDomains.confirmDnsSettings') }}</span></span>
-                    <span v-else-if="domain.email_status === 'waiting_dns' && domain.type === 'organization'" style="color: var(--va-list-item-label-caption-color)"> - {{ $t('organization.webDomains.waitingDns') }}</span>
-                  </td>
-                  <td><Link :href="'/apps/'+domain.app.id+'/edit'">{{ domain.app.name }}</Link></td>
-                  <td v-if="suborganization_count > 0">{{ domain.organization.name }}</td>
-                  <td>{{ domain.registered }}</td>
-                  <td>{{ domain.expires }}</td>
-                  <td>{{ domain.status }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </va-scroll-container>
-          <va-pagination v-if="meta.total > pageSize" class="mt-3 mb-3 justify-center" v-model="curPageValue" :pages="pages" input @update:modelValue="changePage" />
-        </div>
-      </div>
+      <va-scroll-container v-else class="data-table-box" horizontal>
+        <table class="data-table data-table--hoverable">
+          <thead>
+            <tr>
+              <th>{{ $t('organization.webDomains.domainName') }}</th>
+              <th>{{ $t('organization.webDomains.pointsTo') }}</th>
+              <th v-if="suborganization_count > 0">{{ $t('organization.organization') }}</th>
+              <th>{{ $t('organization.webDomains.registered') }}</th>
+              <th>{{ $t('organization.webDomains.expires') }}</th>
+              <th>{{ $t('admin.apps.status') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="domain in domains" :key="domain.name">
+              <td>
+                <div class="data-table__person">
+                  <entity-tile icon="language" size="2.25rem" />
+                  <div class="data-table__stack">
+                    <Link :href="'/settings/domains/'+domain.name" class="data-table__name">{{ domain.name }}</Link>
+                    <span v-if="domain.email_status === 'activating'" class="data-table__sub">
+                      {{ $t('organization.webDomains.emailActivating') }}<template v-if="domain.type === 'custom'">. {{ $t('organization.webDomains.confirmDnsSettings') }}</template>
+                    </span>
+                    <span v-else-if="domain.email_status === 'waiting_dns' && domain.type === 'organization'" class="data-table__sub">
+                      {{ $t('organization.webDomains.waitingDns') }}
+                    </span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <Link v-if="domain.app?.id" :href="'/apps/'+domain.app.id+'/edit'">{{ domain.app.name }}</Link>
+                <span v-else class="data-table__muted">—</span>
+              </td>
+              <td v-if="suborganization_count > 0" class="data-table__muted">{{ domain.organization.name }}</td>
+              <td class="data-table__muted">{{ domain.registered || '—' }}</td>
+              <td class="data-table__muted">{{ domain.expires || '—' }}</td>
+              <td>
+                <va-chip size="small" :color="statusColor(domain.status)" class="domain-status">{{ domain.status }}</va-chip>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </va-scroll-container>
+
+      <va-pagination v-if="meta.pages > 1" v-model="curPageValue" class="mt-4 justify-center" :pages="meta.pages" input @update:modelValue="changePage" />
     </va-card-content>
   </va-card>
+
+  <new-domain-modal v-if="can.register_domains || can.transfer_domains" :showModal="showAddDomain" @update:showModal="showAddDomain = $event" />
 </template>
 
 <script lang="ts">
@@ -74,12 +93,24 @@ export default {
   data () {
     return {
       curPageValue: this.meta.page,
-      pages: this.meta.pages,
-      pageSize: 20,
       showAddDomain: false
     }
   },
+  computed: {
+    // How a new domain is added: registering or transferring one opens a dialog, connecting one has a page
+    addMode () {
+      if (this.can.register_domains || this.can.transfer_domains) {
+        return this.can.add_domains ? 'modal' : null
+      }
+
+      return this.can.connect_domains ? 'connect' : null
+    }
+  },
   methods: {
+    // Green once it works, orange while something is still happening to it
+    statusColor (status) {
+      return status === 'active' ? 'success' : 'warning'
+    },
     changePage () {
       const url = location.protocol + '//' + location.host + location.pathname
       router.visit(url + '?page=' + this.curPageValue, { method: 'get', preserveScroll: true })
@@ -89,10 +120,7 @@ export default {
 </script>
 
 <style lang="scss">
-  .va-table {
-    width: 100%;
-  }
-  .va-table tbody tr td{
-    vertical-align: middle;
+  .domain-status {
+    text-transform: capitalize;
   }
 </style>
