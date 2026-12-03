@@ -14,7 +14,7 @@ describe('Group Storage Extension', function () {
 
         // The add group form is covered by the Feature tests: this is about the storage fields on the edit page
         $this->createGroup = fn (string $name) => $this->post('/groups', ['name' => $name, 'category' => 'teams']);
-        $this->toggleStorage = fn ($page) => $page->script("document.querySelector('#demo_group_storage').closest('.va-checkbox__input-container').click()");
+        $this->toggleStorage = fn ($page) => $page->script("document.querySelector('#demo_group_storage').closest('.va-switch__container').click()");
     });
 
     afterEach(function () {
