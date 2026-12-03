@@ -371,9 +371,13 @@ Rules that keep it honest:
    and the migration first (`SettingValue` reads a pin for every configuration; `IgnoredOverrides` and the migration
    set aside, under `legacy.ignored_overrides`, the overrides of a persistent configuration, which were never read, so
    no app changes for what was typed long ago, and `down()` puts them back; the form and the page lose the flag that
-   said a pin could not be made; the audit reports what was set aside), then the fingerprints and the re-stamp. The
-   re-stamp can tell what an instance's old fingerprint was by folding `legacy.ignored_overrides` back under
-   `override`, which is why they are kept and not dropped.
+   said a pin could not be made; the audit reports what was set aside), then the fingerprints and the re-stamp
+   (`AspectInputs::instanceConfigurations()`: the release and the settings count the values an instance holds that are
+   read, and its overrides, and not a value of a configuration that is neither persistent nor personalized, the
+   release's name or the claim a job found; the migration `restamp_fingerprints_for_live_settings` stamps what was
+   current with the new fingerprint, and leaves what was out of date). The re-stamp tells what an instance's old
+   fingerprint was by folding `legacy.ignored_overrides` back under `override`, which is why they are kept and not
+   dropped, and why it runs after the migration that sets them aside.
 3. **The components and the configuration section.** `SettingField`, `SettingsGroup`, `KeyValueEditor`,
    `SystemSettings`, the settings route and form, and the page's Configuration, Organization options and System
    sections. The Volumes card moves onto the shared parts. `PlanConfigurations` is not changed; it is the next
