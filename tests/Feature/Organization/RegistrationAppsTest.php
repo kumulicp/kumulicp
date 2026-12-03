@@ -11,6 +11,7 @@ use App\AppRole;
 use App\AppVersion;
 use App\Notifications\OrgRegistrationVerification;
 use App\Organization;
+use App\User;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Support\TestSupports;
@@ -20,11 +21,12 @@ use Tests\Support\TestSupports;
  *
  * @param  array<string, mixed>  $application  attributes of the application itself
  * @param  array<string, mixed>  $instance  attributes of the organization's copy of it
+ * @param  array<string, mixed>  $role  attributes of the role registrants are put in
  */
-function appForRegistration(Organization $organization, bool $open = true, array $application = [], array $instance = []): AppInstance
+function appForRegistration(Organization $organization, bool $open = true, array $application = [], array $instance = [], array $role = []): AppInstance
 {
     $application = Application::factory()->create($application);
-    $role = AppRole::factory()->create(['application_id' => $application->id]);
+    $role = AppRole::factory()->create(array_merge(['application_id' => $application->id], $role));
     $version = AppVersion::factory()->create([
         'application_id' => $application->id,
         'roles' => ['order' => [$role->id], 'default_user_groups' => [$role->id]],
@@ -113,4 +115,62 @@ it('keeps the link as the way in, whatever else the email says', function () {
             return str_ends_with($mail->actionUrl, '/register/verify/'.$notification->token);
         },
     );
+});
+
+// -- On the app's page, for the organization's administrators ------------------------------------------
+
+it('tells administrators every app the link hands out, with the role registrants get in each', function () {
+    $files = appForRegistration($this->organization,
+        application: ['name' => 'Files', 'short_description' => 'Shared files for the team'],
+        instance: ['label' => 'Team files'],
+        role: ['name' => 'Member', 'description' => 'Can read and upload files']);
+    appForRegistration($this->organization, application: ['name' => 'Mail'], role: ['name' => 'User', 'description' => 'A mailbox of their own']);
+    appForRegistration($this->organization, open: false, application: ['name' => 'Accounting']);
+
+    $this->actingAs(User::where('username', 'demo')->firstOrFail())
+        ->get("/apps/{$files->id}/edit")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Organization/Apps/AppEdit')
+            ->has('registration_access', 2)
+            ->where('registration_access.0.id', $files->id)
+            ->where('registration_access.0.name', 'Team files')
+            ->where('registration_access.0.description', 'Shared files for the team')
+            ->where('registration_access.0.roles', [['name' => 'Member', 'description' => 'Can read and upload files']])
+            ->where('registration_access.1.name', 'Mail')
+            ->where('registration_access.1.roles', [['name' => 'User', 'description' => 'A mailbox of their own']]));
+});
+
+it('includes the app being edited while its own switch is off, so the page can show what turning it on would hand out', function () {
+    $closed = appForRegistration($this->organization, open: false, application: ['name' => 'Accounting'], role: ['name' => 'Viewer']);
+    appForRegistration($this->organization, application: ['name' => 'Mail']);
+
+    $this->actingAs(User::where('username', 'demo')->firstOrFail())
+        ->get("/apps/{$closed->id}/edit")
+        ->assertInertia(fn ($page) => $page
+            ->where('registration_access', fn ($apps) => collect($apps)->pluck('name')->sort()->values()->all() === ['Accounting', 'Mail'])
+            ->where('registration_access', fn ($apps) => collect($apps)->firstWhere('id', $closed->id)['roles'][0]['name'] === 'Viewer'));
+});
+
+it('keeps roles out of what the public registration page is sent', function () {
+    appForRegistration($this->organization, application: ['name' => 'Files']);
+
+    $this->get('/public/org/demo/register')
+        ->assertInertia(fn ($page) => $page->has('apps.0', fn ($app) => $app->hasAll(['name', 'description'])->missing('roles')->missing('id')));
+});
+
+it('gives the suborganization\'s own link and apps on the page of one of its apps', function () {
+    $suborganization = Organization::factory()->create(['slug' => 'branch', 'parent_organization_id' => $this->organization->id]);
+    appForRegistration($this->organization, application: ['name' => 'Parent mail']);
+    $branch_files = appForRegistration($suborganization, application: ['name' => 'Branch files'], role: ['name' => 'Member']);
+    appForRegistration($suborganization, application: ['name' => 'Branch wiki']);
+
+    // Opened by an administrator of the parent, whose own link hands out only the parent's apps
+    $this->actingAs(User::where('username', 'demo')->firstOrFail())
+        ->get("/apps/{$branch_files->id}/edit")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('app.registration_url', route('public.org.register', ['organization' => 'branch']))
+            ->where('registration_access', fn ($apps) => collect($apps)->pluck('name')->sort()->values()->all() === ['Branch files', 'Branch wiki'])
+            ->where('registration_access', fn ($apps) => collect($apps)->firstWhere('id', $branch_files->id)['roles'][0]['name'] === 'Member'));
 });

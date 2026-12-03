@@ -1725,6 +1725,9 @@
       "selfRegistrationEnabled": "Permitir Autorregistro",
       "selfRegistrationDescription": "Cuando está habilitado, cualquier persona con el enlace de registro puede unirse a tu organización después de verificar su dirección de correo electrónico.",
       "selfRegistrationUrl": "Enlace de Registro",
+      "selfRegistrationAccess": "Quien se registre con el enlace tendrá acceso a:",
+      "selfRegistrationAccessDescription": "El enlace es el mismo para todas las aplicaciones con autorregistro activado, por lo que da acceso a todas ellas.",
+      "selfRegistrationRole": "Como {role}",
       "copied": "¡Copiado!",
       "defaultLanguage": "Idioma Predeterminado"
     },
