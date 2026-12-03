@@ -5,7 +5,6 @@ namespace App\Updates\Aspects;
 use App\AppInstance;
 use App\Updates\AspectInputs;
 use App\Updates\Fingerprint;
-use Illuminate\Support\Arr;
 
 /**
  * The configurations the app is given through its update_settings job: the
@@ -29,17 +28,17 @@ class SettingsAspect extends Aspect
         return $app_instance->usesOwnResources();
     }
 
-    public function fingerprint(AppInstance $app_instance): string
+    /**
+     * @param  bool  $live_settings  false gives the fingerprint from before only what is read counted (see AspectInputs)
+     */
+    public function fingerprint(AppInstance $app_instance, bool $live_settings = true): string
     {
         $plan = $app_instance->plan;
 
         return Fingerprint::of([
             'version_id' => $app_instance->version_id,
             'plan' => $plan ? ['id' => $plan->id, 'settings' => AspectInputs::planSettings($app_instance, $this->key())] : null,
-            'instance' => [
-                'configurations' => AspectInputs::configurations($app_instance, (array) $app_instance->setting('configurations'), $this->key()),
-                'override' => AspectInputs::configurations($app_instance, Arr::except((array) $app_instance->setting('override', []), ['pvc']), $this->key()),
-            ],
+            'instance' => AspectInputs::instanceConfigurations($app_instance, $this->key(), $live_settings, ['pvc']),
             'features' => AspectInputs::features($app_instance, $this->key()),
         ]);
     }

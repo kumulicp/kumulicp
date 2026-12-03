@@ -7,8 +7,12 @@ use App\AppPlan;
 use App\Integrations\Applications\AppFeature;
 use App\Support\Billing\PlanPriceBackfill;
 use App\Support\Facades\Application;
+use App\Support\InstanceSettings\IgnoredOverrides;
+use App\Support\InstanceSettings\InstanceSettings;
+use App\Support\InstanceSettings\InstanceSettingsForm;
 use App\Updates\Steps\FeatureActionStep;
 use Illuminate\Support\Arr;
+use Throwable;
 
 /**
  * Which aspect the plan's and the instance's configurations and features
@@ -135,6 +139,67 @@ class AspectInputs
         }
 
         return $pricing;
+    }
+
+    /**
+     * What the instance itself holds of the configurations that belong to the aspect, and that something reads: its own
+     * values (not those of a configuration that is neither persistent nor personalized, which nothing reads, and which
+     * would put the app out of date for a change that changes nothing), and its overrides (not the release's name,
+     * which is kept there for the charts, and the claim a job found, and does not change what the app is).
+     *
+     * A name nothing declares is kept: something may read it, as the ERPNext plugin reads its `username`.
+     *
+     * @param  bool  $live  false gives what it was before: everything held, the release's name too, and the overrides that
+     *                      were set aside (IgnoredOverrides) put back, which is how a fingerprint that was stamped is told
+     *                      from one that was not, whatever was moved since
+     * @param  array<int, string>  $drop  with $live false: the keys of `override` that the aspect left out then
+     * @return array{configurations: array<string, mixed>, override: array<string, mixed>}
+     */
+    public static function instanceConfigurations(AppInstance $app_instance, string $aspect, bool $live = true, array $drop = []): array
+    {
+        $settings = (array) $app_instance->settings;
+        $held = (array) Arr::get($settings, 'configurations');
+        $overrides = (array) Arr::get($settings, 'override');
+
+        if (! $live) {
+            $overrides = array_merge($overrides, (array) Arr::get($settings, IgnoredOverrides::KEY));
+
+            return [
+                'configurations' => self::configurations($app_instance, $held, $aspect),
+                'override' => self::configurations($app_instance, Arr::except($overrides, $drop), $aspect),
+            ];
+        }
+
+        return [
+            'configurations' => self::configurations($app_instance, self::read($app_instance, $held), $aspect),
+            'override' => self::configurations($app_instance, Arr::except($overrides, InstanceSettingsForm::OVERRIDE_RESERVED), $aspect),
+        ];
+    }
+
+    /**
+     * The values of the instance's own that are read.
+     *
+     * @param  array<string, mixed>  $held
+     * @return array<string, mixed>
+     */
+    private static function read(AppInstance $app_instance, array $held): array
+    {
+        if ($held === []) {
+            return [];
+        }
+
+        try {
+            $registry = InstanceSettings::for($app_instance);
+        } catch (Throwable) {
+            // What an app declares that cannot be read is not a reason to say nothing of what it holds
+            return $held;
+        }
+
+        return array_filter($held, function ($value, $name) use ($registry) {
+            $configuration = $registry->configuration((string) $name);
+
+            return $configuration === null || $configuration['persistent'] || $configuration['personalized'];
+        }, ARRAY_FILTER_USE_BOTH);
     }
 
     /** The configurations (by name) that belong to the aspect */
