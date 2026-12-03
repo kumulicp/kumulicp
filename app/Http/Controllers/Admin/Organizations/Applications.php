@@ -634,6 +634,8 @@ class Applications extends Controller
             return [
                 'server' => $requirement['server'] ?? null,
                 'reachable' => $requirement['reachable'] ?? true,
+                // The apps that run in its release with a database of their own
+                'children' => $requirement['children'] ?? [],
                 'options' => ServerReach::reachableFromAll($type, [$target])
                     ->filter(fn (Server $server) => ! ($type === 'database'
                         ? ApplicationDatabaseMigrate::blockers($app, $server, with_reach: false)

@@ -5,6 +5,7 @@ namespace App\Actions\Apps\WebMove;
 use App\Actions\ActionResult;
 use App\Actions\Apps\ApplicationWebMove;
 use App\Actions\Steps\Step;
+use App\AppInstance;
 use App\OrgServer;
 use App\Support\Volumes\VolumeHandover;
 use App\Task;
@@ -61,6 +62,14 @@ class SwitchServer extends Step
 
         $app_instance->save();
 
+        // The apps that run in its release, which had their databases copied there too
+        foreach ($task->getValue('child_databases') ?? [] as $child_id => $copy) {
+            if ($child = AppInstance::find($child_id)) {
+                $child->database_server()->associate(OrgServer::findOrFail($copy['target_org_server_id']));
+                $child->save();
+            }
+        }
+
         // Only the release: it is done when the release is running there. The app's settings job comes after, once
         // that is known (RunSettingsJob): started with it, it would run against a release that is not there yet
         return $this->startUpdate($task, ['release']);
@@ -79,6 +88,16 @@ class SwitchServer extends Step
         if ($database && $previous && $task->app_instance->database_server_id === $database->id) {
             $task->app_instance->database_server()->associate($previous);
             $task->app_instance->save();
+        }
+
+        foreach ($task->getValue('child_databases') ?? [] as $child_id => $copy) {
+            $child = AppInstance::find($child_id);
+
+            // Only one that was pointed at the new server is put back
+            if ($child && $child->database_server_id === (int) $copy['target_org_server_id']) {
+                $child->database_server()->associate(OrgServer::findOrFail($copy['previous_org_server_id']));
+                $child->save();
+            }
         }
 
         $snapshot = $task->getValue('storage_snapshot');

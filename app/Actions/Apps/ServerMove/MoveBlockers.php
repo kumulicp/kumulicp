@@ -175,9 +175,9 @@ class MoveBlockers
      * part of its release go with it: the apps shared from a shared app, and addons (a CiviCRM in a
      * WordPress). Any other app's children, which nothing here knows how to carry, still stop it.
      *
-     * A child with a database of its own is not yet looked after by the move (docs/shared-app-move-plan.md,
-     * phase 3), and neither is the database or sign-in server it would be moved to, so it is refused
-     * rather than moved with a database pointing at the old place.
+     * A child with a database of its own is looked after by the move when it is an addon (ChildDatabases).
+     * The others (ERPNext's sites, which are copied by hand: docs/shared-app-move-plan.md, phase 3) are not
+     * yet, so they are refused rather than moved with a database pointing at the old place.
      *
      * @return array<int, string>
      */
@@ -191,7 +191,7 @@ class MoveBlockers
 
         $reasons = [];
 
-        if ($children->contains(fn (AppInstance $child) => $child->usesOwnResources() && ($child->databasename || $child->database_server_id))) {
+        if ($children->contains(fn (AppInstance $child) => $child->usesOwnResources() && ! $child->isAddonChild() && ($child->databasename || $child->database_server_id))) {
             $reasons[] = self::CHILD_DATABASES_UNSUPPORTED;
         }
 
