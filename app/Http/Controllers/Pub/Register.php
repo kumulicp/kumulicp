@@ -109,6 +109,33 @@ class Register extends Controller
         return $this->sendLink($request, $organization, $registration->email);
     }
 
+    /** The address that was asked about in this browser, if any. */
+    private function pendingEmail(Request $request, Organization $organization): ?string
+    {
+        $email = $request->session()->get($this->pendingKey($organization));
+
+        return is_string($email) && $email !== '' ? $email : null;
+    }
+
+    /** Where the address that was asked about is kept, for the page that says the email was sent. */
+    private function pendingKey(Organization $organization): string
+    {
+        return 'org_register_email.'.$organization->slug;
+    }
+
+    private function cooldownKey(Organization $organization, string $email): string
+    {
+        return 'org-register-cooldown:'.$organization->id.':'.sha1(Str::lower($email));
+    }
+
+    /** Seconds before the same address can be sent the email again from the page: 0 when it can. */
+    private function cooldownLeft(Organization $organization, string $email): int
+    {
+        $key = $this->cooldownKey($organization, $email);
+
+        return RateLimiter::tooManyAttempts($key, 1) ? RateLimiter::availableIn($key) : 0;
+    }
+
     private function ipKey(Request $request, Organization $organization): string
     {
         return 'org-register:'.$organization->slug.':'.$request->ip();
@@ -132,6 +159,10 @@ class Register extends Controller
     {
         $pending = redirect()->route('public.org.register.pending', ['organization' => $organization->slug]);
 
+        // What the page that follows shows and sends again, whatever happens below: it says the same
+        // for every address
+        $request->session()->put($this->pendingKey($organization), $email);
+
         // From here an email would go out, so this is the attempt that counts: not a mistyped address
         // or a failed captcha
         RateLimiter::hit($this->ipKey($request, $organization), (int) config('registration.throttle.ip.minutes') * 60);
@@ -143,6 +174,7 @@ class Register extends Controller
             return $pending;
         }
         RateLimiter::hit($email_key, (int) config('registration.throttle.email.minutes') * 60);
+        RateLimiter::hit($this->cooldownKey($organization, $email), (int) config('registration.resend_cooldown_seconds'));
 
         // What the email says is what differs, so only the owner of the address finds out whether it
         // has an account
@@ -161,16 +193,54 @@ class Register extends Controller
         return $pending;
     }
 
-    public function pending(Organization $organization)
+    public function pending(Request $request, Organization $organization)
     {
         $this->abortIfDisabled($organization);
+
+        $email = $this->pendingEmail($request, $organization);
 
         return inertia('Auth/OrgRegisterPending', [
             'organization' => [
                 'name' => $organization->name,
                 'slug' => $organization->slug,
             ],
+            // The address typed a moment ago, so a typo is seen and not searched for in an inbox
+            'email' => $email,
+            'lifetime' => OrgUserRegistration::lifetimeForHumans(),
+            'cooldown' => $email ? $this->cooldownLeft($organization, $email) : 0,
         ]);
+    }
+
+    /**
+     * The same email again, from the page that says it was sent. It goes to the address that was typed
+     * there, through the limits of any other request for a link, and no sooner than the cooldown.
+     */
+    public function resend(Request $request, Organization $organization)
+    {
+        $this->abortIfDisabled($organization);
+
+        $email = $this->pendingEmail($request, $organization);
+
+        // Nothing was asked for in this browser: the start is where to ask
+        if (! $email) {
+            return redirect()->route('public.org.register', ['organization' => $organization->slug]);
+        }
+
+        $pending = redirect()->route('public.org.register.pending', ['organization' => $organization->slug]);
+
+        if ($this->cooldownLeft($organization, $email) > 0) {
+            return $pending;
+        }
+
+        $this->abortIfTooManyAttempts($request, $organization);
+
+        OrganizationFacade::setOrganization($organization);
+
+        if (! (new UserAllowance($organization))->allowedFor($organization->selfRegistrationApps())) {
+            return back()->withErrors(['email' => __('messages.org_registration.full')]);
+        }
+
+        return $this->sendLink($request, $organization, $email);
     }
 
     public function verify(Organization $organization, string $token)

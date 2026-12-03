@@ -45,7 +45,7 @@ class OrgRegistrationComplete extends Notification implements ShouldQueue
         }
 
         $mail_message->line(__('messages.notification.org_registration.welcome_username', ['username' => $user->attribute('username')]))
-            ->action(__('messages.notification.password.set'), url("/public/setpassword/$code"));
+            ->action(__('messages.notification.password.set'), route('public.password.set', ['code' => $code]));
 
         return $mail_message;
     }
@@ -54,7 +54,7 @@ class OrgRegistrationComplete extends Notification implements ShouldQueue
     {
         return [
             'username' => $this->user->attribute('username'),
-            'url' => url("/public/setpassword/{$this->code}"),
+            'url' => route('public.password.set', ['code' => $this->code]),
             'organization' => $this->organization->slug,
         ];
     }
