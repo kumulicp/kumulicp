@@ -71,6 +71,8 @@ defineProps({
   .settings-section {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    // Rows packed at the top if the section is ever taller than its content, instead of spread apart
+    align-content: start;
     gap: 1rem 2.5rem;
     padding: 1.75rem 0;
     border-bottom: 1px solid var(--va-background-border);

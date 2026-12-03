@@ -492,6 +492,9 @@ class Subscription extends Controller
         $stats = $subscription->compileCostStats();
 
         return inertia('Organization/Subscription/SubscriptionView', [
+            'organization' => [
+                'name' => $organization->name,
+            ],
             'stats' => $stats,
             'discount' => Billing::discount(),
             'invoices' => Billing::invoices(),

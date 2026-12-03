@@ -218,6 +218,9 @@ class StripeGateway implements BillingContract
             'due_date' => $this->upcomingInvoiceDueDate($upcoming_invoice),
             'amount_due' => $upcoming_invoice ? '$'.($upcoming_invoice->amount_due / 100) : '$0.00',
             'status' => $this->status(),
+            // What the label says, for the page to pick its colour and icon by: active, trial_period,
+            // grace_period or ended
+            'status_key' => $this->status('key'),
         ];
     }
 
@@ -251,6 +254,7 @@ class StripeGateway implements BillingContract
                 'total' => $invoice->total(),
                 'created' => date('F j, Y', $invoice->created),
                 'status' => $invoice->status == 'paid' ? 'Paid' : 'Not paid',
+                'paid' => $invoice->status == 'paid',
                 'download' => "/subscription/invoice/{$invoice->id}/download",
             ];
         });

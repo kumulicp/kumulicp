@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import BillingSyncNotice from '@/components/BillingSyncNotice.vue'
+import SettingsColumns from '@/components/SettingsColumns.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import PastInvoices from '@/components/Subscription/PastInvoices.vue'
+import UpcomingInvoice from '@/components/Subscription/UpcomingInvoice.vue'
 
 </script>
 
@@ -9,149 +14,127 @@ import BillingSyncNotice from '@/components/BillingSyncNotice.vue'
     <title>{{ $t('organization.subscription.planOverview') }} - Control Panel</title>
   </Head>
   <BillingSyncNotice />
-  <va-card>
-    <va-card-title>{{ $t('organization.subscription.upcomingInvoice') }}</va-card-title>
+  <va-card class="mb-4">
+    <settings-header
+      :title="organization?.name ?? $t('organization.subscription.subscriptionSummary')"
+      :subtitle="organization?.name ? $t('organization.subscription.subscriptionSummary') : ''"
+      icon="receipt_long"
+    />
+
     <va-card-content>
-      <div class="row justify-center">
-        <div class="flex lg3 xs12">
-          <div class="row my-0 py-0">
-            <div class="flex flex-col xs12 va-text-center my-0 py-0">
-              <h1 class="va-h1 my-0 py-0">{{ upcoming_invoice.due_date }}</h1>
+      <upcoming-invoice :upcoming-invoice="upcoming_invoice" />
+
+      <settings-columns>
+        <settings-section
+          stacked
+          icon="request_quote"
+          :title="$t('organization.subscription.invoiceSummary')"
+          :description="$t('organization.subscription.invoiceSummaryDescription')"
+        >
+          <div v-for="(item, index) in stats" :key="index" class="invoice-group">
+            <div class="invoice-group__header">
+              <span class="invoice-group__name">{{ item.name }}</span>
+              <span v-if="item.notice" class="invoice-group__notice">
+                <va-icon name="hourglass_top" size="1rem" />
+                {{ item.notice }}
+              </span>
             </div>
-            <div class="flex flex-col xs12 va-text-center va-text-bold">
-              {{ $t('organization.subscription.dueDate') }}
-            </div>
-          </div>
-        </div>
-        <va-divider vertical />
-        <div class="flex lg3 xs12">
-          <div class="row my-0 py-0">
-            <div class="flex flex-col xs12 va-text-center my-0 py-0">
-            <h1 class="va-h1 my-0 py-0">{{ upcoming_invoice.amount_due }}</h1>
-            </div>
-            <div class="flex flex-col xs12 va-text-center va-text-bold">
-              {{ $t('organization.subscription.amountDue') }}
-            </div>
-          </div>
-        </div>
-        <va-divider vertical />
-        <div class="flex lg3 xs12">
-          <div class="row my-0 py-0">
-            <div class="flex flex-col xs12 va-text-center my-0 py-0">
-              <h1 class="va-h1 my-0 py-0">{{ upcoming_invoice.status }}</h1>
-            </div>
-            <div class="flex flex-col xs12 va-text-center va-text-bold">
-              {{ $t('organization.subscription.subscriptionStatus') }}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="row va-text-center payment_note">
-        <div class="flex flex-col xs12">
-          {{ $t('organization.subscription.paymentNote') }}
-        </div>
-      </div>
-    </va-card-content>
-  </va-card>
-  <div class="row">
-    <div class="flex sm12 lg6 xs12">
-      <va-card class="mb-4 pb-2">
-        <va-card-title>{{ $t('organization.subscription.invoiceSummary') }}</va-card-title>
-        <va-card-content>
-          <template v-for="(item, index) in stats" :key="index">
-            <div class="va-title text-align-center">
-              {{ item.name }}
-            </div>
-            <div v-if="item.notice" class="trial-notice text-align-center mb-2">{{ item.notice }}</div>
-            <va-scroll-container horizontal>
-              <table class="va-table va-table--striped mb-2">
+            <va-scroll-container class="data-table-box" horizontal>
+              <table class="data-table data-table--hoverable">
                 <thead>
                   <tr>
                     <th>{{ $t('organization.subscription.description') }}</th>
-                    <th>{{ $t('organization.subscription.quantity') }}</th>
-                    <th>{{ $t('admin.plans.price') }}</th>
+                    <th class="data-table__number">{{ $t('organization.subscription.quantity') }}</th>
+                    <th class="data-table__number">{{ $t('admin.plans.price') }}</th>
                     <th>{{ $t('organization.subscription.forEvery') }}</th>
-                    <th>{{ $t('organization.subscription.total') }}</th>
+                    <th class="data-table__number">{{ $t('organization.subscription.total') }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(stat, index) in item.stats"
-                    :key="index">
-                    <td style="width: 20rem">{{ stat.label }}</td>
-                    <td>{{ stat.quantity }}</td>
-                    <td><span v-if="stat.price">$</span>{{ stat.price }}</td>
-                    <td>{{ stat.unit }}</td>
-                    <td>${{ stat.total_price }}</td>
+                  <tr v-for="(stat, statIndex) in item.stats" :key="statIndex">
+                    <td>{{ stat.label }}</td>
+                    <td class="data-table__number">{{ stat.quantity }}</td>
+                    <td class="data-table__number"><span v-if="stat.price">$</span>{{ stat.price }}</td>
+                    <td class="data-table__muted">{{ stat.unit }}</td>
+                    <td class="data-table__number">${{ stat.total_price }}</td>
                   </tr>
                 </tbody>
               </table>
             </va-scroll-container>
-          </template>
-          <div v-if="discount.type === 'amount' || discount.type === 'percent'"
-            class="row">
-            <div class="flex xs12 bold">
-              {{ $t('organization.subscription.discount') }}: {{ discount.amount }}
-            </div>
           </div>
-        </va-card-content>
-      </va-card>
-    </div>
-    <div class="flex sm12 lg6 xs12">
-      <va-card class="mb-4 pb-2">
-        <va-card-title>{{ $t('organization.subscription.pastInvoices') }}</va-card-title>
-        <va-card-content>
-          <va-list>
-            <va-list-item
-              v-for="(invoice, index) in invoices"
-              :key="index"
-              class="list__item"
-              >
-              <va-list-item-section>
-                <va-list-item-label>
-                <a :href="invoice.download">{{ invoice.created }}</a>
-                </va-list-item-label>
-              </va-list-item-section>
-              <va-list-item-section>
-                <va-list-item-label>
-                  {{ invoice.total }}
-                </va-list-item-label>
-              </va-list-item-section>
-              <va-list-item-section icon>
-                {{ invoice.status }}
-              </va-list-item-section>
-              <va-divider />
-            </va-list-item>
-          </va-list>
-        </va-card-content>
-      </va-card>
-    </div>
-  </div>
+          <div v-if="discount?.type === 'amount' || discount?.type === 'percent'" class="invoice-discount">
+            <va-icon name="sell" size="1.25rem" color="success" />
+            <span>{{ $t('organization.subscription.discount') }}</span>
+            <b>{{ discount.amount }}</b>
+          </div>
+        </settings-section>
+
+        <past-invoices :invoices="invoices" />
+      </settings-columns>
+    </va-card-content>
+  </va-card>
 </template>
 
 <script lang="ts">
 export default {
   layout: (h, page) => h(AppLayout, [page]),
   props: {
-    stats: Object,
-    invoices: Object,
-    upcoming_invoice: Object,
-    discount: Object
+    organization: Object,
+    stats: {
+      type: Array,
+      default: () => []
+    },
+    invoices: {
+      type: Array,
+      default: () => []
+    },
+    upcoming_invoice: {
+      type: [Object, Array],
+      default: () => ({})
+    },
+    discount: {
+      type: [Object, Array],
+      default: () => ({})
+    }
   }
 }
 </script>
 
-<style>
-  .trial-notice {
-    color: var(--va-secondary);
-    font-size: 0.85rem;
+<style lang="scss">
+  .invoice-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    &__header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+    }
+
+    &__name {
+      font-weight: 600;
+      color: var(--va-text-primary);
+    }
+
+    &__notice {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.875rem;
+      color: var(--va-info);
+    }
   }
-  .payment_note {
-    font-size: 12px
-  }
-  .align-center {
-    text-align: center
-  }
-  .bold {
-    font-weight: bold
+
+  .invoice-discount {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--va-success) 40%, transparent);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--va-success) 6%, transparent);
   }
 </style>

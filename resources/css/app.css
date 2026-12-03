@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/source-sans-3";
 @import "./tickets.css";
+@import "./data-table.css";
 
 @theme {
     --font-sans: "Source Sans 3 Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

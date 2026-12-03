@@ -1,0 +1,85 @@
+/*
+ * A table in a bordered, rounded box: a tinted header row, thin lines between rows. Wrap the table in
+ * the box, a <va-scroll-container class="data-table-box" horizontal> so it scrolls sideways when narrow.
+ *
+ *   <va-scroll-container class="data-table-box" horizontal>
+ *     <table class="data-table data-table--hoverable">...</table>
+ *   </va-scroll-container>
+ *
+ * Cells: .data-table__number for amounts (right-aligned, digits line up), .data-table__muted for
+ * secondary text, .data-table__shrink for a column as narrow as its content (chips, buttons).
+ * .data-table-empty is the dashed box shown in place of a table with no rows.
+ */
+.data-table-box {
+    border: 1px solid var(--va-background-border);
+    border-radius: 0.75rem;
+}
+
+.data-table {
+    width: 100%;
+    min-width: 24rem;
+    /* Separate borders, so the header's corners can follow the box's rounded ones */
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.data-table th {
+    padding: 0.625rem 1rem;
+    background: var(--va-background-element);
+    border-bottom: 1px solid var(--va-background-border);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--va-text-secondary);
+}
+
+.data-table thead th:first-child {
+    border-top-left-radius: 0.75rem;
+}
+
+.data-table thead th:last-child {
+    border-top-right-radius: 0.75rem;
+}
+
+.data-table td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--va-background-border);
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.data-table--hoverable tbody tr:hover td {
+    background: color-mix(in srgb, var(--va-primary) 4%, transparent);
+}
+
+.data-table .data-table__number {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.data-table .data-table__muted {
+    color: var(--va-text-secondary);
+}
+
+.data-table .data-table__shrink {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.data-table-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2rem 1rem;
+    border: 1px dashed var(--va-background-border);
+    border-radius: 0.75rem;
+    color: var(--va-text-secondary);
+}
