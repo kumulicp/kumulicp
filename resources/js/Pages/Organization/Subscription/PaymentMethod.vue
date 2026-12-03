@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import BillingSyncNotice from '@/components/BillingSyncNotice.vue'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { Link, useForm } from '@inertiajs/vue3'
 
 </script>
@@ -41,7 +42,7 @@ import { Link, useForm } from '@inertiajs/vue3'
 
         <ul v-if="managers.length > 0" class="billing-managers">
           <li v-for="manager in managers" :key="manager.id" class="billing-managers__item">
-            <div class="billing-managers__avatar" aria-hidden="true">{{ initials(manager.name) }}</div>
+            <user-avatar :name="manager.name" />
             <div class="billing-managers__text">
               <Link :href="'/users/'+manager.id" class="billing-managers__name">{{ manager.name }}</Link>
               <div v-if="manager.email" class="billing-managers__email">{{ manager.email }}</div>
@@ -177,15 +178,6 @@ export default {
     }
   },
   methods: {
-    // Up to two letters for the avatar: first and last name, or the first two letters of a single one
-    initials (name) {
-      const words = (name ?? '').trim().split(/\s+/).filter(Boolean)
-      if (words.length === 0) {
-        return '?'
-      }
-
-      return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0].slice(0, 2)).toUpperCase()
-    },
     removeBillingManager (manager) {
       this.removeForm.billing_manager = manager
       this.showRemoveBillingManager = true
@@ -232,20 +224,6 @@ export default {
       & + & {
         border-top: 1px solid var(--va-background-border);
       }
-    }
-
-    &__avatar {
-      display: flex;
-      flex-shrink: 0;
-      align-items: center;
-      justify-content: center;
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: 50%;
-      background: color-mix(in srgb, var(--va-primary) 12%, transparent);
-      color: var(--va-primary);
-      font-size: 0.875rem;
-      font-weight: 700;
     }
 
     &__text {

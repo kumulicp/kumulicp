@@ -1808,6 +1808,9 @@
     },
     "users": {
       "usersTitle": "Usuarios",
+      "userCount": "{n} usuario | {n} usuarios",
+      "searchUsers": "Buscar por nombre o correo",
+      "noUsersFound": "Ningún usuario coincide con tu búsqueda.",
       "addUser": "Agregar Usuario",
       "createUser": "Crear Usuario",
       "editUser": "Editar Usuario",
