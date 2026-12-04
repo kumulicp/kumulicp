@@ -5,6 +5,7 @@ import AppsLayout from './AppsLayout.vue'
 import AppDomainFields from '@/components/AppDomainFields.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
 import VolumeCard from '@/components/VolumeCard.vue'
+import FeaturesSettings from '@/components/Settings/FeaturesSettings.vue'
 import InstanceSettings from '@/components/Settings/InstanceSettings.vue'
 import SystemSettings from '@/components/Settings/SystemSettings.vue'
 
@@ -175,6 +176,7 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
     <va-list-separator class="my-3" fit />
     <template v-if="instance_settings">
       <InstanceSettings :groups="instance_settings.groups" :url="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/settings'" />
+      <FeaturesSettings :features="instance_settings.features" :url="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/features/'" />
     </template>
     <section v-if="volumes.length" id="volumes" class="mt-3 mb-4">
       <h3 class="va-h5 mb-3">{{ $t('admin.volumes.title') }}</h3>
