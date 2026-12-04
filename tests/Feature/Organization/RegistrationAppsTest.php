@@ -159,7 +159,7 @@ it('keeps roles out of what the public registration page is sent', function () {
     appForRegistration($this->organization, application: ['name' => 'Files']);
 
     $this->get('/public/org/demo/register')
-        ->assertInertia(fn ($page) => $page->has('apps.0', fn ($app) => $app->hasAll(['name', 'description'])->missing('roles')->missing('id')));
+        ->assertInertia(fn ($page) => $page->has('apps.0', fn ($app) => $app->hasAll(['name', 'slug', 'description'])->missing('roles')->missing('id')));
 });
 
 it('gives the suborganization\'s own link and apps on the page of one of its apps', function () {
