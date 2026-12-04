@@ -4,6 +4,7 @@ use App\AppInstance;
 use App\Services\AppInstance\FeaturesService;
 use App\Support\Facades\Application;
 use App\Support\InstanceSettings\InstanceSettingsForm;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\Applications\PrecedenceFixtures as Fixtures;
 
 /**
@@ -14,6 +15,8 @@ use Tests\Support\Applications\PrecedenceFixtures as Fixtures;
  * The demo app's three features, on a plan that says `enabled`, `optional` and `disabled` of them.
  */
 beforeEach(function () {
+    // The update an override asks for is queued, not run: the fixture app has no web server to run it on
+    Queue::fake();
     setupAccountManagerDriver('db');
     setupFakeServerInterfaces();
 });

@@ -349,7 +349,7 @@ class FeaturesService
      */
     private function write(string $name, array $entry, string $before): void
     {
-        $this->app_instance->updateSettings(["features.{$name}" => $entry]);
+        $this->app_instance->get()->updateSettings(["features.{$name}" => $entry]);
         $this->rebuild();
 
         if ($this->features[$name]['status'] !== $before) {

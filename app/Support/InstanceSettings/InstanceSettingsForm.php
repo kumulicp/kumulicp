@@ -237,7 +237,10 @@ final class InstanceSettingsForm
             $stored = (array) $app_instance->setting("features.{$name}");
             $overridden = ($stored['override'] ?? false) === true;
             $secrets = $feature['class']->secretSettings();
-            $settings = (array) ($overridden ? Arr::get($stored, 'settings') : $feature['settings']);
+            $schema = (array) $feature['class']->admin_settings();
+            // Only what an admin can give it: the rest (the feature's auto settings, worked out per app) is not theirs
+            // to send back, and applyOverride() turns away a setting the feature does not declare
+            $settings = Arr::only((array) ($overridden ? Arr::get($stored, 'settings') : $feature['settings']), array_keys($schema));
 
             return [
                 'name' => $name,
@@ -249,7 +252,7 @@ final class InstanceSettingsForm
                 'overridden' => $overridden,
                 'previous' => $overridden ? Arr::get($stored, 'previous.status') : null,
                 // What an admin can give it: by name, as the feature declares them
-                'schema' => (array) $feature['class']->admin_settings(),
+                'schema' => $schema,
                 'settings' => collect($settings)->map(fn ($value, $key) => in_array($key, $secrets, true) && filled($value) ? self::MASK : $value)->all(),
             ];
         })->values()->all();
