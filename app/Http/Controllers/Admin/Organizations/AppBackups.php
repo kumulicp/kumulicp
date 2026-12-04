@@ -36,6 +36,9 @@ class AppBackups extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
+                'status' => $app->status,
                 'version' => [
                     'id' => $app->version->id,
                     'name' => $app->version->name,

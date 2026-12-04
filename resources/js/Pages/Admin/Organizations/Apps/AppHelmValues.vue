@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppsLayout from './AppsLayout.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
 import { stringify } from 'yaml'
 
 </script>
@@ -8,13 +9,20 @@ import { stringify } from 'yaml'
   <Head>
     <title>{{ $t('admin.apps.helmValuesPageTitle') }}</title>
   </Head>
-  <div v-for="chart in charts" :key="chart.name" class="mb-4">
-    <h5 class="mb-2">{{ chart.name }}</h5>
-    <va-scroll-container color="primary" horizontal>
-      <pre style="max-height: 600px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-word">{{ toYaml(chart.values) }}</pre>
-    </va-scroll-container>
+  <div v-if="!charts.length" class="data-table-empty">
+    <va-icon name="code" size="2rem" />
+    <div>{{ $t('admin.apps.helmValuesEmpty') }}</div>
   </div>
-  <p v-if="!charts.length">{{ $t('admin.apps.helmValuesEmpty') }}</p>
+  <settings-section
+    v-for="chart in charts"
+    :key="chart.name"
+    stacked
+    icon="code"
+    :title="chart.name"
+    :description="$t('admin.apps.helmValuesDescription')"
+  >
+    <pre class="helm-values">{{ toYaml(chart.values) }}</pre>
+  </settings-section>
 </template>
 
 <script lang="ts">
@@ -35,4 +43,18 @@ export default {
 }
 </script>
 
-<style lang="scss"></style>
+<style lang="scss">
+  .helm-values {
+    max-height: 600px;
+    margin: 0;
+    padding: 1rem;
+    overflow: auto;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border: 1px solid var(--va-background-border);
+    border-radius: 0.5rem;
+    background: var(--va-background-element);
+  }
+</style>
