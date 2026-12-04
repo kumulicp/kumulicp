@@ -300,7 +300,7 @@ class FeaturesService
      * whatever the customer chose, and a later change of the plan does not reach it. What the customer had chosen is
      * kept (`previous`), and is what removeOverride() gives back.
      *
-     * @param  'enabled'|'disabled'  $status
+     * @param  string  $status  'enabled' or 'disabled'; anything else is refused
      * @param  array<string, mixed>  $settings  by the names the feature declares in admin_settings()
      */
     public function applyOverride(string $name, string $status, array $settings = []): void
