@@ -22,8 +22,9 @@ class PrecedenceFixtures
      * @param  array<string, mixed>  $plan_configurations  the plan's `configurations`
      * @param  array<string, mixed>  $settings  the instance's own settings
      * @param  array<string, array<string, mixed>>  $additional_configs  configurations the plan adds to the profile's
+     * @param  array<string, string>  $plan_features  what the plan says of each feature, by name: `enabled`, `optional` or `disabled`
      */
-    public static function instance(array $plan_configurations = [], array $settings = [], array $additional_configs = []): AppInstance
+    public static function instance(array $plan_configurations = [], array $settings = [], array $additional_configs = [], array $plan_features = []): AppInstance
     {
         Application::register(new PrecedenceDemoProfile);
 
@@ -41,6 +42,9 @@ class PrecedenceFixtures
                 'standard' => ['max' => 1, 'price' => 0, 'storage' => 1, 'price_id' => null],
                 'configurations' => $plan_configurations,
                 'additionalConfigs' => $additional_configs,
+                'features' => collect($plan_features)->mapWithKeys(fn (string $status, string $name) => [
+                    $name => ['name' => $name, 'status' => $status, 'price' => null, 'price_id' => null, 'settings' => []],
+                ])->all(),
             ],
         ]);
 
@@ -49,6 +53,12 @@ class PrecedenceFixtures
         $app_instance->save();
 
         return $app_instance->fresh();
+    }
+
+    /** What the demo app's three features are on a plan that says each of them in turn */
+    public static function planFeatures(): array
+    {
+        return ['enabled-feature' => 'enabled', 'optional-feature' => 'optional', 'disabled-feature' => 'disabled'];
     }
 
     /**

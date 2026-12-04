@@ -4,6 +4,7 @@ namespace App\Support\InstanceSettings;
 
 use App\AppInstance;
 use App\Support\Facades\Application;
+use App\Support\FeatureChanges;
 use App\Support\Redactor;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * The admin's form for the settings of one app instance: what the page shows, what it accepts and what it writes
@@ -220,6 +222,73 @@ final class InstanceSettingsForm
             'keys' => $keys,
             'undeclared_pins' => Redactor::redact(array_diff_key($pins, $declared)),
         ];
+    }
+
+    /**
+     * What the page shows of the features: what the plan says of each, what the app has, and whether an admin has
+     * overridden the plan for this app (and what the customer had chosen, which taking the override off gives back).
+     * What a feature keeps secret is never sent.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function features(AppInstance $app_instance): array
+    {
+        return collect(Application::instance($app_instance)->features()->rebuild()->all())->map(function (array $feature, string $name) use ($app_instance) {
+            $stored = (array) $app_instance->setting("features.{$name}");
+            $overridden = ($stored['override'] ?? false) === true;
+            $secrets = $feature['class']->secretSettings();
+            $settings = (array) ($overridden ? Arr::get($stored, 'settings') : $feature['settings']);
+
+            return [
+                'name' => $name,
+                'label' => $feature['label'],
+                'description' => $feature['description'],
+                'plan_status' => $feature['plan_status'] ?? 'disabled',
+                'price' => $feature['price'],
+                'status' => $feature['status'],
+                'overridden' => $overridden,
+                'previous' => $overridden ? Arr::get($stored, 'previous.status') : null,
+                // What an admin can give it: by name, as the feature declares them
+                'schema' => (array) $feature['class']->admin_settings(),
+                'settings' => collect($settings)->map(fn ($value, $key) => in_array($key, $secrets, true) && filled($value) ? self::MASK : $value)->all(),
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * Overrides the plan's for one feature of the app, or gives it back, and follows the change up as the customer's
+     * is (see FeatureChanges) when it changes whether the app has the feature. A secret the feature keeps is stored
+     * encrypted, and left as it is when it is blank. What the feature does not declare is refused.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public static function applyFeature(AppInstance $app_instance, string $name, bool $override, ?string $status, array $settings = []): void
+    {
+        $application = Application::instance($app_instance);
+        $features = $application->features();
+
+        try {
+            if (! $override) {
+                $features->removeOverride($name);
+            } else {
+                $secrets = $features->feature($name)['class']->secretSettings();
+                $kept = (array) Arr::get((array) $app_instance->setting("features.{$name}"), 'settings');
+
+                foreach ($settings as $key => $value) {
+                    if (in_array($key, $secrets, true)) {
+                        $settings[$key] = blank($value) ? ($kept[$key] ?? '') : Crypt::encryptString((string) $value);
+                    }
+                }
+
+                $features->applyOverride($name, (string) $status, $settings);
+            }
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['settings' => $exception->getMessage()]);
+        }
+
+        if ($features->updatedFeatures()->isNotEmpty()) {
+            FeatureChanges::apply($application);
+        }
     }
 
     /**
