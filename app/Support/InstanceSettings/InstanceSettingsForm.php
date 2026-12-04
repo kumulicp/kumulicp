@@ -334,9 +334,11 @@ final class InstanceSettingsForm
     }
 
     /**
+     * A value as the configuration's type keeps it: a number, a switch, a list, JSON as it decodes, a password encrypted.
+     *
      * @param  array<string, mixed>  $definition
      */
-    private static function cast(array $definition, mixed $value): mixed
+    public static function cast(array $definition, mixed $value): mixed
     {
         return match ($definition['type'] ?? 'string') {
             'int' => (int) $value,
