@@ -187,9 +187,9 @@ describe('a configuration the plan adds to the profile\'s', function () {
     });
 });
 
-// The aspects fingerprint what an instance holds by the key, not by whether anything reads it
+// What the aspects fingerprint of an instance is what is read (see LiveFingerprintsTest for the rest of the rule)
 describe('the release fingerprint', function () {
-    it('changes with a value the instance holds that nothing reads', function (array $settings) {
+    it('changes with what the instance holds that is read', function (array $settings) {
         $app_instance = Fixtures::instance(['plain' => 'plan-plain', 'fixed' => 'plan-fixed']);
         $before = (new ReleaseAspect)->fingerprint($app_instance);
 
@@ -198,9 +198,20 @@ describe('the release fingerprint', function () {
 
         expect((new ReleaseAspect)->fingerprint($app_instance->fresh()))->not->toBe($before);
     })->with([
-        'a `configurations` value of one that is not persistent' => [['configurations' => ['plain' => 'dead']]],
-        'an override of a persistent one' => [['override' => ['fixed' => 'ignored']]],
+        'a value of one that is persistent' => [['configurations' => ['fixed' => 'copied']]],
+        'an override of a persistent one, which is read now' => [['override' => ['fixed' => 'pinned']]],
     ]);
+
+    it('does not change with a value the instance holds that nothing reads', function () {
+        $app_instance = Fixtures::instance(['plain' => 'plan-plain']);
+        $before = (new ReleaseAspect)->fingerprint($app_instance);
+
+        // `plain` is neither persistent nor personalized: `configuration()` never reads this
+        $app_instance->settings = ['configurations' => ['plain' => 'dead']];
+        $app_instance->save();
+
+        expect((new ReleaseAspect)->fingerprint($app_instance->fresh()))->toBe($before);
+    });
 
     it('changes with an override that applies', function () {
         $app_instance = Fixtures::instance(['plain' => 'plan-plain']);
