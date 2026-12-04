@@ -1100,6 +1100,8 @@
       "value": "Valor"
     },
     "ssoProviders": {
+      "providerCount": "{n} proveedor | {n} proveedores",
+      "noProviders": "Aún no hay proveedores SSO.",
       "ssoProviders": "Proveedores SSO",
       "addSsoProvider": "Agregar Proveedor SSO",
       "name": "Nombre",
@@ -1189,6 +1191,8 @@
       "whoisGuard": "WhoisGuard"
     },
     "repoSecrets": {
+      "registryCount": "{n} registro | {n} registros",
+      "noRegistries": "Aún no hay registros.",
       "repoSecrets": "Registros",
       "addRepoSecret": "Agregar Registro",
       "type": "Tipo",
@@ -2087,6 +2091,7 @@
     "resultOrphans": "En LDAP pero no en el panel de control (sin modificar)"
   },
   "settings": {
+    "controlPanelSettings": "Configuración del panel de control",
     "settings": "Configuración",
     "vendorName": "Nombre del Proveedor",
     "productName": "Nombre del Producto",
@@ -2133,6 +2138,7 @@
       "docs": "Documentación de webhooks de Stripe"
     },
     "sso": {
+      "connection": "Conexión",
       "editSsoProvider": "Editar Proveedor SSO",
       "label": "Etiqueta",
       "clientId": "ID de Cliente",

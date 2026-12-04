@@ -1176,6 +1176,8 @@
       "value": "Value"
     },
     "ssoProviders": {
+      "providerCount": "{n} provider | {n} providers",
+      "noProviders": "No SSO providers yet.",
       "ssoProviders": "SSO Providers",
       "addSsoProvider": "Add SSO Provider",
       "name": "Name",
@@ -1268,6 +1270,8 @@
       "whoisGuard": "WhoisGuard"
     },
     "repoSecrets": {
+      "registryCount": "{n} registry | {n} registries",
+      "noRegistries": "No registries yet.",
       "repoSecrets": "Registries",
       "addRepoSecret": "Add Registry",
       "type": "Type",
@@ -2166,6 +2170,7 @@
     "resultOrphans": "In LDAP but not in the control panel (left untouched)"
   },
   "settings": {
+    "controlPanelSettings": "Control Panel Settings",
     "settings": "Settings",
     "vendorName": "Vendor Name",
     "productName": "Product Name",
@@ -2217,6 +2222,7 @@
       "docs": "Stripe webhook documentation"
     },
     "sso": {
+      "connection": "Connection",
       "editSsoProvider": "Edit SSO Provider",
       "label": "Label",
       "clientId": "Client ID",
