@@ -20,6 +20,7 @@ use App\Support\Facades\Domain;
 use App\Support\Facades\Organization;
 use App\Support\Facades\Subscription;
 use App\Support\Facades\Tenancy;
+use App\Support\InstanceSettings\CustomerSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
@@ -141,7 +142,8 @@ class Applications extends Controller
             ];
         });
 
-        $settings = Application::instance($app)->personalized_settings()->values();
+        // What the app has of what they may change, which is an admin's override where there is one
+        $settings = CustomerSettings::fields($app);
 
         return inertia('Organization/Apps/AppEdit', [
             'app' => [
@@ -255,6 +257,9 @@ class Applications extends Controller
             'parent_domain' => 'nullable|required_if:domain,connection|numeric|exists:org_domains,id',
             'subdomain' => ['nullable', 'required_if:domain,connection', 'string', 'lowercase', new HostLabel, new OrgSubdomainAvailable($app)],
             'self_registration_enabled' => 'boolean',
+            // The ones they gave back to the plan's
+            'reset_configurations' => 'nullable|array',
+            'reset_configurations.*' => 'string',
         ], $validateConfigurations));
 
         $customizations = $request->input('customizations') ?? [];
@@ -302,11 +307,8 @@ class Applications extends Controller
 
         $application->updatePrimaryDomain($subdomain);
 
-        if (Arr::has($validated, 'configurations')) {
-            foreach ($validated['configurations'] as $key => $value) {
-                $application->updateSetting('configurations.'.$key, $value);
-            }
-        }
+        // What they chose, and not every value the page shows: one they left as it was is not theirs to have written
+        CustomerSettings::apply($app, $validated['configurations'] ?? [], $validated['reset_configurations'] ?? []);
 
         $application->save();
 
