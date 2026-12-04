@@ -1436,6 +1436,10 @@
       "sectionGeneralDescription": "Cómo se llama esta aplicación y dónde la encuentran las personas.",
       "sectionAccess": "Acceso de administrador",
       "sectionAccessDescription": "La cuenta que usas para iniciar sesión en la aplicación como administrador.",
+      "featureLocked": "Fijada por su administrador, y no puede cambiarla.",
+      "settingUseDefault": "Usar el valor predeterminado",
+      "settingDefault": "El valor predeterminado es {value}. Úselo para volver a seguir el plan.",
+      "settingsApplyNote": "Un cambio llega a su aplicación la próxima vez que se actualice.",
       "sectionSettingsDescription": "Opciones propias de esta aplicación.",
       "sectionRegistrationDescription": "Permite que las personas se unan a tu organización por su cuenta."
     },
