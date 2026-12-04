@@ -288,11 +288,14 @@
       "descriptionHelp": "The full text people read when they open the announcement."
     },
     "servers": {
+<<<<<<< HEAD
       "details": "Details",
       "credentials": "Credentials",
       "credentialsDescription": "Used to authenticate with the server. Stored securely and never shown again after saving",
       "usage": "Usage",
       "usageDescription": "How this server is used by apps and backups",
+=======
+>>>>>>> 32d29752 (Migrate the admin list pages to the new list components)
       "serverCount": "{n} server | {n} servers",
       "noServers": "No servers yet.",
       "cantRemove": "Only an inactive server can be removed",
@@ -852,6 +855,7 @@
       "mariadb": "MariaDB"
     },
     "apps": {
+<<<<<<< HEAD
       "domainDescription": "The address people reach this app at.",
       "actions": "Actions",
       "actionsDescription": "Bring the app up to date, change its version, pause it for maintenance or delete it.",
@@ -865,6 +869,8 @@
       "apiAccessDescription": "The password the control panel uses to manage this app.",
       "showPassword": "Show or hide the password",
       "helmValuesDescription": "The values each Helm release of this app is given, as the control panel renders them.",
+=======
+>>>>>>> 32d29752 (Migrate the admin list pages to the new list components)
       "appCount": "{n} app | {n} apps",
       "viewInDiscover": "View in Discover",
       "appSettings": "App Settings",
@@ -1080,6 +1086,7 @@
       "type": "Type"
     },
     "organizations": {
+<<<<<<< HEAD
       "noBackups": "No backups for this organization yet.",
       "noDomains": "This organization has no domains.",
       "noServers": "No servers are assigned to this organization.",
@@ -1095,6 +1102,8 @@
       "deactivation": "Deactivation",
       "deactivationDescription": "Deactivate the organization and schedule its permanent deletion.",
       "notScheduled": "No deletion is scheduled.",
+=======
+>>>>>>> 32d29752 (Migrate the admin list pages to the new list components)
       "organizationCount": "{n} organization | {n} organizations",
       "noOrganizations": "No organizations yet.",
       "organizations": "Organizations",
