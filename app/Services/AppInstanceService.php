@@ -162,7 +162,7 @@ class AppInstanceService
             $task = Action::dispatch(
                 category: 'system',
                 action: 'application_update',
-                params: [$this->app_instance, 'update_settings']
+                params: [$this->app_instance]
             );
         }
 

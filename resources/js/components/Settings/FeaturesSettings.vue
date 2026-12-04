@@ -18,7 +18,8 @@
             </va-list-item-section>
 
             <va-list-item-section>
-              <va-list-item-label>
+              <!-- A plain div: va-list-item-label clamps its content to one line, which hid the rest of this column -->
+              <div>
                 <div class="mb-1">
                   <span class="va-text-secondary mr-2">{{ $t('admin.instanceSettings.features.planSays') }}</span>
                   <va-chip size="small" outline>{{ $t('admin.instanceSettings.features.plan.' + feature.plan_status) }}</va-chip>
@@ -64,7 +65,7 @@
                   <va-button type="submit" size="small" class="mr-2" :loading="saving === feature.name" :disabled="!!saving">{{ $t('admin.instanceSettings.features.apply') }}</va-button>
                   <va-button size="small" preset="secondary" :disabled="!!saving" @click="cancel(feature)">{{ $t('common.cancel') }}</va-button>
                 </form>
-              </va-list-item-label>
+              </div>
             </va-list-item-section>
 
             <va-list-item-section icon class="features-settings__side">
