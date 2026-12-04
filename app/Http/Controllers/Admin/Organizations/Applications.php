@@ -23,6 +23,7 @@ use App\Services\OrgServerService;
 use App\Support\AdminAppDomain;
 use App\Support\AppMaintenance;
 use App\Support\Facades\Action;
+use App\Support\Facades\Application;
 use App\Support\InstanceSettings\InstanceSettingsForm;
 use App\Support\OrgAppBreadcrumbs;
 use App\Support\SafeErrorMessage;

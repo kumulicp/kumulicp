@@ -25,6 +25,9 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/**
+ * @property-read \App\Organization $organization Forwarded to the app instance by __get()
+ */
 class AppInstanceService
 {
     private $features;
