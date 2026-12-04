@@ -282,6 +282,11 @@
       "removeMessage": "¿Estás seguro de que quieres eliminar {name}? Esta acción es permanente."
     },
     "servers": {
+      "details": "Detalles",
+      "credentials": "Credenciales",
+      "credentialsDescription": "Se usan para autenticarse con el servidor. Se guardan de forma segura y no se vuelven a mostrar tras guardar",
+      "usage": "Uso",
+      "usageDescription": "Cómo usan este servidor las aplicaciones y las copias de seguridad",
       "serverCount": "{n} servidor | {n} servidores",
       "noServers": "Aún no hay servidores.",
       "cantRemove": "Solo se puede eliminar un servidor inactivo",
@@ -419,6 +424,10 @@
       "default": "predeterminado"
     },
     "roles": {
+      "access": "Acceso",
+      "accessDescription": "Cómo identifica la aplicación este rol y quién puede recibirlo",
+      "relationships": "Relaciones",
+      "relationshipsDescription": "De qué funciones y otros roles depende este rol",
       "details": "Detalles",
       "detailsDescription": "Detalles tal como se presentan a los usuarios",
       "addRole": "Agregar Rol",

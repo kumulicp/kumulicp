@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SharedAppLayout from '../../SharedApps/SharedAppLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import SharedAppTabs from '@/components/SharedAppTabs.vue'
 import { Link } from '@inertiajs/vue3'
 
@@ -10,6 +11,12 @@ import { Link } from '@inertiajs/vue3'
     <div class="row">
       <div class="flex xs12 lg12">
         <va-card class="mb-4">
+          <settings-header
+            v-if="!$page.props.shared_app"
+            :title="$page.props.plan.name || $page.props.app.name"
+            :subtitle="$page.props.app.name"
+            :image="'/images/' + $page.props.app.slug + '.png'"
+          />
           <va-card-content>
             <SharedAppTabs v-if="$page.props.shared_app" />
             <template v-else>
@@ -18,7 +25,7 @@ import { Link } from '@inertiajs/vue3'
                   <Link v-for="(tab, index) in tabs" :href="tab.url" :key="index"><va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab></Link>
                 </template>
               </va-tabs>
-              <va-separator />
+              <va-separator class="mb-4" />
             </template>
             <!-- Saving here changes the plan, not the app that is running from it -->
             <p v-if="$page.props.shared_app?.state === 'active'" id="planNote" class="va-text-secondary my-3">
