@@ -6,6 +6,7 @@ import AppDomainFields from '@/components/AppDomainFields.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
 import VolumeCard from '@/components/VolumeCard.vue'
+import FeaturesSettings from '@/components/Settings/FeaturesSettings.vue'
 import InstanceSettings from '@/components/Settings/InstanceSettings.vue'
 import SystemSettings from '@/components/Settings/SystemSettings.vue'
 
@@ -35,6 +36,122 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
     <va-alert v-if="maintenance.enabled" id="maintenanceActive" color="warning" icon="build" class="mb-4">
       {{ $t('admin.apps.maintenanceActive') }}
     </va-alert>
+    <div class="row justify-center">
+        <VaButtonGroup>
+        <va-button @click="showUpdateAppModal = true">{{ $t('admin.apps.update') }}</va-button>
+        <va-button @click="showUpgradeAppModal = true">{{ $t('admin.apps.upgrade') }}</va-button>
+        <va-button v-if="app.database_server" @click="showMigrateDatabaseModal = true">{{ $t('admin.apps.migrateDatabase') }}</va-button>
+        <va-button
+          v-if="maintenance.available"
+          id="toggleMaintenance"
+          :disabled="app.status !== 'active'"
+          @click="showMaintenanceModal = true"
+        >{{ maintenance.enabled ? $t('admin.apps.disableMaintenance') : $t('admin.apps.enableMaintenance') }}</va-button>
+        <va-button color="danger" @click="showDeleteAppModal = true">{{ $t('admin.apps.delete') }}</va-button>
+        </VaButtonGroup>
+    </div>
+    <va-list-separator class="my-4" fit />
+
+    <va-list>
+        <va-list-item class="py-3">
+        <va-list-item-section label>
+            <va-list-item-label>
+            <h5>{{ $t('admin.apps.apiPassword') }}</h5>
+            </va-list-item-label>
+        </va-list-item-section>
+        <va-list-item-section>
+            <va-list-item-label>
+            <va-input
+                :model-value="app.password"
+                :type="isPasswordVisible ? 'text' : 'password'"
+                placeholder="#########"
+                immediateValidation
+                @click-append-inner="isPasswordVisible = !isPasswordVisible"
+                readonly
+            >
+                <template #appendInner>
+                <va-icon
+                    :name="isPasswordVisible ? 'visibility_off' : 'visibility'"
+                    size="small"
+                    color="primary"
+                />
+                </template>
+            </va-input>
+            </va-list-item-label>
+        </va-list-item-section>
+        </va-list-item>
+    </va-list>
+    <va-list id="servers" class="my-2">
+      <va-list-item v-for="row in serverRows" :key="row.type" class="py-2">
+        <va-list-item-section label>
+          <va-list-item-label>
+            <h5>{{ row.label }}</h5>
+          </va-list-item-label>
+        </va-list-item-section>
+        <va-list-item-section>
+          <va-list-item-label :id="row.type + 'Server'">
+            {{ row.name ?? $t('admin.apps.noServer') }}
+            <va-button v-if="row.type === 'database' && app.database_server" id="migrateDatabase" size="small" class="ml-3" @click="showMigrateDatabaseModal = true">{{ $t('admin.apps.migrateDatabase') }}</va-button>
+            <Link v-if="row.type === 'web'" :href="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/move'">
+              <va-button id="moveWeb" size="small" class="ml-3">{{ $t('admin.apps.moveWeb') }}</va-button>
+            </Link>
+            <div v-for="entry in (row.type === 'web' ? old_web_entries : [])" :key="entry.id" class="oldWebEntry mt-1">
+              {{ $t('admin.apps.oldWebEntry', { server: entry.server }) }}
+              <va-button size="small" preset="secondary" class="ml-2" @click="askRemoveOldWeb(entry)">{{ $t('admin.apps.removeOldWeb') }}</va-button>
+            </div>
+            <va-button v-if="row.type === 'sso'" id="moveSso" size="small" class="ml-3" :disabled="!app.supports_sso" @click="showMoveSsoModal = true">{{ $t('admin.apps.moveSso') }}</va-button>
+            <span v-if="row.type === 'sso' && !app.supports_sso" id="moveSsoUnsupported" class="secondary ml-2">{{ $t('admin.apps.moveSsoUnsupported') }}</span>
+            <div v-for="entry in (row.type === 'sso' ? old_sso_entries : [])" :key="entry.id" class="oldSsoEntry mt-1">
+              {{ $t('admin.apps.oldSsoEntry', { server: entry.server }) }}
+              <va-button size="small" preset="secondary" class="ml-2" @click="askRemoveOldSso(entry)">{{ $t('admin.apps.removeOldSso') }}</va-button>
+            </div>
+          </va-list-item-label>
+        </va-list-item-section>
+      </va-list-item>
+    </va-list>
+    <va-collapse v-model="showRepair" id="reassignServers" :header="$t('admin.apps.reassignServers')" class="mb-3">
+      <form @submit.prevent="repairForm.put('/admin/organizations/'+organization.id+'/apps/'+app.id)">
+        <va-alert color="warning" icon="warning" class="mb-3">{{ $t('admin.apps.serversNote') }}</va-alert>
+        <va-select
+          v-model="repairForm.database_server_id"
+          class="mb-3"
+          :label="$t('admin.apps.databaseServer')"
+          :options="server_options.database ?? []"
+          text-by="name"
+          value-by="id"
+          :error="!!$page.props.errors.database_server_id"
+          :error-messages="$page.props.errors.database_server_id"
+        />
+        <va-select
+          v-model="repairForm.web_server_id"
+          class="mb-3"
+          :label="$t('admin.apps.appServer')"
+          :options="server_options.web ?? []"
+          text-by="name"
+          value-by="id"
+          :error="!!$page.props.errors.web_server_id"
+          :error-messages="$page.props.errors.web_server_id"
+        />
+        <va-select
+          v-model="repairForm.sso_server_id"
+          class="mb-3"
+          :label="$t('admin.apps.ssoServer')"
+          :options="server_options.sso ?? []"
+          text-by="name"
+          value-by="id"
+          :error="!!$page.props.errors.sso_server_id"
+          :error-messages="$page.props.errors.sso_server_id"
+        />
+        <va-checkbox v-model="confirmRepair" id="confirmReassign" class="mb-3" :label="$t('admin.apps.reassignConfirm')" />
+        <div>
+          <va-button type="submit" id="reassignSubmit" :disabled="!confirmRepair || repairForm.processing">{{ $t('admin.apps.reassignSave') }}</va-button>
+        </div>
+      </form>
+    </va-collapse>
+    <va-list-separator class="my-3" fit />
+    <template v-if="instance_settings">
+      <InstanceSettings :groups="instance_settings.groups" :url="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/settings'" />
+      <FeaturesSettings :features="instance_settings.features" :url="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/features/'" />
     </template>
 
     <div>
