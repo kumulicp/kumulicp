@@ -58,6 +58,11 @@ class Organizations extends Controller
                     'status' => $organization->status,
                 ];
             }),
+            'meta' => [
+                'total' => $organizations->total(),
+                'pages' => $organizations->lastPage(),
+                'page' => $organizations->currentPage(),
+            ],
             'breadcrumbs' => [
                 [
                     'label' => __('admin.organizations.organizations'),

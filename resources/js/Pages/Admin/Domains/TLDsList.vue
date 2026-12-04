@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import DomainsLayout from './DomainsLayout.vue'
+import EntityTile from '@/components/EntityTile.vue'
 import { Link, useForm, router } from '@inertiajs/vue3'
 
 </script>
@@ -9,9 +10,14 @@ import { Link, useForm, router } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('admin.domains.tlds') }} - Control Panel</title>
   </Head>
-  <div class="row justify-center">
-    <va-button @click="showAddTldModal = ! showAddTldModal">{{ $t('admin.domains.addTld') }}</va-button><Link :href="'/admin/service/domains/tlds/refresh'" class="ml-2"><va-button>{{ $t('admin.domains.refreshList') }}</va-button></Link>
+  <div class="list-toolbar">
+    <p class="data-table__muted m-0">{{ $t('admin.domains.tldCount', meta.total) }}</p>
+    <div class="list-toolbar__actions">
+      <Link :href="'/admin/service/domains/tlds/refresh'"><va-button preset="secondary" border-color="primary" icon="refresh">{{ $t('admin.domains.refreshList') }}</va-button></Link>
+      <va-button id="addTld" icon="add" @click="showAddTldModal = ! showAddTldModal">{{ $t('admin.domains.addTld') }}</va-button>
+    </div>
   </div>
+
   <va-modal v-model="showAddTldModal" no-outside-dismiss no-padding size="small" class="p-0">
     <template #content="{ ok }">
       <form @submit.prevent="form.post('/admin/service/domains/tlds')">
@@ -33,43 +39,69 @@ import { Link, useForm, router } from '@inertiajs/vue3'
       </form>
     </template>
   </va-modal>
-  <va-scroll-container horizontal>
-    <table class="va-table va-table--hoverable mt-3">
+
+  <div v-if="tlds.length === 0" class="data-table-empty">
+    <va-icon name="dns" size="2rem" />
+    <div>{{ $t('admin.domains.noTlds') }}</div>
+  </div>
+  <va-scroll-container v-else class="data-table-box" horizontal>
+    <table class="data-table data-table--hoverable">
       <thead>
         <tr>
           <th>{{ $t('admin.domains.tlds') }}</th>
-          <th>{{ $t('admin.domains.standardPrice') }}</th>
+          <th class="data-table__number">{{ $t('admin.domains.standardPrice') }}</th>
           <th>{{ $t('admin.domains.registrationAllowed') }}</th>
-          <th></th>
+          <th class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(tld, index) in tlds" :key="index">
+        <tr v-for="tld in tlds" :key="tld.id">
           <td>
-            <Link :href="'/admin/service/domains/tlds/'+tld.id">{{ tld.name }}</Link>
+            <div class="data-table__person">
+              <entity-tile icon="dns" size="2.25rem" />
+              <Link :href="'/admin/service/domains/tlds/'+tld.id" class="data-table__name">{{ tld.name }}</Link>
+            </div>
           </td>
+          <td class="data-table__number">{{ tld.standard_price }}</td>
           <td>
-            {{ tld.standard_price }}
+            <va-icon v-if="tld.registration_allowed" name="check" color="success" size="1.25rem" />
+            <span v-else class="data-table__muted">—</span>
           </td>
-          <td>
-            {{ tld.registration_allowed }}
-          </td>
-          <td class="va-text-center">
-            <va-icon name="entypo-cancel" color="danger" class="clickable-icon"
-              @click="showRemoveTldModal(tld)" />
+          <td class="data-table__shrink">
+            <div class="data-table__actions">
+              <Link :href="'/admin/service/domains/tlds/'+tld.id">
+                <va-button
+                  preset="plain"
+                  icon="edit"
+                  :title="$t('common.edit')"
+                  :aria-label="$t('common.edit')"
+                />
+              </Link>
+              <va-button
+                :id="'delete'+tld.id"
+                preset="plain"
+                color="danger"
+                icon="delete"
+                :title="$t('common.delete')"
+                :aria-label="$t('common.delete')"
+                @click="showRemoveTldModal(tld)"
+              />
+            </div>
           </td>
         </tr>
       </tbody>
     </table>
   </va-scroll-container>
-  <va-pagination v-if="meta.total > pageSize" class="mt-3 mb-3 justify-center" v-model="curPageValue" :pages="pages" input @update:modelValue="changePage" />
+
+  <va-pagination v-if="meta.pages > 1" v-model="curPageValue" class="mt-4 justify-center" :pages="meta.pages" input @update:modelValue="changePage" />
+
   <va-modal v-model="showRemoveTld" hide-default-actions :title="$t('admin.domains.removeTitle', { name: removeTld.name })"
     :message="$t('admin.domains.removeMessage', { name: removeTld.name })">
     <template #footer="{ cancel }">
       <va-button color="backgroundSecondary" @click="cancel">
         {{ $t('common.cancel') }}
       </va-button>
-      <va-button color="danger"
+      <va-button id="delete" color="danger"
         @click="remove.delete('/admin/service/domains/tlds/' + removeTld.id); showRemoveTld = !showRemoveTld">{{ $t('common.delete') }}</va-button>
     </template>
   </va-modal>
@@ -87,9 +119,7 @@ export default {
   data () {
     return {
       curPageValue: this.meta.page,
-      pages: this.meta.pages,
-      pageSize: 20,
-      removeTld: '',
+      removeTld: {},
       showRemoveTld: false,
       showAddTldModal: false,
       remove: useForm({}),
@@ -110,14 +140,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-.clickable-icon {
-  transition: 0.3s;
-
-  &:hover {
-    opacity: 0.25;
-    cursor: pointer;
-  }
-}
-</style>

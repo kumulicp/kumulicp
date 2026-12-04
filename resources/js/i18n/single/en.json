@@ -1,6 +1,9 @@
 {
   "admin": {
     "plans": {
+      "planCount": "{n} profile | {n} profiles",
+      "noPlans": "No profiles yet.",
+      "archivedPlans": "Archived Profiles",
       "addPlan": "Add Profile",
       "archivePlan": "Archive Profile",
       "archivedPlan": "Archived Profile",

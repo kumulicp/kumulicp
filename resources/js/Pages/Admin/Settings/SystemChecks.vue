@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import SettingsLayout from './SettingsLayout.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
 import { useForm } from '@inertiajs/vue3'
 
 </script>
@@ -8,82 +9,89 @@ import { useForm } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('settings.systemChecks') }} - Control Panel</title>
   </Head>
-  <va-card outlined>
-    <va-card-title>{{ $t('systemChecks.ldapModelValidation') }}</va-card-title>
-    <va-card-content>
-      <p class="mb-3">{{ $t('systemChecks.ldapModelValidationDescription') }}</p>
+  <settings-section
+    stacked
+    icon="fact_check"
+    :title="$t('systemChecks.ldapModelValidation')"
+    :description="$t('systemChecks.ldapModelValidationDescription')"
+  >
+    <template #actions>
       <va-button id="runLdapModelValidation"
+        icon="play_arrow"
         :loading="runForm.processing"
         @click="runForm.post('/admin/settings/system-checks/ldap-models')"
       >
         {{ $t('systemChecks.runCheck') }}
       </va-button>
+    </template>
 
-      <template v-if="ldap_model_results">
-        <va-alert v-if="ldap_model_results.issues.length === 0" color="success" class="mt-3">
-          {{ $t('systemChecks.ldapModelValidationPassed') }}
+    <template v-if="ldap_model_results">
+      <va-alert v-if="ldap_model_results.issues.length === 0" color="success">
+        {{ $t('systemChecks.ldapModelValidationPassed') }}
+      </va-alert>
+      <template v-else>
+        <va-alert color="warning">
+          {{ $t('systemChecks.ldapModelValidationFailed', { count: ldap_model_results.issues.length }) }}
         </va-alert>
-        <template v-else>
-          <va-alert color="warning" class="mt-3">
-            {{ $t('systemChecks.ldapModelValidationFailed', { count: ldap_model_results.issues.length }) }}
-          </va-alert>
 
+        <div>
           <va-button id="correctLdapModels"
-            class="mt-3"
             preset="secondary"
+            border-color="primary"
+            icon="build"
             :loading="correctForm.processing"
             @click="correctForm.post('/admin/settings/system-checks/ldap-models/correct')"
           >
             {{ $t('systemChecks.correctEntries') }}
           </va-button>
+        </div>
 
-          <template v-if="ldap_model_results.corrections">
-            <h6 class="va-h6 mt-3 mb-1">{{ $t('systemChecks.correctionResults') }}</h6>
-            <va-scroll-container color="primary" horizontal>
-              <table class="va-table va-table--hoverable mt-1">
-                <thead>
-                  <tr>
-                    <th>{{ $t('systemChecks.dn') }}</th>
-                    <th>{{ $t('systemChecks.status') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(correction, i) in ldap_model_results.corrections" :key="i">
-                    <td>{{ correction.dn }}</td>
-                    <td>
-                      <va-badge v-if="correction.fixed" color="success" :text="$t('systemChecks.correctionFixed')" />
-                      <template v-else>
-                        <va-badge color="danger" :text="$t('systemChecks.correctionNotFixed')" />
-                        <div class="mt-1">{{ correction.message }}</div>
-                      </template>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </va-scroll-container>
-          </template>
-
-          <h6 class="va-h6 mt-3 mb-1">{{ $t('systemChecks.problemEntries') }}</h6>
-          <va-scroll-container color="primary" horizontal>
-            <table class="va-table va-table--hoverable mt-1">
+        <template v-if="ldap_model_results.corrections">
+          <h3 class="check-subtitle">{{ $t('systemChecks.correctionResults') }}</h3>
+          <va-scroll-container class="data-table-box" horizontal>
+            <table class="data-table data-table--hoverable">
               <thead>
                 <tr>
                   <th>{{ $t('systemChecks.dn') }}</th>
-                  <th>{{ $t('systemChecks.objectClasses') }}</th>
+                  <th>{{ $t('systemChecks.status') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(issue, i) in ldap_model_results.issues" :key="i">
-                  <td>{{ issue.dn }}</td>
-                  <td>{{ issue.object_classes.join(', ') }}</td>
+                <tr v-for="(correction, i) in ldap_model_results.corrections" :key="i">
+                  <td class="check-dn">{{ correction.dn }}</td>
+                  <td>
+                    <va-chip v-if="correction.fixed" size="small" color="success">{{ $t('systemChecks.correctionFixed') }}</va-chip>
+                    <div v-else class="data-table__stack">
+                      <va-chip size="small" color="danger">{{ $t('systemChecks.correctionNotFixed') }}</va-chip>
+                      <span class="data-table__sub">{{ correction.message }}</span>
+                    </div>
+                  </td>
                 </tr>
               </tbody>
             </table>
           </va-scroll-container>
         </template>
+
+        <h3 class="check-subtitle">{{ $t('systemChecks.problemEntries') }}</h3>
+        <va-scroll-container class="data-table-box" horizontal>
+          <table class="data-table data-table--hoverable">
+            <thead>
+              <tr>
+                <th>{{ $t('systemChecks.dn') }}</th>
+                <th>{{ $t('systemChecks.objectClasses') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(issue, i) in ldap_model_results.issues" :key="i">
+                <td class="check-dn">{{ issue.dn }}</td>
+                <td class="data-table__muted">{{ issue.object_classes.join(', ') }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </va-scroll-container>
       </template>
-    </va-card-content>
-  </va-card>
+    </template>
+  </settings-section>
 </template>
 
 <script lang="ts">
@@ -103,4 +111,18 @@ export default {
 }
 </script>
 
-<style></style>
+<style lang="scss">
+  .check-subtitle {
+    // Sits closer to its table than to what is above it, whatever the gap of the section
+    margin: 0 0 -0.5rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--va-text-primary);
+  }
+
+  .check-dn {
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+  }
+</style>

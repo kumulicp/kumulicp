@@ -7,8 +7,10 @@
  *   </va-scroll-container>
  *
  * Cells: .data-table__number for amounts (right-aligned, digits line up), .data-table__muted for
- * secondary text, .data-table__shrink for a column as narrow as its content (chips, buttons). More below:
- * .data-table__person / __name / __stack / __sub for a first cell, __actions for row buttons.
+ * secondary text, .data-table__nowrap for dates and other values that should not break across lines,
+ * .data-table__shrink for a column as narrow as its content (chips, buttons). More below:
+ * .data-table__person / __name / __stack / __sub for a first cell, __chips for chips in a row, __actions for
+ * row buttons.
  * .data-table-empty is the dashed box shown in place of a table with no rows.
  */
 .data-table-box {
@@ -68,6 +70,10 @@
     color: var(--va-text-secondary);
 }
 
+.data-table .data-table__nowrap {
+    white-space: nowrap;
+}
+
 .data-table .data-table__shrink {
     width: 1%;
     white-space: nowrap;
@@ -117,6 +123,14 @@
 .data-table__sub {
     font-size: 0.875rem;
     color: var(--va-text-secondary);
+}
+
+/* Chips side by side in a cell, wrapping when there are too many */
+.data-table__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
 }
 
 /* Row buttons, usually icons with a tooltip, in the cell marked .data-table__shrink */
