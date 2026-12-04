@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import StatusChip from '@/components/StatusChip.vue'
 import TaskTree from '@/components/TaskTree.vue'
 import { Link } from '@inertiajs/vue3'
 import axios from 'axios'
@@ -11,229 +13,207 @@ import { useToast } from 'vuestic-ui'
     <title>{{ $t('admin.tasks.tasks') }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('admin.tasks.tasks') }}</va-card-title>
+    <settings-header
+      :title="$t('admin.tasks.tasks')"
+      :subtitle="meta.total !== undefined ? $t('admin.tasks.taskCount', meta.total) : ''"
+      icon="assignment"
+    >
+      <template #actions>
+        <va-switch
+          v-model="liveMode"
+          id="liveMode"
+          size="small"
+          :label="$t('admin.tasks.liveUpdates')"
+          @update:modelValue="changeLiveMode"
+        />
+        <va-button-dropdown
+          id="taskActions"
+          preset="secondary"
+          border-color="primary"
+          :label="$t('admin.tasks.actions')"
+        >
+          <div class="tasks-list__menu">
+            <Link href="/admin/server/tasks/run_schedule" method="post" as="button" class="tasks-list__menu-item">{{ $t('admin.tasks.runScheduledTasks') }}</Link>
+            <Link href="/admin/server/tasks/restart_queue" method="post" as="button" class="tasks-list__menu-item">{{ $t('admin.tasks.restartQueue') }}</Link>
+            <Link href="/admin/server/tasks/dummy" method="post" as="button" class="tasks-list__menu-item">{{ $t('admin.tasks.addDummyTask') }}</Link>
+          </div>
+        </va-button-dropdown>
+      </template>
+    </settings-header>
+
     <va-card-content>
-      <div class="row">
-        <div class="flex flex-col md2">
-          <div class="item">
-            <VaSelect
-              v-model="filterApp"
-              :label="$t('admin.tasks.apps')"
-              :options="apps"
-              immediateValidation
-              @update:modelValue="updateTaskList"
-              clearable
-              value-by="id"
-              text-by="name"
-              :placeholder="$t('admin.tasks.all')"
-            />
-          </div>
+      <div class="list-toolbar">
+        <div class="tasks-list__filters">
+          <va-select
+            v-model="filterApp"
+            id="filterApp"
+            class="tasks-list__filter"
+            :label="$t('admin.tasks.apps')"
+            :options="apps"
+            clearable
+            value-by="id"
+            text-by="name"
+            :placeholder="$t('admin.tasks.all')"
+            @update:modelValue="changeFilter"
+          />
+          <va-select
+            v-model="filterStatus"
+            id="filterStatus"
+            class="tasks-list__filter"
+            :label="$t('admin.tasks.status')"
+            :options="statuses"
+            clearable
+            clear-value=""
+            value-by="value"
+            text-by="text"
+            :placeholder="$t('admin.tasks.all')"
+            @update:modelValue="changeFilter"
+          />
         </div>
-        <div class="flex flex-col md2">
-          <div class="item">
-            <VaSelect
-              v-model="filterStatus"
-              :label="$t('admin.tasks.status')"
-              :options="statuses"
-              immediateValidation
-              @update:modelValue="updateTaskList"
-              clearable
-              :placeholder="$t('admin.tasks.all')"
-            />
-          </div>
-        </div>
-        <div class="flex flex-col md2">
-          <div class="item">
-            <VaSelect
-              v-model="perPage"
-              :label="$t('admin.tasks.perPage')"
-              :options="perPageOptions"
-              @update:modelValue="changePerPage"
-            />
-          </div>
-        </div>
-        <div class="flex flex-col md3">
-          <div class="item">
-            <VaButtonToggle
-              v-model="view"
-              :options="viewOptions"
-              preset="secondary"
-              border-color="primary"
-              class="mt-3"
-              @update:modelValue="changeView"
-            />
-          </div>
-        </div>
-        <div class="flex flex-col" style="flex-grow:1; flex-shrink:0">
-          <div class="item va-text-right whitespace-nowrap">
-            <VaSwitch v-model="liveMode"
-              :label="$t('admin.tasks.liveUpdates')"
-              @update:modelValue="changeLiveMode"
-              class="mt-3"
-            />
-          </div>
-        </div>
-        <div class="flex flex-col">
-          <div class="item va-text-right">
-            <VaButtonDropdown
-              :label="$t('admin.tasks.actions')"
-              class="mt-3"
-            >
-              <Link href="/admin/server/tasks/run_schedule" method="post" as="button" class="block w-full cursor-pointer text-left text-(--va-primary) hover:underline"><div class="py-2">{{ $t('admin.tasks.runScheduledTasks') }}</div></Link>
-              <Link href="/admin/server/tasks/restart_queue" method="post" as="button" class="block w-full cursor-pointer text-left text-(--va-primary) hover:underline"><div class="py-2">{{ $t('admin.tasks.restartQueue') }}</div></Link>
-              <Link href="/admin/server/tasks/dummy" method="post" as="button" class="block w-full cursor-pointer text-left text-(--va-primary) hover:underline"><div class="py-2">{{ $t('admin.tasks.addDummyTask') }}</div></Link>
-            </VaButtonDropdown>
-          </div>
+        <div class="list-toolbar__actions tasks-list__view">
+          <va-select
+            v-model="perPage"
+            id="perPage"
+            class="tasks-list__per-page"
+            :label="$t('admin.tasks.perPage')"
+            :options="perPageOptions"
+            @update:modelValue="changePerPage"
+          />
+          <va-button-toggle
+            v-model="view"
+            id="taskView"
+            :options="viewOptions"
+            preset="secondary"
+            border-color="primary"
+            size="small"
+            @update:modelValue="changeView"
+          />
         </div>
       </div>
-      <div class="row" v-if="!liveMode && selectedIds.length > 0">
-        <div class="flex flex-col" style="flex-grow:1">
-          <div class="item">
-            {{ $t('admin.tasks.selectedCount', { count: selectedIds.length }) }}
-          </div>
-        </div>
-        <div class="flex flex-col">
-          <div class="item">
-            <VaButton
-              preset="secondary"
-              icon="restart_alt"
-              color="primary"
-              @click="bulk('retry')"
-            >
-              {{ $t('admin.tasks.retrySelected') }}
-            </VaButton>
-            <VaButton
-              preset="secondary"
-              icon="cancel"
-              color="warning"
-              class="ml-2"
-              @click="bulk('cancel')"
-            >
-              {{ $t('admin.tasks.cancelSelected') }}
-            </VaButton>
-            <VaButton
-              preset="secondary"
-              icon="delete"
-              color="danger"
-              class="ml-2"
-              @click="bulk('delete')"
-            >
-              {{ $t('admin.tasks.deleteSelected') }}
-            </VaButton>
-          </div>
+
+      <div v-if="!liveMode && selectedIds.length > 0" id="bulkActions" class="tasks-list__bulk">
+        <span class="tasks-list__bulk-count">{{ $t('admin.tasks.selectedCount', { count: selectedIds.length }) }}</span>
+        <div class="tasks-list__bulk-actions">
+          <va-button id="retrySelected" preset="secondary" size="small" icon="restart_alt" color="primary" @click="bulk('retry')">
+            {{ $t('admin.tasks.retrySelected') }}
+          </va-button>
+          <va-button id="cancelSelected" preset="secondary" size="small" icon="cancel" color="warning" @click="bulk('cancel')">
+            {{ $t('admin.tasks.cancelSelected') }}
+          </va-button>
+          <va-button id="deleteSelected" preset="secondary" size="small" icon="delete" color="danger" @click="bulk('delete')">
+            {{ $t('admin.tasks.deleteSelected') }}
+          </va-button>
+          <va-button preset="plain" size="small" color="textSecondary" @click="clearSelection">
+            {{ $t('admin.tasks.clearSelection') }}
+          </va-button>
         </div>
       </div>
-      <div v-if="view === 'tree'">
+
+      <div v-if="loaded && task_list.length === 0" class="data-table-empty">
+        <va-icon name="assignment" size="2rem" />
+        <div>{{ $t('admin.tasks.noTasks') }}</div>
+      </div>
+      <div v-else-if="view === 'tree'" class="data-table-box tasks-list__tree">
         <TaskTree
           v-model:checked="checkedIds"
           v-model:expanded="expandedIds"
           :nodes="task_list"
           :live-mode="liveMode"
+          :show-organization="!$page.props.tenancy.single"
           @retry="retryTask"
           @cancel="cancelTask"
           @delete="deleteTask"
         />
-        <div class="row justify-center mt-4" v-if="meta.pages > 1">
-          <div class="flex">
-            <VaPagination
-              :model-value="meta.page"
-              :pages="meta.pages"
-              @update:modelValue="changePage"
-            />
-          </div>
-        </div>
       </div>
-      <va-scroll-container
-        v-else
-        color="primary"
-        horizontal
-      >
-        <VaDataTable
-            v-model="selectedItems"
-            :items="task_list"
-            :columns="columns"
-            selectable
-            select-mode
-            selected-color="primary"
-            striped
-            :row-bind="getRowBind"
-            :current-page="meta.page"
-        >
-          <template #cell(status)="{ value }">
-            <va-badge :color="statusColor(value)" :text="statusLabel(value)" />
-          </template>
-          <template #cell(actions)="{ row, rowIndex, isExpanded }">
-            <Link :href="'/admin/server/tasks/' + task_list[rowIndex].id">
-              <VaButton
-                preset="plain"
-                icon="visibility"
-                color="primary"
-                class="ml-3"
-                :title="$t('admin.tasks.details')"
-              />
-            </Link>
-            <VaButton
-              preset="plain"
-              icon="restart_alt"
-              color="primary"
-              class="ml-3"
-              :disabled="liveMode || !task_list[rowIndex].can_retry"
-              :title="liveMode ? $t('admin.tasks.disableLiveMode') : $t('admin.tasks.retry')"
-              @click="retryTaskById(rowIndex)"
-            />
-            <VaButton
-              preset="plain"
-              icon="cancel"
-              color="warning"
-              class="ml-3"
-              :disabled="liveMode || !task_list[rowIndex].can_cancel"
-              :title="liveMode ? $t('admin.tasks.disableLiveMode') : $t('admin.tasks.cancel')"
-              @click="cancelTaskById(rowIndex)"
-            />
-            <VaButton
-              preset="plain"
-              icon="delete"
-              color="danger"
-              class="ml-3"
-              :disabled="liveMode || !task_list[rowIndex].can_delete"
-              :title="liveMode ? $t('admin.tasks.disableLiveMode') : $t('admin.tasks.delete')"
-              @click="deleteTaskById(rowIndex)"
-            />
-            <VaButton
-              v-if="hasError(rowIndex)"
-              preset="plain"
-              :icon="isExpanded ? 'va-arrow-up': 'va-arrow-down'"
-              color="primary"
-              class="ml-3"
-              :disabled="liveMode"
-              :title="liveMode ? $t('admin.tasks.disableLiveMode') : ''"
-              @click="row.toggleRowDetails()"
-            />
-          </template>
-          <template #expandableRow="{ rowData }">
-            <div class="flex gap-2">
-              <div class="pl-2">
-                <b>{{ $t('admin.tasks.errorMessage') }}:</b> {{ rowData.error_message }}
-              </div>
-            </div>
-          </template>
-          <template #bodyAppend>
+      <va-scroll-container v-else class="data-table-box" horizontal>
+        <table class="data-table data-table--hoverable">
+          <thead>
             <tr>
-              <td colspan="7">
-                <div class="row justify-center mt-4">
-                  <div class="flex">
-                    <VaPagination
-                      v-model="meta.page"
-                      v-if="meta.pages > 1"
-                      :pages="meta.pages"
-                    />
-                  </div>
+              <th class="data-table__shrink">
+                <va-checkbox
+                  id="selectAll"
+                  :model-value="allSelected ? true : (someSelected ? null : false)"
+                  indeterminate
+                  :aria-label="$t('admin.tasks.selectAll')"
+                  @update:modelValue="toggleAll(!allSelected)"
+                />
+              </th>
+              <th class="data-table__shrink">#</th>
+              <th>{{ $t('admin.tasks.task') }}</th>
+              <th v-if="!$page.props.tenancy.single">{{ $t('admin.tasks.organization') }}</th>
+              <th>{{ $t('admin.tasks.application') }}</th>
+              <th>{{ $t('admin.tasks.duration') }}</th>
+              <th>{{ $t('admin.tasks.status') }}</th>
+              <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.tasks.actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="task in task_list" :key="task.id" :id="'task-' + task.id">
+              <td class="data-table__shrink">
+                <va-checkbox
+                  v-model="selectedTableIds"
+                  :array-value="task.id"
+                  :aria-label="$t('admin.tasks.selectTask', { id: task.id })"
+                />
+              </td>
+              <td class="data-table__shrink data-table__muted">{{ task.id }}</td>
+              <td>
+                <div class="data-table__stack tasks-list__description">
+                  <Link :href="'/admin/server/tasks/' + task.id" class="data-table__name">{{ task.description }}</Link>
+                  <span v-if="hasError(task)" class="data-table__sub tasks-list__error" :title="task.error_message">
+                    <va-icon name="error" size="0.9rem" color="danger" />
+                    {{ task.error_message }}
+                  </span>
+                </div>
+              </td>
+              <td v-if="!$page.props.tenancy.single">{{ task.organization || '—' }}</td>
+              <td>{{ task.application || '—' }}</td>
+              <td class="data-table__muted data-table__nowrap">{{ task.time }}</td>
+              <td class="data-table__nowrap"><status-chip :status="task.status" :label="statusLabel(task.status)" /></td>
+              <td class="data-table__shrink">
+                <div class="data-table__actions">
+                  <va-button
+                    preset="plain"
+                    icon="restart_alt"
+                    color="primary"
+                    :disabled="liveMode || !task.can_retry"
+                    :title="liveMode ? $t('admin.tasks.disableLiveMode') : $t('admin.tasks.retry')"
+                    :aria-label="$t('admin.tasks.retry')"
+                    @click="retryTask(task.id)"
+                  />
+                  <va-button
+                    preset="plain"
+                    icon="cancel"
+                    color="warning"
+                    :disabled="liveMode || !task.can_cancel"
+                    :title="liveMode ? $t('admin.tasks.disableLiveMode') : $t('admin.tasks.cancel')"
+                    :aria-label="$t('admin.tasks.cancel')"
+                    @click="cancelTask(task.id)"
+                  />
+                  <va-button
+                    preset="plain"
+                    icon="delete"
+                    color="danger"
+                    :disabled="liveMode || !task.can_delete"
+                    :title="liveMode ? $t('admin.tasks.disableLiveMode') : $t('admin.tasks.delete')"
+                    :aria-label="$t('admin.tasks.delete')"
+                    @click="deleteTask(task.id)"
+                  />
                 </div>
               </td>
             </tr>
-          </template>
-        </VaDataTable>
+          </tbody>
+        </table>
       </va-scroll-container>
+
+      <va-pagination
+        v-if="meta.pages > 1"
+        :model-value="meta.page"
+        :pages="meta.pages"
+        class="mt-4 justify-center"
+        input
+        @update:modelValue="changePage"
+      />
     </va-card-content>
   </va-card>
 </template>
@@ -247,9 +227,11 @@ export default {
   },
   data () {
     return {
-      meta: {},
+      meta: { page: 1, pages: 0 },
       task_list: [],
-      selectedItems: [],
+      // The first answer has come back: until then an empty list is not "no tasks"
+      loaded: false,
+      selectedTableIds: [],
       checkedIds: [],
       expandedIds: [],
       view: this.savedView(),
@@ -263,17 +245,7 @@ export default {
       perPageOptions: [10, 20, 50, 100],
       liveMode: true,
       toast: useToast(),
-      columns: [
-        { key: 'id', sortable: true },
-        { key: 'organization', sortable: true },
-        { key: 'application', sortable: true },
-        { key: 'description', sortable: true },
-        { key: 'time', sortable: false },
-        { key: 'status', sortable: true },
-        { key: 'actions', sortable: false }
-      ],
       statuses: [
-        { text: this.$t('admin.tasks.all'), value: '' },
         { text: this.$t('admin.tasks.failed'), value: 'failed' },
         { text: this.$t('admin.tasks.blocked'), value: 'blocked' },
         { text: this.$t('admin.tasks.pending'), value: 'pending' },
@@ -289,7 +261,14 @@ export default {
   computed: {
     // Ids of the checked tasks, whichever view they were checked in
     selectedIds () {
-      return this.view === 'tree' ? this.checkedIds : this.selectedItems.map(task => task.id)
+      return this.view === 'tree' ? this.checkedIds : this.selectedTableIds
+    },
+    // Every task on this page of the table is checked
+    allSelected () {
+      return this.task_list.length > 0 && this.task_list.every(task => this.selectedTableIds.includes(task.id))
+    },
+    someSelected () {
+      return !this.allSelected && this.task_list.some(task => this.selectedTableIds.includes(task.id))
     }
   },
   mounted () {
@@ -306,8 +285,8 @@ export default {
       const view = vueState.view
 
       axios.post('/admin/server/tasks/api?page=' + vueState.meta.page, {
-        app: vueState.filterApp,
-        status: vueState.filterStatus.value,
+        app: vueState.filterApp ?? '',
+        status: vueState.filterStatus ?? '',
         per_page: vueState.perPage,
         view
       })
@@ -318,6 +297,7 @@ export default {
           }
           vueState.task_list = response.data.tasks
           vueState.meta = response.data.meta
+          vueState.loaded = true
           vueState.$emit('expand')
         })
     },
@@ -325,15 +305,6 @@ export default {
       return axios({ method, url })
         .then(() => this.updateTaskList())
         .catch((error) => this.showError(error))
-    },
-    retryTaskById (index) {
-      this.retryTask(this.task_list[index].id)
-    },
-    cancelTaskById (index) {
-      this.cancelTask(this.task_list[index].id)
-    },
-    deleteTaskById (index) {
-      this.deleteTask(this.task_list[index].id)
     },
     retryTask (id) {
       this.operate('post', '/admin/server/tasks/' + id + '/retry')
@@ -376,34 +347,21 @@ export default {
         duration: 10000
       })
     },
-    hasError (id) {
-      const task = this.task_list[id]
-
-      return task.error_message !== null && task.error_message !== ''
+    hasError (task) {
+      return task.error_message !== null && task.error_message !== undefined && task.error_message !== ''
+    },
+    // Checks or clears every task on this page of the table, leaving other pages' alone
+    toggleAll (checked) {
+      const ids = this.task_list.map(task => task.id)
+      this.selectedTableIds = checked
+        ? [...new Set([...this.selectedTableIds, ...ids])]
+        : this.selectedTableIds.filter(id => !ids.includes(id))
     },
     statusLabel (status) {
       return this.statuses.find((option) => option.value === status)?.text || status
     },
-    statusColor (status) {
-      return {
-        complete: 'success',
-        failed: 'danger',
-        blocked: 'danger',
-        in_progress: 'info',
-        ready: 'info',
-        pending: 'warning',
-        queued: 'warning'
-      }[status] || 'secondary'
-    },
-    getRowBind (row) {
-      if (row.error_message !== null && row.error_message !== '') {
-        return {
-          class: ['error-alert']
-        }
-      }
-    },
     clearSelection () {
-      this.selectedItems = []
+      this.selectedTableIds = []
       this.checkedIds = []
     },
     savedView () {
@@ -428,6 +386,11 @@ export default {
       this.meta.page = page
       this.updateTaskList()
     },
+    // A filter can leave fewer pages than the one showing
+    changeFilter () {
+      this.meta.page = 1
+      this.updateTaskList()
+    },
     changePerPage () {
       this.meta.page = 1
       this.updateTaskList()
@@ -445,7 +408,79 @@ export default {
 </script>
 
 <style lang="scss">
-.error-alert {
-  background-color: var(--va-warning)
+.tasks-list__menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+}
+
+.tasks-list__menu-item {
+  padding: 0.5rem 0.25rem;
+  text-align: left;
+  color: var(--va-primary);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.tasks-list__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tasks-list__filter {
+  width: 13rem;
+  max-width: 100%;
+}
+
+.tasks-list__view {
+  align-items: flex-end;
+}
+
+.tasks-list__per-page {
+  width: 7rem;
+}
+
+.tasks-list__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--va-background-element);
+}
+
+.tasks-list__bulk-count {
+  font-weight: 600;
+}
+
+.tasks-list__bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+// Wide enough for most descriptions, so the row's buttons stay in view
+.tasks-list__description {
+  max-width: 24rem;
+}
+
+// The first line of a long error, the whole of it on hover and on the task's page
+.tasks-list__error {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--va-danger);
+}
+
+.tasks-list__tree {
+  padding: 0.75rem 0.5rem;
 }
 </style>

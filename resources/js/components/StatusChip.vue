@@ -7,9 +7,15 @@ import { computed } from 'vue'
  * anything else. Unlisted statuses are shown as they are.
  *
  *   <status-chip :status="organization.status" />
+ *
+ * Give `label` to show a translated word in place of the status, which still picks the colour.
  */
 const props = defineProps({
   status: {
+    type: String,
+    default: '',
+  },
+  label: {
     type: String,
     default: '',
   },
@@ -32,7 +38,7 @@ const known = computed(() => color.value !== 'textSecondary')
 </script>
 
 <template>
-  <va-chip v-if="status" size="small" :color="color" :outline="!known" class="status-chip">{{ status.replace(/_/g, ' ') }}</va-chip>
+  <va-chip v-if="status" size="small" :color="color" :outline="!known" class="status-chip">{{ label || status.replace(/_/g, ' ') }}</va-chip>
   <span v-else class="data-table__muted">—</span>
 </template>
 

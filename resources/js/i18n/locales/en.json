@@ -1098,6 +1098,11 @@
       "discountCodeDescription": "The discount code applies to the whole subscription of {name}. Leave it empty to remove the current discount."
     },
     "tasks": {
+      "taskCount": "{n} task | {n} tasks",
+      "duration": "Duration",
+      "clearSelection": "Clear",
+      "selectAll": "Select all tasks on this page",
+      "selectTask": "Select task {id}",
       "tasks": "Tasks",
       "apps": "Apps",
       "status": "Status",
