@@ -150,6 +150,7 @@ abstract class PermissionsManager
         return [
             'id' => $app_instance->id,
             'name' => $app_instance->label,
+            'slug' => $app_instance->application->slug,
             'categories' => $categories,
             'access_type' => $this->user->appUserAccessType($app_instance),
             'edit' => $can_edit,

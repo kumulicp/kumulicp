@@ -12,7 +12,7 @@ import { Link } from '@inertiajs/vue3'
           <Link v-for="(tab, index) in tabs" :href="tab.url" :key="index"><va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab></Link>
         </template>
       </va-tabs>
-      <va-separator />
+      <va-separator class="mb-4" />
       <slot></slot>
     </va-card-content>
   </va-card>

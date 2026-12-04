@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import UserLayout from './UserLayout.vue'
+import EntityTile from '@/components/EntityTile.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import kumuliLogo from '@/components/icons/KumuliLogo.png'
 import { useForm, Link } from '@inertiajs/vue3'
 
 </script>
@@ -73,82 +76,98 @@ import { useForm, Link } from '@inertiajs/vue3'
     </template>
   </va-modal>
   <div class="user-permissions">
-    <div class="row">
-      <div class="flex flex-col w-full sm12 lg12">
-        <template v-if="permissions.length === 0">
-          <div class="row m-5">
-            <div class="flex lg12 va-text-center mt-4">
-              <va-icon name="fa-box" style="color: var(--va-list-item-label-caption-color)"  size="5rem" />
-            </div>
-            <div class="flex flex-col lg12 va-text-center">
-              <h2 class="va-h2" style="color: var(--va-list-item-label-caption-color)">{{ $t('organization.users.noAppsActivated') }}</h2>
-            </div>
-            <div class="flex flex-col lg12 va-text-center mb-4">
-              <Link href="/discover"><va-button color="primary">{{ $t('organization.users.discoverAppsHere') }}</va-button></Link>
-            </div>
-          </div>
-        </template>
-        <form v-else @submit.prevent="updatePermissions">
-          <va-select
-            v-if="plan.type === 'package' && user.can.change_access_type"
-            id="planType"
-            :label="$t('organization.users.userAccessType')"
-            v-model="form.user.access_type"
-            class="my-2"
-            :messages="$t('organization.users.filterAppRoles')"
-            :options="access_types"
-            immediateValidation
-            text-by="text"
-            value-by="value"
-            disabled-by="disabled"
-            @update:modelValue="updateAllRoleOptions"
-          />
-          <va-alert
-            v-else-if="plan.type === 'package' && !user.can.change_access_type"
-            outline
-            class="mb-4"
-          >
-            {{ $t('organization.users.adminWarning') }}
-          </va-alert>
-          <!-- Its own height is 100% of the form, which leaves the buttons below it outside the card -->
-          <va-scroll-container horizontal style="height: auto">
-            <table class="va-table va-table--striped mb-2">
-              <thead>
-                <tr>
-                  <th style="width: 15rem">{{ $t('admin.apps.appWord') }}</th>
-                  <th v-if="plan.type === 'app'">{{ $t('organization.users.accessType') }}</th>
-                  <th>{{ $t('organization.users.permissions') }}</th>
-                  <th style="width: 15rem"></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(app, index) in filteredPermissions" :key="index">
-                  <td>
-                    {{ app.name }} <a href="#" @click="showDescription(app)"><va-icon name="fa-circle-info" :title="$t('organization.users.roleDescriptions')" /></a>
-                  </td>
-                  <template v-if="plan.type === 'app'">
-                    <td>{{ accessTypes[appAccessType[app.id]] }}</td>
-                  </template>
-                  <td v-if="appAccessTypeFiltered[app.id] !== 'none'">
-                    <template v-for="(category, index) in app.categories" :key="index">
-                      <template v-if="form['permission'][app.id][category.id] !== 'none'">
-                        <va-chip outline class="mr-1" :title="allAppDescriptions[app.id][category.id]">{{ roleNames[app.id][form['permission'][app.id][category.id]] }}</va-chip>
-                      </template>
-                    </template>
-                  </td>
-                  <td v-else><va-chip outline class="mr-1">{{ $t('organization.users.noAccess') }}</va-chip></td>
-                  <td>
-                    <a v-if="plan.type === 'app' || (plan.type === 'package' && form.user.access_type !== 'none' && app.categories && app.categories.length > 0)" :id="'open-permissions-' + app.id" href="#" @click="showAppPermissions(app)"><va-icon name="fa-lock" :title="$t('organization.users.updatePermissions')" /> {{ $t('organization.users.updatePermissions') }}</a>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </va-scroll-container>
-          <va-button type="submit" id="submit" class="mb-2 mr-2" :disabled="form.processing">{{ $t('common.submit') }}</va-button>
-          <va-button @click="resetPermissions" id="reset" class="mb-2" color="backgroundSecondary" :disabled="form.processing || !form.isDirty">{{ $t('form.reset') }}</va-button>
-        </form>
-      </div>
+    <div v-if="permissions.length === 0" class="data-table-empty">
+      <va-icon name="apps" size="2rem" />
+      <div>{{ $t('organization.users.noAppsActivated') }}</div>
+      <Link href="/discover"><va-button icon="explore">{{ $t('organization.users.discoverAppsHere') }}</va-button></Link>
     </div>
+    <form v-else @submit.prevent="updatePermissions">
+      <va-select
+        v-if="plan.type === 'package' && user.can.change_access_type"
+        id="planType"
+        :label="$t('organization.users.userAccessType')"
+        v-model="form.user.access_type"
+        class="full-width mb-4"
+        :messages="$t('organization.users.filterAppRoles')"
+        :options="access_types"
+        immediateValidation
+        text-by="text"
+        value-by="value"
+        disabled-by="disabled"
+        @update:modelValue="updateAllRoleOptions"
+      />
+      <va-alert
+        v-else-if="plan.type === 'package' && !user.can.change_access_type"
+        color="info"
+        icon="info"
+        border="left"
+        class="mb-4"
+      >
+        {{ $t('organization.users.adminWarning') }}
+      </va-alert>
+      <!-- Its own height is 100% of the form, which leaves the buttons below it outside the card -->
+      <va-scroll-container class="data-table-box" horizontal style="height: auto">
+        <table class="data-table data-table--hoverable">
+          <thead>
+            <tr>
+              <th>{{ $t('admin.apps.appWord') }}</th>
+              <th v-if="plan.type === 'app'">{{ $t('organization.users.accessType') }}</th>
+              <th>{{ $t('organization.users.permissions') }}</th>
+              <th class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(app, index) in filteredPermissions" :key="index">
+              <td>
+                <div class="data-table__person">
+                  <entity-tile v-if="app.slug" :image="'/images/' + app.slug + '.png'" :name="app.name" size="2.25rem" />
+                  <entity-tile v-else :image="kumuliLogo" :name="app.name" size="2.25rem" />
+                  <span class="data-table__name">{{ app.name }}</span>
+                  <va-button
+                    preset="plain"
+                    size="small"
+                    icon="info"
+                    color="textSecondary"
+                    :title="$t('organization.users.roleDescriptions')"
+                    :aria-label="$t('organization.users.roleDescriptions')"
+                    @click="showDescription(app)"
+                  />
+                </div>
+              </td>
+              <td v-if="plan.type === 'app'">
+                <va-chip size="small" outline color="textSecondary">{{ accessTypes[appAccessType[app.id]] }}</va-chip>
+              </td>
+              <td>
+                <div class="flex flex-wrap gap-1">
+                  <template v-if="appAccessTypeFiltered[app.id] !== 'none'">
+                    <template v-for="(category, categoryIndex) in app.categories" :key="categoryIndex">
+                      <va-chip v-if="form['permission'][app.id][category.id] !== 'none'" size="small" outline :title="allAppDescriptions[app.id][category.id]">{{ roleNames[app.id][form['permission'][app.id][category.id]] }}</va-chip>
+                    </template>
+                  </template>
+                  <va-chip v-else size="small" outline color="textSecondary">{{ $t('organization.users.noAccess') }}</va-chip>
+                </div>
+              </td>
+              <td class="data-table__shrink">
+                <va-button
+                  v-if="plan.type === 'app' || (plan.type === 'package' && form.user.access_type !== 'none' && app.categories && app.categories.length > 0)"
+                  :id="'open-permissions-' + app.id"
+                  size="small"
+                  preset="secondary"
+                  icon="lock"
+                  @click="showAppPermissions(app)"
+                >
+                  {{ $t('organization.users.updatePermissions') }}
+                </va-button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </va-scroll-container>
+      <settings-footer>
+        <va-button @click="resetPermissions" id="reset" preset="secondary" :disabled="form.processing || !form.isDirty">{{ $t('form.reset') }}</va-button>
+        <va-button type="submit" id="submit" :disabled="form.processing" :loading="form.processing">{{ $t('common.submit') }}</va-button>
+      </settings-footer>
+    </form>
   </div>
   <va-modal v-model="showConfirmAccessTypeChange" no-outside-dismiss no-padding size="small" class="p-0">
     <template #content>
@@ -267,6 +286,7 @@ export default {
     }
 
     return {
+      kumuliLogo,
       form: useForm({
         organization: this.user.organization,
         user: {
