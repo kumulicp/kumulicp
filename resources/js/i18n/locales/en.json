@@ -1515,6 +1515,7 @@
       "sectionGeneralDescription": "What this app is called and where people find it.",
       "sectionAccess": "Admin access",
       "sectionAccessDescription": "The account you use to sign in to the app as an administrator.",
+      "featureLocked": "Set by your administrator, and not yours to change.",
       "sectionSettingsDescription": "Options specific to this app.",
       "sectionRegistrationDescription": "Let people join your organization on their own."
     },
