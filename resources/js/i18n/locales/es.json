@@ -158,6 +158,8 @@
       }
     },
     "updates": {
+      "actions": "Acciones",
+      "selectedCount": "{count} seleccionadas",
       "title": "Actualizaciones",
       "description": "Instancias de aplicaciones cuya versión, plan, roles o configuración cambiaron desde la última actualización. Solo hay que actualizar lo que cambió.",
       "none": "Todo está actualizado.",

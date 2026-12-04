@@ -158,6 +158,8 @@
       }
     },
     "updates": {
+      "actions": "Actions",
+      "selectedCount": "{count} selected",
       "title": "Updates",
       "description": "App instances whose version, plan, roles or settings changed since they were last brought up to date. Only what changed needs updating.",
       "none": "Everything is up to date.",
