@@ -137,6 +137,8 @@ class Applications extends Controller
                 'description' => $customization['description'],
                 'name' => $customization['name'],
                 'status' => $customization['status'] == 'enabled',
+                // An admin overrode the plan's for this app: what the customer chooses is not read
+                'locked' => (bool) ($customization['override'] ?? false),
                 'price' => Arr::get($customization, 'price') ? '$'.$customization['price'] : null,
             ];
         });

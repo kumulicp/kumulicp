@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
-import AppCustomizations from '@/components/App/AppCustomizations.vue'
 import AppSettings from '@/components/App/AppSettings.vue'
 import AppStatusIcon from '@/components/App/AppStatusIcon.vue'
 import EntityTile from '@/components/EntityTile.vue'
@@ -160,7 +159,19 @@ import { useForm, Link } from '@inertiajs/vue3'
           :title="$t('admin.apps.appSettings')"
           :description="$t('organization.apps.sectionSettingsDescription')"
         >
-          <app-customizations v-if="Object.keys(customizations).length > 0" :customizations="customizations" :customizations_form="form.customizations" @update:customizations="updateCustomizations($event)" />
+          <settings-toggle
+            v-for="customization in customizations"
+            :id="customization.name"
+            :key="customization.name"
+            v-model="form.customizations[customization.name]"
+            :label="customization.price ? customization.label + ' +' + customization.price : customization.label"
+            :disabled="customization.locked"
+          >
+            <template #description>
+              {{ customization.description }}
+              <div v-if="customization.locked" class="app-edit__muted">{{ $t('organization.apps.featureLocked') }}</div>
+            </template>
+          </settings-toggle>
           <app-settings :settings="settings" :settings_form="form.configurations" @update:settings="updateSettings($event)" />
         </settings-section>
 
@@ -294,9 +305,6 @@ export default {
     }
   },
   methods: {
-    updateCustomizations (event) {
-      this.form.customizations = event
-    },
     updateSettings (event) {
       this.form.configurations = event
     },
