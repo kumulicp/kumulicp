@@ -113,6 +113,7 @@
   },
   "admin": {
     "instanceSettings": {
+      "layersHelp": "Cómo se elige el valor",
       "configuration": "Configuración",
       "layersTitle": "Qué valor usa una aplicación",
       "layersNote": "Se usa el primero que tenga un valor. Restablecer quita una sustitución para que vuelva a verse el siguiente. Una sustitución se mantiene cuando cambia el plan, aunque hoy sea igual al valor del plan.",

@@ -113,6 +113,7 @@
   },
   "admin": {
     "instanceSettings": {
+      "layersHelp": "How the value is chosen",
       "configuration": "Configuration",
       "layersTitle": "Which value an app uses",
       "layersNote": "The first one that has a value is used. Reset removes an override, so that the next one shows again. An override stays when the plan changes, even if it equals the plan's value today.",
