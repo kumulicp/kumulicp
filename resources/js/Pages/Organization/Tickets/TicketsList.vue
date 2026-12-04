@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Link } from '@inertiajs/vue3'
-import TicketHeader from '@/components/tickets/TicketHeader.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import TicketFilterBar from '@/components/tickets/TicketFilterBar.vue'
 import TicketTable from '@/components/tickets/TicketTable.vue'
 import TicketPreferences from '@/components/tickets/TicketPreferences.vue'
@@ -10,16 +10,20 @@ import TicketPreferences from '@/components/tickets/TicketPreferences.vue'
   <Head>
     <title>{{ $t('tickets.title') }} - Control Panel</title>
   </Head>
-  <TicketHeader :title="$t('tickets.title')">
-    <template #actions>
-      <TicketPreferences :preferences="preferences" />
-      <Link href="/support/tickets/create">
-        <va-button id="newTicket" icon="add">{{ $t('tickets.newTicket') }}</va-button>
-      </Link>
-    </template>
-  </TicketHeader>
-
   <va-card class="mb-4">
+    <settings-header
+      :title="$t('tickets.title')"
+      :subtitle="$t('tickets.ticketCount', tickets.total ?? tickets.data.length)"
+      icon="support_agent"
+    >
+      <template #actions>
+        <TicketPreferences :preferences="preferences" />
+        <Link href="/support/tickets/create">
+          <va-button id="newTicket" icon="add">{{ $t('tickets.newTicket') }}</va-button>
+        </Link>
+      </template>
+    </settings-header>
+
     <va-card-content>
       <TicketFilterBar :active="activeFilters">
         <va-select
@@ -58,17 +62,19 @@ import TicketPreferences from '@/components/tickets/TicketPreferences.vue'
         </template>
       </TicketFilterBar>
 
-      <TicketTable v-if="tickets.data.length" class="mt-4" :tickets="tickets.data" />
+      <TicketTable v-if="tickets.data.length" class="mt-4" :tickets="tickets.data" framed />
 
       <!-- Nothing here is not the same as nothing at all, so say what else exists -->
-      <div v-else class="text-center py-6" id="emptyState">
-        <p v-if="filters.assigned === 'me' && counts.organization_open > 0">
-          {{ $t('tickets.emptyMine', { mine: counts.mine_open, open: counts.organization_open }) }}
-        </p>
-        <p v-else>{{ $t('tickets.empty') }}</p>
+      <div v-else id="emptyState" class="data-table-empty mt-4">
+        <va-icon name="support_agent" size="2rem" />
+        <div>
+          <p v-if="filters.assigned === 'me' && counts.organization_open > 0">
+            {{ $t('tickets.emptyMine', { mine: counts.mine_open, open: counts.organization_open }) }}
+          </p>
+          <p v-else>{{ $t('tickets.empty') }}</p>
+        </div>
         <va-button
           v-if="filters.assigned === 'me' && counts.organization_open > 0"
-          class="mt-2"
           @click="assigned = 'all'; apply()"
         >{{ $t('tickets.viewAll') }}</va-button>
       </div>

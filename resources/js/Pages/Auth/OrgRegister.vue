@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import BlankLayout from '@/layouts/BlankLayout.vue'
+import EntityTile from '@/components/EntityTile.vue'
 import OrgRegisterCard from '@/components/OrgRegisterCard.vue'
 import { Head, useForm } from '@inertiajs/vue3'
 
-const showGenericLogo = (event: Event) => {
-  const image = event.target as HTMLImageElement
-  if (!image.src.endsWith('/images/generic.png')) {
-    image.src = '/images/generic.png'
-  }
-}
 </script>
 
 <template>
@@ -28,12 +23,7 @@ const showGenericLogo = (event: Event) => {
         <p class="register-apps__label">{{ $t('auth.orgUserRegisterApps') }}</p>
         <ul class="register-apps__list">
           <li v-for="app in apps" :key="app.name" class="register-apps__item">
-            <img
-              :src="'/images/' + app.slug + '.png'"
-              :alt="app.name"
-              class="register-apps__logo"
-              @error="showGenericLogo"
-            />
+            <entity-tile :image="'/images/' + app.slug + '.png'" :name="app.name" />
             <div class="register-apps__text">
               <span class="register-apps__name">{{ app.name }}</span>
               <span v-if="app.description" class="register-apps__description">{{ app.description }}</span>
@@ -163,16 +153,6 @@ export default {
       border: 1px solid var(--va-background-border);
       border-radius: 0.75rem;
       background: var(--va-background-secondary);
-    }
-
-    &__logo {
-      flex-shrink: 0;
-      width: 2.5rem;
-      height: 2.5rem;
-      padding: 0.25rem;
-      border-radius: 0.5rem;
-      background: var(--va-background-element);
-      object-fit: contain;
     }
 
     &__text {

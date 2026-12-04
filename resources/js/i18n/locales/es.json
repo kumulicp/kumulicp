@@ -1409,7 +1409,6 @@
     "apps": {
       "manage": "Gestionar",
       "appCount": "{n} aplicación | {n} aplicaciones",
-      "visitWebsiteTitle": "Visitar el sitio web",
       "loginPassword": "Contraseña de Inicio de Sesión",
       "recommendPasswordChange": "Se recomienda cambiar esta contraseña al iniciar sesión",
       "settingsTitle": "Configuración de la Aplicación",

@@ -10,6 +10,8 @@ defineProps({
   tickets: { type: Array, required: true },
   staff: { type: Boolean, default: false },
   me: { type: Number, default: null },
+  // The bordered table the settings and list pages use, in place of the plain one
+  framed: { type: Boolean, default: false },
 })
 const emit = defineEmits(['assign'])
 
@@ -24,7 +26,10 @@ function slaOf (ticket) {
 </script>
 <template>
   <div class="t-list">
-    <table class="va-table va-table--hoverable t-table t-list__table">
+    <table
+      class="t-table t-list__table"
+      :class="framed ? 'data-table data-table--hoverable data-table--framed' : 'va-table va-table--hoverable'"
+    >
       <thead>
         <tr>
           <th>{{ $t('tickets.reference') }}</th>

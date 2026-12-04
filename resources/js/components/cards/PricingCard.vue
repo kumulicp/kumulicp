@@ -10,49 +10,32 @@ const formatter = new Intl.NumberFormat('en-US', {
 })
 </script>
 <template>
-  <va-card class="mb-4 pb-2">
-    <va-card-title>{{ $t('pricing.pricing') }}</va-card-title>
+  <va-card class="pricing-card mb-4">
+    <div class="pricing-card__header">
+      <va-icon name="sell" size="1.25rem" />
+      <h2 class="pricing-card__title">{{ $t('pricing.pricing') }}</h2>
+    </div>
     <va-card-content>
-      <va-list v-for="(price, index) in prices" :key="index">
-        <va-list-label>{{ price.name }}</va-list-label>
-        <div v-if="price.notice" class="trial-notice px-2 pb-2">{{ price.notice }}</div>
-        <va-list-item
-          v-for="(stat, index) in price.stats"
-          class="list__item"
-          :key="index"
-          >
-          <va-list-item-section>
-            <va-list-item-label>
-              {{ stat.label }}
-            </va-list-item-label>
-          </va-list-item-section>
-          <va-list-item-section>
-            <va-list-item-label>
-              {{ formatter.format(stat.price) }} <span v-if="stat.unit">/ {{ stat.unit }} </span>
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-        <va-divider />
-      </va-list>
-      <va-list v-if="total">
-        <va-list-item>
-          <va-list-item-section>
-            <va-list-item-label>
-              <b>{{ $t('pricing.total') }}</b>
-            </va-list-item-label>
-          </va-list-item-section>
-          <va-list-item-section>
-            <va-list-item-label>
-              <b>{{ formatter.format(total) }}</b>
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-      </va-list>
-      <div v-if="perApp" class="row mt-2">
-        <div class="flex flex-col xs12" style="color: var(--va-secondary); font-weight: bold">
-          {{ $t('pricing.perAppMessage') }}
-        </div>
+      <section v-for="(price, index) in prices" :key="index" class="pricing-group">
+        <div class="pricing-group__name">{{ price.name }}</div>
+        <div v-if="price.notice" class="trial-notice">{{ price.notice }}</div>
+        <ul class="pricing-group__lines">
+          <li v-for="(stat, statIndex) in price.stats" :key="statIndex" class="pricing-group__line">
+            <span>{{ stat.label }}</span>
+            <span class="pricing-group__amount">
+              {{ formatter.format(stat.price) }}<span v-if="stat.unit" class="pricing-group__unit"> / {{ stat.unit }}</span>
+            </span>
+          </li>
+        </ul>
+      </section>
+      <div v-if="total" class="pricing-total">
+        <span>{{ $t('pricing.total') }}</span>
+        <span class="pricing-total__amount">{{ formatter.format(total) }}</span>
       </div>
+      <p v-if="perApp" class="pricing-note">
+        <va-icon name="info" size="1rem" />
+        <span>{{ $t('pricing.perAppMessage') }}</span>
+      </p>
     </va-card-content>
   </va-card>
 </template>
@@ -69,9 +52,96 @@ export default {
   }
 }
 </script>
-<style>
+<style lang="scss">
   .trial-notice {
-    color: var(--va-secondary);
+    color: var(--va-text-secondary);
     font-size: 0.85rem;
+    white-space: pre-line;
+  }
+
+  .pricing-card {
+    &__header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--va-background-border);
+      color: var(--va-primary);
+    }
+
+    &__title {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--va-text-primary);
+    }
+  }
+
+  .pricing-group {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--va-background-border);
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    &__name {
+      font-weight: 700;
+      color: var(--va-text-primary);
+    }
+
+    &__lines {
+      margin: 0.5rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    &__line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.25rem 0;
+    }
+
+    &__amount {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__unit {
+      font-size: 0.875rem;
+      color: var(--va-text-secondary);
+    }
+  }
+
+  .pricing-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--va-primary) 8%, transparent);
+    font-weight: 700;
+
+    &__amount {
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .pricing-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    color: var(--va-text-secondary);
+
+    .va-icon {
+      margin-top: 0.125rem;
+    }
   }
 </style>

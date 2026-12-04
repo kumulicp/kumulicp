@@ -1488,7 +1488,6 @@
     "apps": {
       "manage": "Manage",
       "appCount": "{n} app | {n} apps",
-      "visitWebsiteTitle": "Visit website",
       "loginPassword": "Login Password",
       "recommendPasswordChange": "It's recommended you change this password when you login",
       "settingsTitle": "App Settings",

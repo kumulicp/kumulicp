@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import AppCustomizations from '@/components/App/AppCustomizations.vue'
 import AppSettings from '@/components/App/AppSettings.vue'
 import AppStatusIcon from '@/components/App/AppStatusIcon.vue'
+import EntityTile from '@/components/EntityTile.vue'
 import SettingsFooter from '@/components/SettingsFooter.vue'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
@@ -199,12 +200,7 @@ import { useForm, Link } from '@inertiajs/vue3'
             <p class="app-edit__muted mb-3">{{ $t('organization.settings.selfRegistrationAccessDescription') }}</p>
             <ul class="app-edit__apps">
               <li v-for="registrationApp in registrationApps" :key="registrationApp.id" class="app-edit__app">
-                <img
-                  :src="'/images/' + registrationApp.slug + '.png'"
-                  :alt="registrationApp.name"
-                  class="app-edit__app-logo"
-                  @error="showGenericLogo"
-                />
+                <entity-tile :image="'/images/' + registrationApp.slug + '.png'" :name="registrationApp.name" />
                 <div class="min-w-0">
                   <div class="app-edit__app-name">{{ registrationApp.name }}</div>
                   <div v-if="registrationApp.description" class="app-edit__muted">{{ registrationApp.description }}</div>
@@ -309,11 +305,6 @@ export default {
       this.form.subdomain = ''
       this.form.parent_domain = null
     },
-    showGenericLogo (event) {
-      if (!event.target.src.endsWith('/images/generic.png')) {
-        event.target.src = '/images/generic.png'
-      }
-    },
     copyRegistrationUrl () {
       navigator.clipboard.writeText(this.app.registration_url)
       this.copied = true
@@ -371,16 +362,6 @@ export default {
       padding: 0.75rem 1rem;
       border: 1px solid var(--va-background-border);
       border-radius: 0.75rem;
-    }
-
-    &__app-logo {
-      flex-shrink: 0;
-      width: 2.5rem;
-      height: 2.5rem;
-      padding: 0.25rem;
-      border-radius: 0.5rem;
-      background: var(--va-background-element);
-      object-fit: contain;
     }
 
     &__app-name {
