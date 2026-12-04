@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
-import AppSettings from '@/components/App/AppSettings.vue'
+import CustomerSettingsFields from '@/components/App/CustomerSettingsFields.vue'
 import AppStatusIcon from '@/components/App/AppStatusIcon.vue'
 import EntityTile from '@/components/EntityTile.vue'
 import SettingsFooter from '@/components/SettingsFooter.vue'
@@ -172,7 +172,7 @@ import { useForm, Link } from '@inertiajs/vue3'
               <div v-if="customization.locked" class="app-edit__muted">{{ $t('organization.apps.featureLocked') }}</div>
             </template>
           </settings-toggle>
-          <app-settings :settings="settings" :settings_form="form.configurations" @update:settings="updateSettings($event)" />
+          <customer-settings-fields v-model="form.configurations" v-model:resets="form.reset_configurations" :settings="settings" />
         </settings-section>
 
         <settings-section
@@ -278,9 +278,10 @@ export default {
       customizationsForm[name] = value.status
     }
 
+    // What the page posts of each: a password is never sent to it, so it is blank, and blank keeps it
     const settings = {}
     for (const setting of Object.values(this.settings)) {
-      settings[setting.name] = setting.value
+      settings[setting.name] = setting.type === 'password' ? '' : setting.value
     }
 
     const parentDomains = {}
@@ -300,14 +301,12 @@ export default {
         parent_domain: null,
         subdomain: '',
         configurations: settings,
+        reset_configurations: [],
         self_registration_enabled: this.app.self_registration_enabled
       })
     }
   },
   methods: {
-    updateSettings (event) {
-      this.form.configurations = event
-    },
     appUpdated () {
       this.form.domain = this.app.domain
       this.form.subdomain = ''

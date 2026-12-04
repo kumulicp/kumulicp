@@ -1516,6 +1516,9 @@
       "sectionAccess": "Admin access",
       "sectionAccessDescription": "The account you use to sign in to the app as an administrator.",
       "featureLocked": "Set by your administrator, and not yours to change.",
+      "settingUseDefault": "Use the default",
+      "settingDefault": "The default is {value}. Use it to follow the plan again.",
+      "settingsApplyNote": "A change reaches your app the next time it is updated.",
       "sectionSettingsDescription": "Options specific to this app.",
       "sectionRegistrationDescription": "Let people join your organization on their own."
     },
