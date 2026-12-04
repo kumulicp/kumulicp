@@ -53,5 +53,30 @@ class PrecedenceDemoProfile extends DemoAppProfile
             'default' => 'default-fixed-custom',
             'validations' => 'nullable|string',
         ],
+        // The customer's, of the other types the page has
+        'custom-number' => [
+            'name' => 'custom-number',
+            'type' => 'int',
+            'persistent' => false,
+            'personalized' => true,
+            'default' => 5,
+            'validations' => 'nullable|integer',
+        ],
+        'custom-flag' => [
+            'name' => 'custom-flag',
+            'type' => 'bool',
+            'persistent' => false,
+            'personalized' => true,
+            'default' => false,
+            'validations' => 'boolean',
+        ],
+        'custom-secret' => [
+            'name' => 'custom-secret',
+            'type' => 'password',
+            'persistent' => false,
+            'personalized' => true,
+            'default' => '',
+            'validations' => 'nullable|string',
+        ],
     ];
 }
