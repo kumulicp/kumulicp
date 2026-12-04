@@ -33,7 +33,7 @@ describe('Group Storage Extension', function () {
         $page->assertSee('Group Storage Amount')
             ->assertSee('Changing this group storage may affect your subscription price')
             ->click('#submit')
-            ->assertSee('Edit Storage Add Group Group');
+            ->assertSee('Storage Add Group updated!');
 
         visit('/groups/Storage Add Group/edit')
             ->assertSee('Add Group Storage')
