@@ -42,6 +42,7 @@ return [
     'notify' => [
         'bill' => 'Se notificó a los administradores de facturación sobre :num facturas',
         'invoice' => 'Se envió una factura de :price por :description',
+        'no_billing_managers' => 'No hay administradores de facturación a quienes enviar la factura; se reintentará en la próxima ejecución',
         'domain_transfer_fee' => 'Tarifa de transferencia de dominio: :domain',
     ],
     'update' => 'Actualizar',
