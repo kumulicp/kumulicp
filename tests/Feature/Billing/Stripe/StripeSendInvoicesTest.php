@@ -34,17 +34,10 @@ function stripeInvoice(string $id, string $date): object
  */
 function trackedSubscription(?string $invoice_sent_at): Subscription
 {
-    return new class($invoice_sent_at) extends Subscription
+    // No custom constructor: Eloquent boots models with a bare `new static`.
+    $subscription = new class extends Subscription
     {
         public ArrayObject $saved;
-
-        public function __construct(?string $invoice_sent_at)
-        {
-            parent::__construct();
-
-            $this->saved = new ArrayObject;
-            $this->setAttribute('invoice_sent_at', $invoice_sent_at);
-        }
 
         public function save(array $options = []): bool
         {
@@ -53,6 +46,11 @@ function trackedSubscription(?string $invoice_sent_at): Subscription
             return true;
         }
     };
+
+    $subscription->saved = new ArrayObject;
+    $subscription->setAttribute('invoice_sent_at', $invoice_sent_at);
+
+    return $subscription;
 }
 
 /**
