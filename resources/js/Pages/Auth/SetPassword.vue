@@ -1,8 +1,8 @@
 <script setup>
 import BlankLayout from '@/layouts/BlankLayout.vue'
-import VuesticLogo from '../../components/VuesticLogo.vue'
+import AuthCard from '@/components/AuthCard.vue'
 import PasswordChecker from '@/components/FormInputs/PasswordChecker.vue'
-import { useForm } from '@inertiajs/vue3'
+import { Head, useForm } from '@inertiajs/vue3'
 
 </script>
 
@@ -10,53 +10,34 @@ import { useForm } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('auth.setPassword') }} - Control Panel</title>
   </Head>
-  <div class="auth-layout row align-content-center">
-    <div class="flex xs12 pa-3 justify-center">
-      <Link class="py-5 justify-center d-flex" href="/">
-        <vuestic-logo height="32" />
-      </Link>
-    </div>
-
-    <div class="flex xs12 pa-3">
-      <div class="d-flex justify-center">
-        <va-card class="auth-layout__card">
-          <va-card-title>{{ $t('auth.setNewPasswordTitle') }}</va-card-title>
-          <va-card-content>
-            <form @submit.prevent="form.post('/public/setpassword/'+code+'/save', {
-                  onFinish: () => form.reset('password', 'password_confirmation'),
-              })">
-              <p class="mb-3">
-                {{ $t('auth.changingPasswordFor', { email: user.email }) }}<br />
-                {{ $t('auth.notYourEmail') }}
-              </p>
-              <va-input
-                v-model="form.password"
-                class="mb-3"
-                type="password"
-                :label="$t('auth.password')"
-                immediateValidation
-                :error="$page.props.errors.password"
-                :error-messages="$page.props.errors.password"
-              />
-              <va-input
-                v-model="form.password_confirmation"
-                class="mb-3"
-                type="password"
-                :label="$t('auth.confirmPassword')"
-                immediateValidation
-                :error="$page.props.errors.password_confirmation"
-                :error-messages="$page.props.errors.password_confirmation"
-              />
-              <password-checker :password="form.password" :passwordConfirmation="form.password_confirmation" />
-              <div class="d-flex justify-center mt-3">
-                <va-button type="submit" class="my-0">{{ $t('auth.setPassword') }}</va-button>
-              </div>
-            </form>
-          </va-card-content>
-        </va-card>
-      </div>
-    </div>
-  </div>
+  <auth-card icon="password" :title="$t('auth.setNewPasswordTitle')" :subtitle="$t('auth.changingPasswordFor', { email: user.email })">
+    <p class="auth-card__muted mb-5">{{ $t('auth.notYourEmail') }}</p>
+    <form @submit.prevent="form.post('/public/setpassword/'+code+'/save', {
+          onFinish: () => form.reset('password', 'password_confirmation'),
+      })">
+      <va-input
+        v-model="form.password"
+        class="full-width mb-4"
+        type="password"
+        :label="$t('auth.password')"
+        immediateValidation
+        :error="$page.props.errors.password"
+        :error-messages="$page.props.errors.password"
+        autofocus
+      />
+      <va-input
+        v-model="form.password_confirmation"
+        class="full-width mb-4"
+        type="password"
+        :label="$t('auth.confirmPassword')"
+        immediateValidation
+        :error="$page.props.errors.password_confirmation"
+        :error-messages="$page.props.errors.password_confirmation"
+      />
+      <password-checker :password="form.password" :passwordConfirmation="form.password_confirmation" />
+      <va-button type="submit" size="large" class="full-width mt-2" :loading="form.processing">{{ $t('auth.setPassword') }}</va-button>
+    </form>
+  </auth-card>
 </template>
 
 <script>
@@ -77,15 +58,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-  .auth-layout {
-    min-height: 100vh;
-    background-image: linear-gradient(to right, var(--va-background-primary), var(--va-white));
-
-    &__card {
-      width: 100%;
-      max-width: 600px;
-    }
-  }
-</style>

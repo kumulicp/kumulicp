@@ -85,7 +85,19 @@
     "orgRegisterExpiredAction": "Envíame un enlace nuevo",
     "orgRegisterCompleteTitle": "Completar Registro - {org}",
     "orgRegisterCompleteHeading": "Completa Tu Registro con {org}",
-    "orgRegisterCompleteSubmit": "Crear Cuenta"
+    "orgRegisterCompleteSubmit": "Crear Cuenta",
+    "loginHeading": "Inicia sesión en tu cuenta",
+    "loginSubheading": "Introduce tu correo electrónico y contraseña para continuar.",
+    "noAccount": "¿No tienes una cuenta?",
+    "haveAccount": "¿Ya tienes una cuenta?",
+    "backToLogin": "Volver a iniciar sesión",
+    "recoverPasswordSubheading": "Introduce el correo electrónico de tu cuenta y te enviaremos un enlace para restablecer tu contraseña.",
+    "resetPasswordSubheading": "Elige una nueva contraseña para tu cuenta.",
+    "signupHeading": "Crea tu cuenta",
+    "signupSubheading": "Configura tu acceso y tu cuenta para empezar.",
+    "accountSection": "Cuenta",
+    "verifyEmailHeading": "Verifica tu correo electrónico, {name}",
+    "welcomeUser": "¡Bienvenido, {name}!"
   },
   "common": {
     "cancel": "Cancelar",
@@ -2372,7 +2384,9 @@
     "settingsHeader": "Configuración de la Cuenta",
     "slugMessage": "Nombre del sistema para identificar tu cuenta. Debe ser en minúsculas y solo guiones",
     "systemCheckFailed": "Falló la Verificación del Sistema",
-    "checkName": "Nombre de la Verificación"
+    "checkName": "Nombre de la Verificación",
+    "systemCheckFailedHelp": "Corrige las comprobaciones fallidas y vuelve a cargar esta página para continuar.",
+    "initialSetupSubheading": "Crea la primera cuenta de administrador para terminar de instalar el panel de control."
   },
   "components": {
     "adminSettings": {

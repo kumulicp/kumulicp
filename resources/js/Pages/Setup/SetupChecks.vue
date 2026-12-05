@@ -1,46 +1,24 @@
 <script setup>
 import BlankLayout from '@/layouts/BlankLayout.vue'
+import AuthCard from '@/components/AuthCard.vue'
+import { Head } from '@inertiajs/vue3'
 
 </script>
 <template>
-  <div class="groups-list">
-    <div class="setup-layout row justify-center align-content-center">
-      <div class="flex flex-col xs12 lg4 pa-3">
-        <va-card class="mb-4">
-          <va-card-title>{{ $t('setup.systemCheckFailed') }}</va-card-title>
-          <va-card-content>
-            <div class="table-wrapper">
-              <va-scroll-container horizontal>
-                <table class="va-table va-table--hoverable mt-3">
-                  <thead>
-                    <tr>
-                      <th scope="col">
-                        {{ $t('setup.checkName') }}
-                      </th>
-                      <th scope="col">
-                        Result
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(result, name) in checks" :key="name">
-                      <td scope="row">
-                        {{ name }}
-                      </td>
-                      <td>
-                        <div v-if="result" style="color: green">{{ $t('status.passed') }}</div>
-                        <div v-else style="color: red">{{ $t('status.failed') }}</div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </va-scroll-container>
-            </div>
-          </va-card-content>
-        </va-card>
-      </div>
-    </div>
-  </div>
+  <Head>
+    <title>{{ $t('setup.systemCheckFailed') }} - Control Panel</title>
+  </Head>
+  <auth-card icon="fact_check" color="danger" :title="$t('setup.systemCheckFailed')" :subtitle="$t('setup.systemCheckFailedHelp')">
+    <ul class="auth-card__list">
+      <li v-for="(result, name) in checks" :key="name" class="auth-card__row">
+        <va-icon :name="result ? 'check_circle' : 'cancel'" :color="result ? 'success' : 'danger'" />
+        <div class="auth-card__row-text auth-card__row-title">{{ name }}</div>
+        <va-chip size="small" :color="result ? 'success' : 'danger'">
+          {{ result ? $t('status.passed') : $t('status.failed') }}
+        </va-chip>
+      </li>
+    </ul>
+  </auth-card>
 </template>
 <script>
 export default {
@@ -50,9 +28,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-  .setup-layout  {
-    min-height: 100vh;
-  }
-</style>

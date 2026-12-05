@@ -85,7 +85,19 @@
     "orgRegisterExpiredAction": "Send me a new link",
     "orgRegisterCompleteTitle": "Complete Registration - {org}",
     "orgRegisterCompleteHeading": "Complete Your Registration with {org}",
-    "orgRegisterCompleteSubmit": "Create Account"
+    "orgRegisterCompleteSubmit": "Create Account",
+    "loginHeading": "Log in to your account",
+    "loginSubheading": "Enter your email and password to continue.",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "backToLogin": "Back to login",
+    "recoverPasswordSubheading": "Enter the email address for your account and we'll send you a link to reset your password.",
+    "resetPasswordSubheading": "Choose a new password for your account.",
+    "signupHeading": "Create your account",
+    "signupSubheading": "Set up your login and account to get started.",
+    "accountSection": "Account",
+    "verifyEmailHeading": "Verify your email, {name}",
+    "welcomeUser": "Welcome, {name}!"
   },
   "common": {
     "cancel": "Cancel",
@@ -2370,7 +2382,9 @@
     "settingsHeader": "Account Settings",
     "slugMessage": "System name to identify your account. Must be lowercase and dashes only",
     "systemCheckFailed": "System Check Failed",
-    "checkName": "Check Name"
+    "checkName": "Check Name",
+    "systemCheckFailedHelp": "Fix the failed checks below, then reload this page to continue.",
+    "initialSetupSubheading": "Create the first administrator account to finish installing the control panel."
   },
   "components": {
     "adminSettings": {
