@@ -158,6 +158,8 @@
       }
     },
     "updates": {
+      "actions": "Actions",
+      "selectedCount": "{count} selected",
       "title": "Updates",
       "description": "App instances whose version, plan, roles or settings changed since they were last brought up to date. Only what changed needs updating.",
       "none": "Everything is up to date.",
@@ -282,6 +284,11 @@
       "removeMessage": "Are you sure you want to remove {name}? This action is permanent."
     },
     "servers": {
+      "details": "Details",
+      "credentials": "Credentials",
+      "credentialsDescription": "Used to authenticate with the server. Stored securely and never shown again after saving",
+      "usage": "Usage",
+      "usageDescription": "How this server is used by apps and backups",
       "serverCount": "{n} server | {n} servers",
       "noServers": "No servers yet.",
       "cantRemove": "Only an inactive server can be removed",
@@ -425,6 +432,10 @@
       "default": "default"
     },
     "roles": {
+      "access": "Access",
+      "accessDescription": "How this role is identified by the app and who can be assigned it",
+      "relationships": "Relationships",
+      "relationshipsDescription": "Which features and other roles this role depends on",
       "details": "Details",
       "detailsDescription": "Details as they are presented to users",
       "addRole": "Add Role",
