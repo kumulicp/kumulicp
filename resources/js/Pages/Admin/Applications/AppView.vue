@@ -32,7 +32,7 @@ import AppReadiness from '@/components/App/AppReadiness.vue'
           >
             <va-chip
               size="small"
-              :color="item.available ? 'success' : 'secondary'"
+              :color="item.available ? 'success' : 'textSecondary'"
               :outline="!item.available"
               class="mr-2 mb-2"
             >

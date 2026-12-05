@@ -2,6 +2,8 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import SharedAppLayout from './SharedAppLayout.vue'
 import SharedAppTabs from '@/components/SharedAppTabs.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import StatusChip from '@/components/StatusChip.vue'
 import { Link } from '@inertiajs/vue3'
 import { computed } from 'vue'
 
@@ -33,74 +35,49 @@ export default {
     <title>{{ app.label }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ app.label }}</va-card-title>
+    <settings-header :title="app.label" icon="hub">
+      <template #subtitle>
+        <span>{{ app.name }}</span>
+        <va-chip v-if="app.state === 'setup'" size="small" color="warning">{{ $t('admin.sharedApps.statusNeedsActivation') }}</va-chip>
+        <va-chip v-else-if="app.state === 'external'" size="small" color="info">{{ $t('admin.sharedApps.statusExternal') }}</va-chip>
+        <status-chip v-else-if="app.status" :status="app.status" />
+      </template>
+    </settings-header>
     <va-card-content>
       <SharedAppTabs />
-      <va-alert v-if="app.state === 'setup'" id="setupInfo" color="warning" icon="warning" class="mb-4">
-        {{ $t('admin.sharedApps.setupInfo', { app: app.name }) }}
-      </va-alert>
-      <va-alert v-else-if="app.state === 'external'" id="externalInfo" color="info" icon="info" class="mb-4">
-        {{ $t('admin.sharedApps.externalInfo', { app: app.name }) }}
-      </va-alert>
+      <div class="mt-4">
+        <va-alert v-if="app.state === 'setup'" id="setupInfo" color="warning" icon="warning" class="w-full mb-4">
+          {{ $t('admin.sharedApps.setupInfo', { app: app.name }) }}
+        </va-alert>
+        <va-alert v-else-if="app.state === 'external'" id="externalInfo" color="info" icon="info" class="w-full mb-4">
+          {{ $t('admin.sharedApps.externalInfo', { app: app.name }) }}
+        </va-alert>
 
-      <va-list>
-        <va-list-item class="py-3">
-          <va-list-item-section label>
-            <va-list-item-label><h5>{{ $t('admin.sharedApps.application') }}</h5></va-list-item-label>
-          </va-list-item-section>
-          <va-list-item-section>
-            <va-list-item-label id="application">{{ app.name }}</va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-        <va-list-separator class="my-1" fit />
-
-        <va-list-item class="py-3">
-          <va-list-item-section label>
-            <va-list-item-label><h5>{{ $t('admin.sharedApps.status') }}</h5></va-list-item-label>
-          </va-list-item-section>
-          <va-list-item-section>
-            <va-list-item-label id="status">
-              <template v-if="app.state === 'setup'">
-                <va-badge color="warning" :text="$t('admin.sharedApps.statusNeedsActivation')" />
-              </template>
-              <template v-else-if="app.state === 'external'">
-                <va-badge color="info" :text="$t('admin.sharedApps.statusExternal')" />
-              </template>
-              <template v-else>
-                {{ app.status }}
-              </template>
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-        <va-list-separator class="my-1" fit />
-
-        <template v-if="isActive">
-          <va-list-item class="py-3">
-            <va-list-item-section label>
-              <va-list-item-label><h5>{{ $t('admin.sharedApps.version') }}</h5></va-list-item-label>
-            </va-list-item-section>
-            <va-list-item-section>
-              <va-list-item-label id="version">{{ app.version }}</va-list-item-label>
-            </va-list-item-section>
-          </va-list-item>
-          <va-list-separator class="my-1" fit />
-        </template>
-
-        <va-list-item v-if="app.state !== 'setup'" class="py-3">
-          <va-list-item-section label>
-            <va-list-item-label><h5>{{ $t('admin.sharedApps.domain') }}</h5></va-list-item-label>
-          </va-list-item-section>
-          <va-list-item-section>
-            <va-list-item-label id="domain" lines="3" style="overflow-wrap: anywhere">
+        <dl class="settings-facts">
+          <dt>{{ $t('admin.sharedApps.application') }}</dt>
+          <dd id="application">{{ app.name }}</dd>
+          <dt>{{ $t('admin.sharedApps.status') }}</dt>
+          <dd id="status">
+            <va-chip v-if="app.state === 'setup'" size="small" color="warning">{{ $t('admin.sharedApps.statusNeedsActivation') }}</va-chip>
+            <va-chip v-else-if="app.state === 'external'" size="small" color="info">{{ $t('admin.sharedApps.statusExternal') }}</va-chip>
+            <template v-else>{{ app.status }}</template>
+          </dd>
+          <template v-if="isActive">
+            <dt>{{ $t('admin.sharedApps.version') }}</dt>
+            <dd id="version">{{ app.version }}</dd>
+          </template>
+          <template v-if="app.state !== 'setup'">
+            <dt>{{ $t('admin.sharedApps.domain') }}</dt>
+            <dd id="domain">
               {{ app.domain }}
-              <p v-if="!app.domain_chosen" id="noDomain" class="text-color-danger">
+              <p v-if="!app.domain_chosen" id="noDomain" class="text-danger m-0">
                 {{ $t('admin.sharedApps.noDomainChosen') }}
                 <Link :href="'/admin/organizations/' + app.organization_id + '/apps/' + app.id + '/edit'">{{ $t('common.edit') }}</Link>
               </p>
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-      </va-list>
+            </dd>
+          </template>
+        </dl>
+      </div>
     </va-card-content>
   </va-card>
 </template>

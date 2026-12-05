@@ -36,8 +36,9 @@ export default {
     ]
 
     let value = this.$t('admin.domains.domains')
+    // A TLD's own page belongs to the TLDs tab; later tabs are more specific, so they win
     Object.values(tabs).forEach((tab) => {
-      if (tab.url === pathname) {
+      if (tab.url === pathname || pathname.startsWith(tab.url + '/')) {
         value = tab.title
       }
     })

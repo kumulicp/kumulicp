@@ -10,8 +10,8 @@ import { useForm } from '@inertiajs/vue3'
     <title>{{ $t('admin.plans.bulkEdit') }} - Control Panel</title>
   </Head>
   <form @submit.prevent="submit">
-    <va-scroll-container horizontal>
-      <table class="va-table bulk-edit-table">
+    <va-scroll-container class="data-table-box" horizontal>
+      <table class="data-table bulk-edit-table">
         <thead>
           <tr>
             <th class="setting-col">
@@ -97,51 +97,43 @@ import { useForm } from '@inertiajs/vue3'
       </table>
     </va-scroll-container>
 
-    <div class="row mb-3 ml-1 mt-2">{{ $t('admin.plans.persistentSettingsNotice') }}</div>
+    <p class="data-table__muted mt-3 mb-0">{{ $t('admin.plans.persistentSettingsNotice') }}</p>
 
-    <!-- Add new config card -->
-    <va-card v-if="showAddNewConfigOptions" stripe stripe-color="success" class="mb-2">
-      <va-card-title>{{ $t('admin.plans.addConfig') }}</va-card-title>
-      <va-card-content>
-        <div class="row">
-          <div class="flex flex-col lg3">
-            <va-input
-              id="new-config-name"
-              v-model="newConfig.name"
-              :label="$t('admin.plans.name')"
-              :messages="$t('admin.plans.newNameMessage')"
-            />
-          </div>
-          <div class="flex flex-col lg3">
-            <va-select
-              v-model="newConfig.type"
-              :options="configTypes"
-              :label="$t('admin.plans.configType')"
-              value-by="value"
-              text-by="text"
-              searchable
-            />
-          </div>
-          <div class="flex flex-col lg3">
-            <va-checkbox
-              v-model="newConfig.persistent"
-              :label="$t('admin.plans.persistentSetting')"
-              :messages="$t('admin.plans.persistentSettingMessage')"
-              immediateValidation
-            />
-          </div>
-          <div class="flex flex-col lg3">
-            <div>
-              <va-button id="confirmAddConfig" color="secondary" @click="addNewConfig">{{ $t('admin.plans.addConfig') }}</va-button>
-              <va-button class="ml-3" color="backgroundSecondary" @click="showAddNewConfigOptions = false">{{ $t('admin.plans.hide') }}</va-button>
-            </div>
-          </div>
-        </div>
-      </va-card-content>
-    </va-card>
+    <!-- A setting for every selected plan at once -->
+    <div v-if="showAddNewConfigOptions" class="bulk-edit__new-config">
+      <h3 class="bulk-edit__heading">{{ $t('admin.plans.addConfig') }}</h3>
+      <div class="bulk-edit__new-config-fields">
+        <va-input
+          id="new-config-name"
+          v-model="newConfig.name"
+          :label="$t('admin.plans.name')"
+          :messages="$t('admin.plans.newNameMessage')"
+        />
+        <va-select
+          v-model="newConfig.type"
+          :options="configTypes"
+          :label="$t('admin.plans.configType')"
+          value-by="value"
+          text-by="text"
+          searchable
+        />
+        <va-checkbox
+          v-model="newConfig.persistent"
+          :label="$t('admin.plans.persistentSetting')"
+          :messages="$t('admin.plans.persistentSettingMessage')"
+          immediateValidation
+        />
+      </div>
+      <div class="bulk-edit__buttons">
+        <va-button id="confirmAddConfig" icon="add" @click="addNewConfig">{{ $t('admin.plans.addConfig') }}</va-button>
+        <va-button preset="secondary" border-color="primary" @click="showAddNewConfigOptions = false">{{ $t('admin.plans.hide') }}</va-button>
+      </div>
+    </div>
 
-    <va-button v-if="!showAddNewConfigOptions" id="addNewConfigButton" class="mr-2 mb-2" @click="showAddNewConfigOptions = true">{{ $t('admin.plans.addConfig') }}</va-button>
-    <va-button type="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+    <div class="bulk-edit__actions">
+      <va-button type="submit" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+      <va-button v-if="!showAddNewConfigOptions" id="addNewConfigButton" preset="secondary" border-color="primary" icon="add" @click="showAddNewConfigOptions = true">{{ $t('admin.plans.addConfig') }}</va-button>
+    </div>
   </form>
 </template>
 
@@ -271,41 +263,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-.bulk-edit-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th, td {
-    padding: 8px 12px;
-    vertical-align: middle;
-  }
-
-  .setting-col {
-    min-width: 220px;
-    position: sticky;
-    left: 0;
-    background: var(--va-background-primary);
-    z-index: 1;
-  }
-
-  .plan-col {
-    min-width: 220px;
-  }
-
-  .setting-label {
-    min-width: 220px;
-    position: sticky;
-    left: 0;
-    background: var(--va-background-primary);
-    z-index: 1;
-    font-weight: 500;
-  }
-
-  .section-header td {
-    background: var(--va-background-secondary);
-    padding: 6px 12px;
-  }
-}
-</style>

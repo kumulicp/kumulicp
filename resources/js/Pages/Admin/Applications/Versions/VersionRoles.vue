@@ -9,82 +9,47 @@ import draggable from 'vuedraggable'
   <Head>
     <title>{{ $t('admin.versions.versionRoles') }} - Control Panel</title>
   </Head>
-  <div class="app-profile">
-    <div class="row">
-      <div class="flex xs12 lg8">
-      <form @submit.prevent="form.post('/admin/apps/'+app.slug+'/versions/'+version.id+'/roles')">
-        <va-list>
-          <va-list-item>
-            <va-list-item-section>
-              <va-list-item-label>
-                <h5>{{ $t('admin.versions.selectedRoles') }}</h5>
-              </va-list-item-label>
-            </va-list-item-section>
-          </va-list-item>
-          <draggable
-            v-model="select_roles"
-            group="roles"
-            item-key="name"
-            @change="updateOrder"
-          >
+  <form @submit.prevent="form.post('/admin/apps/'+app.slug+'/versions/'+version.id+'/roles')">
+    <p class="data-table__muted mt-0 mb-4">{{ $t('admin.versions.rolesHelp') }}</p>
+    <div class="role-board">
+      <div class="role-board__column">
+        <h3 class="role-board__title">{{ $t('admin.versions.selectedRoles') }}</h3>
+        <draggable
+          v-model="select_roles"
+          class="role-board__list"
+          group="roles"
+          item-key="name"
+          @change="updateOrder"
+        >
           <template #item="{ element }">
-            <div :id="'selected-role-' + element.id">
-              <va-list-item class="py-1">
-                <va-list-item-section icon>
-                  <va-list-item-label>
-                    {{ element.id }}
-                  </va-list-item-label>
-                </va-list-item-section>
-                <va-list-item-section>
-                  <va-list-item-label label>
-                    {{ element.name }}
-                  </va-list-item-label>
-                </va-list-item-section>
-              </va-list-item>
-              <va-list-separator class="my-1" fit />
+            <div :id="'selected-role-' + element.id" class="role-board__item">
+              <va-icon name="drag_indicator" size="1.1rem" class="role-board__handle" />
+              <span class="role-board__name">{{ element.name }}</span>
+              <span class="role-board__id">#{{ element.id }}</span>
             </div>
           </template>
-          </draggable>
-        </va-list>
-        <va-button type="submit" id="updateRoles" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.update') }}</va-button>
-      </form>
+        </draggable>
       </div>
-      <div class="flex xs12 lg4">
-        <va-list>
-          <va-list-item>
-            <va-list-item-section>
-              <va-list-item-label>
-                <h5>{{ $t('admin.versions.availableRoles') }}</h5>
-              </va-list-item-label>
-            </va-list-item-section>
-          </va-list-item>
-          <draggable
-            v-model="available_roles"
-            item-key="name"
-            group="roles"
-          >
+      <div class="role-board__column">
+        <h3 class="role-board__title">{{ $t('admin.versions.availableRoles') }}</h3>
+        <draggable
+          v-model="available_roles"
+          class="role-board__list"
+          group="roles"
+          item-key="name"
+        >
           <template #item="{ element }">
-            <div :id="'available-role-' + element.id">
-              <va-list-item class="py-1">
-                <va-list-item-section icon>
-                  <va-list-item-label>
-                    {{ element.id }}
-                  </va-list-item-label>
-                </va-list-item-section>
-                <va-list-item-section>
-                  <va-list-item-label label>
-                    {{ element.name }}
-                  </va-list-item-label>
-                </va-list-item-section>
-              </va-list-item>
-              <va-list-separator class="my-1" fit />
+            <div :id="'available-role-' + element.id" class="role-board__item">
+              <va-icon name="drag_indicator" size="1.1rem" class="role-board__handle" />
+              <span class="role-board__name">{{ element.name }}</span>
+              <span class="role-board__id">#{{ element.id }}</span>
             </div>
           </template>
-          </draggable>
-        </va-list>
+        </draggable>
       </div>
     </div>
-  </div>
+    <va-button type="submit" id="updateRoles" class="mt-4" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+  </form>
 </template>
 
 <script lang="ts">
@@ -129,5 +94,61 @@ export default {
 }
 </script>
 
-<style>
+<style lang="scss">
+  .role-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+
+    @media (min-width: 768px) {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+
+    &__title {
+      margin: 0 0 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--va-text-secondary);
+    }
+
+    // A drop target even when it is empty
+    &__list {
+      display: flex;
+      flex-direction: column;
+      min-height: 4rem;
+      padding: 0.25rem;
+      border: 1px dashed var(--va-background-border);
+      border-radius: 0.75rem;
+    }
+
+    &__item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      cursor: grab;
+
+      &:hover {
+        background: var(--va-background-element);
+      }
+    }
+
+    &__handle,
+    &__id {
+      color: var(--va-text-secondary);
+    }
+
+    &__name {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    &__id {
+      font-size: 0.8rem;
+    }
+  }
 </style>

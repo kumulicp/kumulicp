@@ -56,16 +56,16 @@ import { Link, useForm } from '@inertiajs/vue3'
       </va-modal>
       <BypassTestsModal v-model="showBypass" :app="app" :version="version" />
     </div>
-    <va-alert v-if="!version.is_active && !version.test.can_enable && version.test.gate !== 'running'" id="testRequired" color="warning" border="top" border-color="warning" class="my-3">
+    <va-alert v-if="!version.is_active && !version.test.can_enable && version.test.gate !== 'running'" id="testRequired" color="warning" border="top" border-color="warning" class="my-3 w-full">
       {{ version.test.gate === 'stale' ? $t('admin.versions.testStale') : $t('admin.versions.testRequired') }}
     </va-alert>
-    <va-alert v-if="version.test.gate === 'bypassed' && version.test.bypassed_by" id="testBypassed" color="warning" outline class="my-3">
+    <va-alert v-if="version.test.gate === 'bypassed' && version.test.bypassed_by" id="testBypassed" color="warning" outline class="my-3 w-full">
       {{ $t('admin.versions.testBypassedBy', { name: version.test.bypassed_by }) }} {{ version.test.bypass_reason }}
     </va-alert>
-    <va-alert v-if="version.is_active && version.test.gate === 'stale'" id="testChanged" color="info" outline class="my-3">
+    <va-alert v-if="version.is_active && version.test.gate === 'stale'" id="testChanged" color="info" outline class="my-3 w-full">
       {{ $t('admin.versions.testChangedEnabled') }}
     </va-alert>
-    <va-alert v-if="recommendations.length > 0" outline>
+    <va-alert v-if="recommendations.length > 0" outline class="w-full">
       <va-accordion
         v-model="showRecommendations"
         class="lg12"
@@ -116,22 +116,20 @@ import { Link, useForm } from '@inertiajs/vue3'
           />
         <div v-if="chart" id="chartSummary">
           <div class="va-text-secondary mb-1" style="font-size: 0.85rem">{{ $t('admin.versions.chart') }}</div>
-          <va-card outlined>
-            <va-card-content>
-              <div class="row align-start justify-space-between">
-                <dl class="chart-details">
-                  <dt>{{ $t('admin.versions.helmChartName') }}</dt>
-                  <dd id="chartDetailName">{{ chart.chart_name || '—' }}</dd>
-                  <dt>{{ $t('admin.versions.helmChartRepo') }}</dt>
-                  <dd id="chartDetailRepo">{{ chart.helm_repo || '—' }}</dd>
-                  <dt>{{ $t('admin.versions.helmChartRepoAuth') }}</dt>
-                  <dd id="chartDetailLogin">{{ chart.helm_repo_secret || $t('admin.versions.helmRepoNone') }}</dd>
-                </dl>
-                <va-button id="editChart" preset="secondary" size="small" @click="openEditChart">{{ $t('admin.versions.editChart') }}</va-button>
-              </div>
-              <div class="va-text-secondary mt-2" style="font-size: 0.85rem">{{ $t('admin.versions.chartSharedNote') }}</div>
-            </va-card-content>
-          </va-card>
+          <div class="version-edit__chart">
+            <div class="version-edit__chart-row">
+              <dl class="chart-details">
+                <dt>{{ $t('admin.versions.helmChartName') }}</dt>
+                <dd id="chartDetailName">{{ chart.chart_name || '—' }}</dd>
+                <dt>{{ $t('admin.versions.helmChartRepo') }}</dt>
+                <dd id="chartDetailRepo">{{ chart.helm_repo || '—' }}</dd>
+                <dt>{{ $t('admin.versions.helmChartRepoAuth') }}</dt>
+                <dd id="chartDetailLogin">{{ chart.helm_repo_secret || $t('admin.versions.helmRepoNone') }}</dd>
+              </dl>
+              <va-button id="editChart" preset="secondary" size="small" @click="openEditChart">{{ $t('admin.versions.editChart') }}</va-button>
+            </div>
+            <div class="va-text-secondary mt-2" style="font-size: 0.85rem">{{ $t('admin.versions.chartSharedNote') }}</div>
+          </div>
         </div>
         <va-select
           v-model="form.image_registry_id"
@@ -503,7 +501,21 @@ export default {
 }
 
 .chart-details dt {
-  color: var(--va-secondary);
+  color: var(--va-text-secondary);
+}
+
+.version-edit__chart {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--va-background-border);
+  border-radius: 0.75rem;
+}
+
+.version-edit__chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .chart-details dd {

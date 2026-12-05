@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
 import { router } from '@inertiajs/vue3'
 import { defineComponent } from 'vue'
 </script>
@@ -9,173 +12,144 @@ import { defineComponent } from 'vue'
     <title>{{ package.label }} - {{ $t('admin.packages.packageManager') }} - Control Panel</title>
   </Head>
 
-  <!-- Header Card -->
   <va-card class="mb-4">
+    <settings-header :title="package.label" icon="extension">
+      <template #subtitle>
+        <div class="package-info__subtitle">
+          <span class="font-mono">{{ package.name }}</span>
+          <va-chip
+            v-if="package.installed"
+            size="small"
+            :color="package.enabled ? 'success' : 'warning'"
+          >{{ package.enabled ? $t('admin.packages.filterEnabled') : $t('admin.packages.filterDisabled') }}</va-chip>
+          <va-chip v-else size="small" color="textSecondary" outline>{{ $t('admin.packages.notInstalled') }}</va-chip>
+          <va-chip v-if="package.updateAvailable" size="small" color="warning">{{ $t('admin.packages.updateAvailable') }}</va-chip>
+          <va-chip v-if="package.isUnstable" size="small" color="warning">{{ $t('admin.packages.unstable') }}</va-chip>
+        </div>
+      </template>
+      <template #actions>
+        <a href="/admin/packages">
+          <va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('admin.packages.packageManager') }}</va-button>
+        </a>
+      </template>
+    </settings-header>
+
     <va-card-content>
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-3 mb-1">
-            <div>
-              <h2 class="text-xl font-bold">{{ package.label }}</h2>
-              <span class="font-mono text-xs text-gray-400">{{ package.name }}</span>
-            </div>
-            <va-badge
-              v-if="package.installed"
-              :color="package.enabled ? 'success' : 'warning'"
-              :text="package.enabled ? $t('admin.packages.filterEnabled') : $t('admin.packages.filterDisabled')"
-            />
-            <va-badge v-else color="secondary" :text="$t('admin.packages.notInstalled')" />
-            <va-badge v-if="package.updateAvailable" color="warning" :text="$t('admin.packages.updateAvailable')" />
-            <va-badge v-if="package.isUnstable" color="warning" :text="$t('admin.packages.unstable')" />
-          </div>
-          <p class="text-gray-500 text-sm">{{ package.description || $t('admin.packages.noDescription') }}</p>
-          <div v-if="package.keywords.length" class="flex flex-wrap gap-1 mt-2">
-            <va-chip
-              v-for="kw in package.keywords"
-              :key="kw"
-              size="small"
-              color="primary"
-            >{{ kw }}</va-chip>
-          </div>
-        </div>
+      <settings-section
+        icon="info"
+        :title="$t('admin.packages.packageDetails')"
+        :description="package.description || $t('admin.packages.noDescription')"
+      >
+        <template v-if="package.keywords.length" #actions>
+          <va-chip
+            v-for="kw in package.keywords"
+            :key="kw"
+            size="small"
+            color="primary"
+            outline
+          >{{ kw }}</va-chip>
+        </template>
+        <dl class="settings-facts">
+          <dt>{{ $t('admin.packages.package') }}</dt>
+          <dd class="font-mono">{{ package.name }}</dd>
+          <dt>{{ $t('admin.packages.type') }}</dt>
+          <dd>{{ package.type }}</dd>
+          <dt>{{ $t('admin.packages.latestVersion') }}</dt>
+          <dd class="font-mono">{{ package.latest ?? '—' }}</dd>
+          <template v-if="package.installed">
+            <dt>{{ $t('admin.packages.installedVersion') }}</dt>
+            <dd class="font-mono">{{ package.version ?? '?' }}</dd>
+          </template>
+          <template v-if="package.license.length">
+            <dt>{{ $t('admin.packages.license') }}</dt>
+            <dd>{{ package.license.join(', ') }}</dd>
+          </template>
+          <template v-if="package.homepage">
+            <dt>{{ $t('admin.packages.homepage') }}</dt>
+            <dd><a :href="package.homepage" target="_blank" rel="noopener">{{ package.homepage }}</a></dd>
+          </template>
+          <template v-if="package.installed && package.path">
+            <dt>{{ $t('admin.packages.modulePath') }}</dt>
+            <dd class="font-mono">{{ package.path }}</dd>
+          </template>
+          <template v-if="package.installed">
+            <dt>{{ $t('admin.packages.moduleName') }}</dt>
+            <dd class="font-mono">{{ package.module_name }}</dd>
+          </template>
+        </dl>
+      </settings-section>
 
-        <!-- Action Buttons -->
-        <div class="flex flex-wrap gap-2">
-          <!-- Install -->
-          <va-button
-            v-if="!package.installed"
-            icon="fa-download"
-            :loading="busy"
-            :disabled="busy"
-            @click="install"
-          >{{ $t('admin.packages.install') }}</va-button>
+      <settings-section
+        v-if="Object.keys(package.require).length"
+        icon="account_tree"
+        :title="$t('admin.packages.requirements')"
+        wide
+      >
+        <va-scroll-container class="data-table-box" horizontal>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ $t('admin.packages.package') }}</th>
+                <th>{{ $t('admin.packages.constraint') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(constraint, dep) in package.require" :key="dep">
+                <td class="font-mono">{{ dep }}</td>
+                <td class="data-table__muted font-mono">{{ constraint }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </va-scroll-container>
+      </settings-section>
 
-          <!-- Upgrade -->
-          <va-button
-            v-if="package.updateAvailable"
-            icon="fa-circle-up"
-            color="warning"
-            :loading="busy"
-            :disabled="busy"
-            @click="upgrade"
-          >{{ $t('admin.packages.upgradeToVersion', { version: package.latest }) }}</va-button>
+      <settings-section icon="group" :title="$t('admin.packages.authors')">
+        <ul class="package-info__authors">
+          <li v-for="author in package.authors" :key="author.email ?? author.name">
+            <strong>{{ author.name ?? '—' }}</strong>
+            <span v-if="author.email" class="data-table__muted">{{ author.email }}</span>
+            <a v-if="author.homepage" :href="author.homepage" target="_blank" rel="noopener">{{ author.homepage }}</a>
+          </li>
+        </ul>
+      </settings-section>
 
-          <!-- Enable / Disable -->
-          <va-button
-            v-if="package.installed"
-            :icon="package.enabled ? 'fa-toggle-off' : 'fa-toggle-on'"
-            :color="package.enabled ? 'warning' : 'success'"
-            :loading="busy"
-            :disabled="busy"
-            @click="toggleModule"
-          >{{ package.enabled ? $t('admin.packages.disable') : $t('admin.packages.enable') }}</va-button>
-
-          <!-- Remove -->
-          <va-button
-            v-if="package.installed"
-            icon="delete"
-            color="danger"
-            preset="outlined"
-            :loading="busy"
-            :disabled="busy"
-            @click="confirmDelete"
-          >{{ $t('common.remove') }}</va-button>
-        </div>
-      </div>
+      <settings-footer>
+        <va-button
+          v-if="package.installed"
+          icon="delete"
+          color="danger"
+          preset="secondary"
+          border-color="danger"
+          :loading="busy"
+          :disabled="busy"
+          @click="confirmDelete"
+        >{{ $t('common.remove') }}</va-button>
+        <va-button
+          v-if="package.installed"
+          :icon="package.enabled ? 'fa-toggle-off' : 'fa-toggle-on'"
+          :color="package.enabled ? 'warning' : 'success'"
+          :loading="busy"
+          :disabled="busy"
+          @click="toggleModule"
+        >{{ package.enabled ? $t('admin.packages.disable') : $t('admin.packages.enable') }}</va-button>
+        <va-button
+          v-if="package.updateAvailable"
+          icon="fa-circle-up"
+          color="warning"
+          :loading="busy"
+          :disabled="busy"
+          @click="upgrade"
+        >{{ $t('admin.packages.upgradeToVersion', { version: package.latest }) }}</va-button>
+        <va-button
+          v-if="!package.installed"
+          icon="fa-download"
+          :loading="busy"
+          :disabled="busy"
+          @click="install"
+        >{{ $t('admin.packages.install') }}</va-button>
+      </settings-footer>
     </va-card-content>
   </va-card>
-
-  <div class="row gap-4">
-    <!-- Details Column -->
-    <div class="flex flex-col md12">
-      <!-- Metadata -->
-      <va-card class="mb-4">
-        <va-card-title>{{ $t('admin.packages.packageDetails') }}</va-card-title>
-        <va-card-content>
-          <va-scroll-container horizontal>
-            <table class="va-table w-full">
-              <tbody>
-                <tr>
-                  <td class="font-semibold text-gray-500 w-40">{{ $t('admin.packages.package') }}</td>
-                  <td class="font-mono">{{ package.name }}</td>
-                </tr>
-                <tr>
-                  <td class="font-semibold text-gray-500">{{ $t('admin.packages.type') }}</td>
-                  <td>{{ package.type }}</td>
-                </tr>
-                <tr>
-                  <td class="font-semibold text-gray-500">{{ $t('admin.packages.latestVersion') }}</td>
-                  <td class="font-mono">{{ package.latest ?? '—' }}</td>
-                </tr>
-                <tr v-if="package.installed">
-                  <td class="font-semibold text-gray-500">{{ $t('admin.packages.installedVersion') }}</td>
-                  <td class="font-mono">{{ package.version ?? '?' }}</td>
-                </tr>
-                <tr v-if="package.license.length">
-                  <td class="font-semibold text-gray-500">{{ $t('admin.packages.license') }}</td>
-                  <td>{{ package.license.join(', ') }}</td>
-                </tr>
-                <tr v-if="package.homepage">
-                  <td class="font-semibold text-gray-500">{{ $t('admin.packages.homepage') }}</td>
-                  <td>
-                    <a :href="package.homepage" target="_blank" class="text-primary hover:underline break-all">
-                      {{ package.homepage }}
-                    </a>
-                  </td>
-                </tr>
-                <tr v-if="package.installed && package.path">
-                  <td class="font-semibold text-gray-500">{{ $t('admin.packages.modulePath') }}</td>
-                  <td class="font-mono text-sm break-all">{{ package.path }}</td>
-                </tr>
-                <tr v-if="package.installed">
-                  <td class="font-semibold text-gray-500">{{ $t('admin.packages.moduleName') }}</td>
-                  <td class="font-mono">{{ package.module_name }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </va-scroll-container>
-        </va-card-content>
-        <template v-if="Object.keys(package.require).length">
-          <va-card-title>{{ $t('admin.packages.requirements') }}</va-card-title>
-          <va-card-content>
-            <va-scroll-container horizontal>
-              <table class="va-table w-full">
-                <thead>
-                  <tr>
-                    <th>{{ $t('admin.packages.package') }}</th>
-                    <th>{{ $t('admin.packages.constraint') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(constraint, dep) in package.require" :key="dep">
-                    <td class="font-mono text-sm">{{ dep }}</td>
-                    <td class="font-mono text-sm text-gray-500">{{ constraint }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </va-scroll-container>
-          </va-card-content>
-        </template>
-        <va-card-title>{{ $t('admin.packages.authors') }}</va-card-title>
-        <va-card-content>
-          <div
-            v-for="author in package.authors"
-            :key="author.email ?? author.name"
-            class="mb-2"
-          >
-            <div class="font-semibold text-sm">{{ author.name ?? '—' }}</div>
-            <div v-if="author.email" class="text-gray-400 text-xs">{{ author.email }}</div>
-            <a
-              v-if="author.homepage"
-              :href="author.homepage"
-              target="_blank"
-              class="text-primary text-xs hover:underline"
-            >{{ author.homepage }}</a>
-          </div>
-        </va-card-content>
-      </va-card>
-    </div>
-  </div>
 
   <!-- Delete Confirmation Modal -->
   <va-modal v-model="showDeleteConfirm" no-padding size="small">
@@ -183,7 +157,7 @@ import { defineComponent } from 'vue'
       <va-card-title>{{ $t('admin.packages.removePackageTitle') }}</va-card-title>
       <va-card-content>
         <p>{{ $t('admin.packages.removePackageConfirm', { name: package.name }) }}</p>
-        <p class="text-sm text-gray-500 mt-1">{{ $t('admin.packages.removePackageMessage') }}</p>
+        <p class="data-table__muted mt-1">{{ $t('admin.packages.removePackageMessage') }}</p>
       </va-card-content>
       <va-card-actions align="right">
         <va-button color="textInverted" @click="ok">{{ $t('common.cancel') }}</va-button>
@@ -224,6 +198,7 @@ interface Package {
 }
 
 export default defineComponent({
+  components: { SettingsHeader, SettingsSection, SettingsFooter },
   layout: (h: any, page: any) => h(AppLayout, [page]),
 
   props: {
@@ -284,3 +259,27 @@ export default defineComponent({
   },
 })
 </script>
+
+<style lang="scss">
+  .package-info__subtitle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .package-info__authors {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-direction: column;
+      overflow-wrap: anywhere;
+    }
+  }
+</style>

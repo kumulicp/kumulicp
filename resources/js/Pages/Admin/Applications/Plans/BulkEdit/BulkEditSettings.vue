@@ -10,8 +10,8 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
     <title>{{ $t('admin.plans.bulkEdit') }} - Control Panel</title>
   </Head>
   <form @submit.prevent="submit">
-    <va-scroll-container horizontal>
-      <table class="va-table bulk-edit-table">
+    <va-scroll-container class="data-table-box" horizontal>
+      <table class="data-table bulk-edit-table">
         <thead>
           <tr>
             <th class="setting-col">{{ $t('admin.plans.setting') }}</th>
@@ -425,44 +425,44 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
       </table>
     </va-scroll-container>
 
-    <!-- Displayed Features per plan (list format, each plan in a column) -->
-    <va-list-separator class="my-3" fit />
-    <h4 class="va-h4 mb-2">{{ $t('admin.plans.displayedFeatures') }}</h4>
-    <p class="va-text-secondary mb-3">{{ $t('admin.plans.displayedFeaturesDescription') }}</p>
-    <div class="row">
-      <div v-for="plan in plans" :key="plan.id" class="flex flex-col xs12 lg4">
-        <va-card class="mb-3">
-          <va-card-title>{{ plan.name }}</va-card-title>
-          <va-card-content>
-            <template v-for="(feature, index) in form.plans[plan.id].displayed_features" :key="index">
-              <div class="row mb-2">
-                <div class="flex flex-col xs5">
-                  <va-input
-                    v-model="form.plans[plan.id].displayed_features[index].name"
-                    :label="$t('admin.plans.name')"
-                    immediateValidation
-                  />
-                </div>
-                <div class="flex flex-col xs7">
-                  <va-input
-                    v-model="form.plans[plan.id].displayed_features[index].description"
-                    :label="$t('admin.plans.description')"
-                    immediateValidation
-                  >
-                    <template #append>
-                      <va-icon name="entypo-cancel" color="danger" style="cursor:pointer" @click="removeFeature(plan.id, index)" />
-                    </template>
-                  </va-input>
-                </div>
-              </div>
-            </template>
-            <va-button size="small" @click="addFeature(plan.id)">{{ $t('admin.plans.addFeature') }}</va-button>
-          </va-card-content>
-        </va-card>
+    <!-- Displayed features, one box per plan -->
+    <div class="bulk-edit__block">
+      <h3 class="bulk-edit__heading">{{ $t('admin.plans.displayedFeatures') }}</h3>
+      <p class="data-table__muted mt-0 mb-3">{{ $t('admin.plans.displayedFeaturesDescription') }}</p>
+      <div class="bulk-edit__plans">
+        <div v-for="plan in plans" :key="plan.id" class="bulk-edit__plan">
+          <strong>{{ plan.name }}</strong>
+          <div v-for="(feature, index) in form.plans[plan.id].displayed_features" :key="index" class="bulk-edit__feature">
+            <va-input
+              v-model="form.plans[plan.id].displayed_features[index].name"
+              :label="$t('admin.plans.name')"
+              immediateValidation
+            />
+            <va-input
+              v-model="form.plans[plan.id].displayed_features[index].description"
+              :label="$t('admin.plans.description')"
+              immediateValidation
+            />
+            <va-button
+              preset="plain"
+              color="danger"
+              icon="delete"
+              class="bulk-edit__remove"
+              :title="$t('common.remove')"
+              :aria-label="$t('common.remove')"
+              @click="removeFeature(plan.id, index)"
+            />
+          </div>
+          <div>
+            <va-button size="small" preset="secondary" border-color="primary" icon="add" @click="addFeature(plan.id)">{{ $t('admin.plans.addFeature') }}</va-button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <va-button id="submit" type="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+    <div class="bulk-edit__actions">
+      <va-button id="submit" type="submit" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+    </div>
   </form>
 </template>
 
@@ -555,41 +555,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-.bulk-edit-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th, td {
-    padding: 8px 12px;
-    vertical-align: middle;
-  }
-
-  .setting-col {
-    min-width: 220px;
-    position: sticky;
-    left: 0;
-    background: var(--va-background-primary);
-    z-index: 1;
-  }
-
-  .plan-col {
-    min-width: 220px;
-  }
-
-  .setting-label {
-    min-width: 220px;
-    position: sticky;
-    left: 0;
-    background: var(--va-background-primary);
-    z-index: 1;
-    font-weight: 500;
-  }
-
-  .section-header td {
-    background: var(--va-background-secondary);
-    padding: 6px 12px;
-  }
-}
-</style>

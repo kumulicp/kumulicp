@@ -14,14 +14,10 @@ import DashboardAnnouncements from './components/DashboardAnnouncements.vue'
   <div class="dashboard">
     <DashboardTrialInfo v-if="trial_plan" />
     <DashboardGettingStarted v-if="getting_started" :steps="getting_started" />
-    <DashboardInfoBlock class="mb-2" :blocks="info_blocks" />
-    <div class="row">
-      <div v-if="nextcloud_folders" class="flex flex-col lg6 xs12">
-        <DashboardFoldersOverview v-if="nextcloud_folders" :folders="nextcloud_folders" />
-      </div>
-      <div v-if="!$page.props.tenancy.single" :class="'flex flex-col xs12 '+announcementsWidth">
-        <DashboardAnnouncements :announcements="announcements" />
-      </div>
+    <DashboardInfoBlock :blocks="info_blocks" />
+    <div class="dashboard__grid">
+      <DashboardFoldersOverview v-if="nextcloud_folders" :folders="nextcloud_folders" />
+      <DashboardAnnouncements v-if="!$page.props.tenancy.single" :class="{ 'dashboard__wide': !nextcloud_folders }" :announcements="announcements" />
     </div>
   </div>
 </template>
@@ -35,34 +31,30 @@ export default {
     info_blocks: Object,
     nextcloud_folders: Object,
     trial_plan: Object
-  },
-  data () {
-    let announcementsWidth = 'lg12'
-    if (this.nextcloud_folders) {
-      announcementsWidth = 'lg6'
-    }
-
-    return {
-      announcementsWidth
-    }
   }
 }
 </script>
 
 <style lang="scss">
-  .row-equal .flex {
-    .va-card {
-      height: 100%;
-    }
-  }
-
   .dashboard {
-    .va-card {
-      margin-bottom: 0 !important;
-      &__title {
-        display: flex;
-        justify-content: space-between;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    &__grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+
+      @media (min-width: 1200px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+    }
+
+    &__wide {
+      grid-column: 1 / -1;
     }
   }
 </style>

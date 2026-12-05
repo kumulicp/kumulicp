@@ -282,7 +282,10 @@
       "addAnnouncement": "Agregar Anuncio",
       "titleLabel": "Título",
       "removeTitle": "¿Eliminar {name}?",
-      "removeMessage": "¿Estás seguro de que quieres eliminar {name}? Esta acción es permanente."
+      "removeMessage": "¿Estás seguro de que quieres eliminar {name}? Esta acción es permanente.",
+      "details": "Detalles",
+      "detailsDescription": "El titular, las aplicaciones a las que se refiere y el resumen breve que se muestra en las listas.",
+      "descriptionHelp": "El texto completo que se lee al abrir el anuncio."
     },
     "servers": {
       "backupServer": "Servidor de copias de seguridad",
@@ -346,7 +349,8 @@
       "removeMessage": "¿Estás seguro de que quieres eliminar {name}? Esta acción es permanente.",
       "edit": "Editar",
       "helmChartValues": "Valores del Helm Chart",
-      "serverValues": "Servidor - Valores"
+      "serverValues": "Servidor - Valores",
+      "defaultFor": "Servidor predeterminado para"
     },
     "sharedApps": {
       "appCount": "{n} aplicación | {n} aplicaciones",
@@ -430,7 +434,8 @@
       "usage": "En uso",
       "usageSummary": "{groups} grupos, {versions} versiones, {plans} planes",
       "inUse": "En uso",
-      "default": "predeterminado"
+      "default": "predeterminado",
+      "noCharts": "Todavía no hay charts."
     },
     "roles": {
       "access": "Acceso",
@@ -461,7 +466,9 @@
       "basicUsers": "Usuarios básicos",
       "ignoreRole": "Ignorar rol",
       "ignoreRoleCaption": "Solo incluirá roles implícitos",
-      "roles": "Roles"
+      "roles": "Roles",
+      "roleCount": "{n} rol | {n} roles",
+      "noRoles": "Aún no hay roles."
     },
     "plans": {
       "planCount": "{n} plan | {n} planes",
@@ -812,7 +819,9 @@
       "massUpgradeButton": "Actualizar {count} aplicación(es) a {version}",
       "massUpgradeTitle": "Actualizar las aplicaciones existentes",
       "massUpgradeWarning": "{count} aplicación(es) usan una versión anterior. Esto actualiza todas a {version} ahora, y cada actualización puede causar tiempo de inactividad en esa aplicación. ¿Seguro?",
-      "massUpgradeConfirm": "Actualizar aplicaciones"
+      "massUpgradeConfirm": "Actualizar aplicaciones",
+      "noVersions": "Aún no hay versiones.",
+      "rolesHelp": "Arrastre roles a Roles seleccionados para usarlos en esta versión, y hacia arriba o abajo para cambiar su orden."
     },
     "volumes": {
       "not_enabled": "Este volumen está desactivado.",
@@ -1394,7 +1403,9 @@
       "metadata": "Detalles Adicionales",
       "resolvedCount": "{resolved} / {total} resueltos",
       "resolved": "Resuelto",
-      "unresolved": "Sin Resolver"
+      "unresolved": "Sin Resolver",
+      "noScans": "Ningún escaneo coincide con estos filtros.",
+      "noFindings": "Este escaneo no encontró nada."
     },
     "versionTests": {
       "overview": {
@@ -1623,7 +1634,8 @@
       "trialApps": "Tenemos muchas aplicaciones para ofrecer",
       "trialPlans": "Una vez que termines de probar nuestras aplicaciones, actualiza tu plan para obtener toda la gama de beneficios y funciones",
       "trialWelcome": "Bienvenido al Panel de Control<br /> Actualmente estás en nuestra prueba de 1 mes",
-      "upgradePlan": "Mejorar plan"
+      "upgradePlan": "Mejorar plan",
+      "noAnnouncements": "No hay anuncios por ahora."
     },
     "discover": {
       "activate": "Activar",
@@ -1661,7 +1673,8 @@
         "reviewTitle": "Conviene revisarlo antes de instalar"
       },
       "select": "Seleccionar",
-      "upgradePlanHere": "Mejora Tu Plan Aquí"
+      "upgradePlanHere": "Mejora Tu Plan Aquí",
+      "noApps": "Todavía no hay aplicaciones disponibles."
     },
     "groups": {
       "addGroup": "Agregar Grupo",
@@ -1881,11 +1894,18 @@
       "selfManageDocs": "Para saber qué registros de host DNS necesitas tener, por favor visita <a href=\"/docs/controlpanel/register-custom-domain\" target=\"_blank\">nuestra documentación</a>",
       "transferToControlPanel": "Transferir al Panel de Control",
       "transferInConfirm": "¿Estás seguro de que quieres transferir {name} al Panel de Control?",
-      "transferInEppDesc": "Todo lo que necesitas es tu código EPP/Auth y nos encargaremos de transferir tu dominio de inmediato"
+      "transferInEppDesc": "Todo lo que necesitas es tu código EPP/Auth y nos encargaremos de transferir tu dominio de inmediato",
+      "registrant": "Titular",
+      "address": "Dirección",
+      "ciraDetails": "Registro canadiense (CIRA)",
+      "terms": "Términos"
     },
     "profile": {
       "profile": "Perfil",
-      "editProfile": "Editar Perfil"
+      "editProfile": "Editar Perfil",
+      "sectionAccountDescription": "Cómo inicias sesión.",
+      "sectionPersonalDescription": "Tu nombre y cómo contactarte.",
+      "languageDescription": "El idioma en el que se muestra este panel de control."
     },
     "settings": {
       "about": "Acerca de",

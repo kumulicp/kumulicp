@@ -250,7 +250,7 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
             <va-divider class="my-2" />
             <div v-for="step in update_steps" :key="step.key" class="mb-2">
               <va-checkbox v-model="updateForm.steps" :array-value="step.key" :label="step.label" />
-              <va-badge v-if="step.out_of_date" :id="'outOfDate-' + step.key" class="ml-2" color="warning" :text="$t('admin.apps.updateOutOfDate')" />
+              <va-chip v-if="step.out_of_date" :id="'outOfDate-' + step.key" class="ml-2" size="small" color="warning">{{ $t('admin.apps.updateOutOfDate') }}</va-chip>
               <div v-if="step.description" class="va-text-secondary ml-8">{{ step.description }}</div>
             </div>
           </template>

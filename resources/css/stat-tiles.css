@@ -1,0 +1,71 @@
+/*
+ * A row of headline numbers at the top of a page or a card:
+ *   <div class="stat-tiles">
+ *     <div class="stat-tile stat-tile--danger">
+ *       <span class="stat-tile__value">3</span>
+ *       <span class="stat-tile__label">Failed jobs</span>
+ *       <span class="stat-tile__sub">in the last 24 hours</span>
+ *     </div>
+ *   </div>
+ * The modifier (--danger, --warning, --info, --success) colours the edge and the number; leave it off
+ * for a number that is not a concern.
+ */
+.stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.75rem;
+}
+
+.stat-tile {
+    --stat-tile-accent: var(--va-background-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.875rem 1rem;
+    background: var(--va-background-secondary);
+    border: 1px solid var(--va-background-border);
+    border-left: 4px solid var(--stat-tile-accent);
+    border-radius: 0.75rem;
+}
+
+.stat-tile--danger {
+    --stat-tile-accent: var(--va-danger);
+}
+
+.stat-tile--warning {
+    --stat-tile-accent: var(--va-warning);
+}
+
+.stat-tile--info {
+    --stat-tile-accent: var(--va-info);
+}
+
+.stat-tile--success {
+    --stat-tile-accent: var(--va-success);
+}
+
+.stat-tile__value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--va-text-primary);
+}
+
+.stat-tile--danger .stat-tile__value,
+.stat-tile--warning .stat-tile__value,
+.stat-tile--info .stat-tile__value,
+.stat-tile--success .stat-tile__value {
+    color: var(--stat-tile-accent);
+}
+
+.stat-tile__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--va-text-primary);
+}
+
+.stat-tile__sub {
+    font-size: 0.8rem;
+    color: var(--va-text-secondary);
+}

@@ -9,51 +9,33 @@ import { Link } from '@inertiajs/vue3'
     hide-default-actions
     >
     <template #default>
-      <va-alert border="top" border-color="primary" >{{ $t('organization.webDomains.chooseManage') }}</va-alert>
-      <va-list class="mt-3">
-        <va-list-item class="mt-3">
-          <va-list-item-section icon>
-            <Link id="register" href="/settings/domains/availability"><va-button>{{ $t('organization.webDomains.select') }}</va-button></Link>
-          </va-list-item-section>
-
-          <va-list-item-section>
-            <va-list-item-label label> {{ $t('organization.webDomains.registerDomain') }} </va-list-item-label>
-            <va-list-item-label caption lines="3">
-              {{ $t('organization.webDomains.registerDomainDesc') }}
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-
-        <va-list-separator fit spaced />
-
-        <va-list-item class="mt-3">
-          <va-list-item-section icon>
-            <Link id="transfer" href="/settings/domains/transfer"><va-button>{{ $t('organization.webDomains.select') }}</va-button></Link>
-          </va-list-item-section>
-
-          <va-list-item-section>
-            <va-list-item-label label> {{ $t('organization.webDomains.transferDomain') }} </va-list-item-label>
-            <va-list-item-label caption lines="3">
-              {{ $t('organization.webDomains.transferDomainDesc') }}
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-
-        <va-list-separator fit spaced />
-
-        <va-list-item class="mt-3">
-          <va-list-item-section icon>
-            <Link id="connect" href="/settings/domains/connect"><va-button>{{ $t('organization.webDomains.select') }}</va-button></Link>
-          </va-list-item-section>
-
-          <va-list-item-section>
-            <va-list-item-label label> {{ $t('organization.webDomains.connectExisting') }} </va-list-item-label>
-            <va-list-item-label caption lines="3">
-              {{ $t('organization.webDomains.connectExistingDesc') }}
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-      </va-list>
+      <p class="data-table__muted mt-0 mb-4">{{ $t('organization.webDomains.chooseManage') }}</p>
+      <div class="domain-choices">
+        <Link id="register" href="/settings/domains/availability" class="domain-choice">
+          <span class="domain-choice__icon"><va-icon name="travel_explore" size="1.5rem" /></span>
+          <span class="domain-choice__text">
+            <span class="domain-choice__title">{{ $t('organization.webDomains.registerDomain') }}</span>
+            <span class="domain-choice__description">{{ $t('organization.webDomains.registerDomainDesc') }}</span>
+          </span>
+          <va-icon name="chevron_right" class="domain-choice__arrow" />
+        </Link>
+        <Link id="transfer" href="/settings/domains/transfer" class="domain-choice">
+          <span class="domain-choice__icon"><va-icon name="move_down" size="1.5rem" /></span>
+          <span class="domain-choice__text">
+            <span class="domain-choice__title">{{ $t('organization.webDomains.transferDomain') }}</span>
+            <span class="domain-choice__description">{{ $t('organization.webDomains.transferDomainDesc') }}</span>
+          </span>
+          <va-icon name="chevron_right" class="domain-choice__arrow" />
+        </Link>
+        <Link id="connect" href="/settings/domains/connect" class="domain-choice">
+          <span class="domain-choice__icon"><va-icon name="link" size="1.5rem" /></span>
+          <span class="domain-choice__text">
+            <span class="domain-choice__title">{{ $t('organization.webDomains.connectExisting') }}</span>
+            <span class="domain-choice__description">{{ $t('organization.webDomains.connectExistingDesc') }}</span>
+          </span>
+          <va-icon name="chevron_right" class="domain-choice__arrow" />
+        </Link>
+      </div>
     </template>
     <template #footer>
       <va-button
@@ -83,3 +65,62 @@ export default {
   }
 }
 </script>
+
+<style lang="scss">
+  .domain-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .domain-choice {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    color: inherit;
+    border: 1px solid var(--va-background-border);
+    border-radius: 0.75rem;
+    transition: border-color 0.15s, background-color 0.15s;
+
+    &:hover {
+      color: inherit;
+      border-color: var(--va-primary);
+      background: var(--va-background-element);
+    }
+
+    &__icon {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      color: var(--va-primary);
+      background: var(--va-background-element);
+      border-radius: 0.75rem;
+    }
+
+    &__text {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+
+    &__title {
+      font-weight: 700;
+    }
+
+    &__description {
+      font-size: 0.875rem;
+      color: var(--va-text-secondary);
+    }
+
+    &__arrow {
+      flex: 0 0 auto;
+      color: var(--va-text-secondary);
+    }
+  }
+</style>

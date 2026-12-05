@@ -9,21 +9,13 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
   <Head>
     <title>{{ $t('admin.plans.bulkEdit') }} - Control Panel</title>
   </Head>
-  <template v-if="features.length === 0">
-    <div class="row m-5">
-      <div class="flex lg12 va-text-center mt-4">
-        <va-icon name="fa-puzzle-piece" style="color: var(--va-list-item-label-caption-color)" size="5rem" />
-      </div>
-    </div>
-    <div class="row">
-      <div class="flex lg12 va-text-center mb-1">
-        <h2 class="va-h2 mb-3 sm12" style="color: var(--va-list-item-label-caption-color)">{{ $t('admin.plans.noFeatures') }}</h2>
-      </div>
-    </div>
-  </template>
+  <div v-if="features.length === 0" class="data-table-empty">
+    <va-icon name="extension" size="2rem" />
+    <div>{{ $t('admin.plans.noFeatures') }}</div>
+  </div>
   <form v-else @submit.prevent="submit">
-    <va-scroll-container horizontal>
-      <table class="va-table bulk-edit-table">
+    <va-scroll-container class="data-table-box" horizontal>
+      <table class="data-table bulk-edit-table">
         <thead>
           <tr>
             <th class="setting-col">{{ $t('admin.plans.setting') }}</th>
@@ -117,7 +109,9 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
         </tbody>
       </table>
     </va-scroll-container>
-    <va-button type="submit" class="mr-2 mb-2 mt-3" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+    <div class="bulk-edit__actions">
+      <va-button type="submit" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+    </div>
   </form>
 </template>
 
@@ -185,45 +179,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-.bulk-edit-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th, td {
-    padding: 8px 12px;
-    vertical-align: middle;
-  }
-
-  .setting-col {
-    min-width: 220px;
-    position: sticky;
-    left: 0;
-    background: var(--va-background-primary);
-    z-index: 1;
-  }
-
-  .plan-col {
-    min-width: 220px;
-  }
-
-  .setting-label {
-    min-width: 220px;
-    position: sticky;
-    left: 0;
-    background: var(--va-background-primary);
-    z-index: 1;
-    font-weight: 500;
-  }
-
-  .section-header td {
-    background: var(--va-background-secondary);
-    padding: 6px 12px;
-  }
-
-  .pl-4 {
-    padding-left: 2rem !important;
-  }
-}
-</style>

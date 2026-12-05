@@ -1,0 +1,9 @@
+/*
+ * Plan cards side by side, as many as fit, for choosing one:
+ *   <div class="plan-grid"><plan-card v-for="plan in plans" ... fullHeight /></div>
+ */
+.plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1rem;
+}
