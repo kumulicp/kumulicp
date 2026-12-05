@@ -1024,7 +1024,6 @@
       "runNowDisabled": "This app has no database server with a backup driver, so it cannot be backed up.",
       "noBackups": "No backups of this app yet",
       "restoreConfirmApp": "Are you sure you want to restore {app} from the backup of {scheduled}? The app's current data is replaced.",
-
       "action": "Action",
       "addBackup": "Add Backup",
       "addRecurringBackups": "Add Recurring Backups",
@@ -2547,7 +2546,9 @@
       "recentTasks": "Recent tasks",
       "watchersHelp": "Customer colleagues and support staff who follow this ticket",
       "manage": "Manage",
-      "ticketsForApp": "All tickets for this app"
+      "ticketsForApp": "All tickets for this app",
+      "supportDesk": "Support desk",
+      "settingsTab": "Settings"
     },
     "attachments": {
       "title": "Attachments",
@@ -2664,7 +2665,15 @@
         "urlAfterSave": "Save the integration to get the webhook address.",
         "comments": "Add comments from the tracker as internal notes",
         "resolve": "Resolve the ticket when the issue is closed, and reopen it when it is reopened"
-      }
+      },
+      "addIntegration": "Add integration",
+      "connection": "Connection",
+      "connectionDescription": "What this integration is called here, and how it reaches the other service.",
+      "eventsDescription": "A delivery is sent each time one of these happens on a ticket.",
+      "syncTitle": "Keeping in step",
+      "syncDescription": "How the issue in the tracker follows the ticket.",
+      "privacyTitle": "Privacy and network",
+      "manageDescription": "Check the connection, switch the integration off for a while, or remove it."
     },
     "time": {
       "title": "Time",
@@ -2825,7 +2834,9 @@
         "app": "App",
         "people": "Who takes this app",
         "add": "Add an app"
-      }
+      },
+      "categoriesDescription": "Customers pick a category when they open a ticket. Archived categories stay on the tickets that already use them.",
+      "automationDescription": "Who new tickets go to, and when quiet tickets are followed up, resolved, closed and deleted."
     },
     "list": {
       "people": "People",

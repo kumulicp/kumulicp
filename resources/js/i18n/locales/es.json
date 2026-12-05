@@ -2548,7 +2548,9 @@
       "recentTasks": "Tareas recientes",
       "watchersHelp": "Compañeros del cliente y personal de soporte que siguen este ticket",
       "manage": "Gestionar",
-      "ticketsForApp": "Todos los tickets de esta aplicación"
+      "ticketsForApp": "Todos los tickets de esta aplicación",
+      "supportDesk": "Mesa de soporte",
+      "settingsTab": "Ajustes"
     },
     "attachments": {
       "title": "Archivos adjuntos",
@@ -2665,7 +2667,15 @@
         "urlAfterSave": "Guarda la integración para obtener la dirección del webhook.",
         "comments": "Añadir los comentarios del gestor como notas internas",
         "resolve": "Resolver el ticket al cerrar la incidencia y reabrirlo al reabrirla"
-      }
+      },
+      "addIntegration": "Añadir integración",
+      "connection": "Conexión",
+      "connectionDescription": "Cómo se llama esta integración aquí y cómo llega al otro servicio.",
+      "eventsDescription": "Se envía una entrega cada vez que ocurre uno de estos eventos en un ticket.",
+      "syncTitle": "Sincronización",
+      "syncDescription": "Cómo sigue la incidencia del gestor al ticket.",
+      "privacyTitle": "Privacidad y red",
+      "manageDescription": "Compruebe la conexión, desactive la integración por un tiempo o elimínela."
     },
     "time": {
       "title": "Tiempo",
@@ -2826,7 +2836,9 @@
         "app": "Aplicación",
         "people": "Quién atiende esta aplicación",
         "add": "Añadir una aplicación"
-      }
+      },
+      "categoriesDescription": "Los clientes eligen una categoría al abrir un ticket. Las categorías archivadas se mantienen en los tickets que ya las usan.",
+      "automationDescription": "A quién se asignan los tickets nuevos, y cuándo se recuerdan, resuelven, cierran y eliminan los tickets sin actividad."
     },
     "list": {
       "people": "Personas",
