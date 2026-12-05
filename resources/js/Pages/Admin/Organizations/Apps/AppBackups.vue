@@ -1,92 +1,111 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppsLayout from './AppsLayout.vue'
+import StatusChip from '@/components/StatusChip.vue'
+import { router } from '@inertiajs/vue3'
 
 </script>
 <template>
   <Head>
     <title>{{ app.name }} {{ $t('admin.backups.backups') }} - Control Panel</title>
   </Head>
-  <div class="row justify-center items-center">
-    <va-button :disabled="!can_backup" @click="showRun = true">{{ $t('admin.backups.runNow') }}</va-button>
-    <p v-if="!can_backup" class="ml-3 mb-0">{{ $t('admin.backups.runNowDisabled') }}</p>
+  <div class="list-toolbar">
+    <span class="va-text-secondary">{{ $t('admin.backups.backupCount', meta.total) }}</span>
+    <div class="list-toolbar__actions">
+      <va-button id="runBackup" icon="backup" :disabled="!can_backup" @click="showRun = true">{{ $t('admin.backups.runNow') }}</va-button>
+    </div>
   </div>
+  <va-alert v-if="!can_backup" id="cannotBackup" color="info" icon="info" class="mb-4">{{ $t('admin.backups.runNowDisabled') }}</va-alert>
 
-  <va-scroll-container color="primary" horizontal>
-    <table class="va-table va-table--hoverable mt-3">
+  <div v-if="!backups.length" class="data-table-empty">
+    <va-icon name="backup" size="2rem" />
+    <div>{{ $t('admin.backups.noBackups') }}</div>
+  </div>
+  <va-scroll-container v-else class="data-table-box" horizontal>
+    <table class="data-table data-table--hoverable" id="backupsList">
       <thead>
         <tr>
-          <th>{{ $t('admin.backups.action') }}</th>
-          <th>{{ $t('admin.backups.scheduledAt') }}</th>
           <th>{{ $t('admin.backups.name') }}</th>
+          <th>{{ $t('admin.backups.action') }}</th>
           <th>{{ $t('admin.backups.type') }}</th>
-          <th>{{ $t('admin.backups.status') }}</th>
+          <th>{{ $t('admin.backups.scheduledAt') }}</th>
           <th>{{ $t('admin.backups.completedAt') }}</th>
-          <th></th>
+          <th>{{ $t('admin.backups.status') }}</th>
+          <th class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="backup in backups" :key="backup.id">
-          <td>{{ backup.action }}</td>
-          <td>{{ backup.scheduled_at }}</td>
-          <td>{{ backup.name }}</td>
-          <td>{{ backup.type }}</td>
-          <td>{{ backup.status }}</td>
-          <td>{{ backup.completed_at }}</td>
-          <td class="justify-center" style="width:50px; text-align: center">
-            <va-icon v-if="backup.action === 'backup' && backup.status === 'completed'" color="primary" name="entypo-ccw" class="clickable-icon"
-              :aria-label="$t('admin.backups.restore')" @click="showRestoreModal(backup)" />
+        <tr v-for="backup in backups" :key="backup.id" :id="'backup-' + backup.id">
+          <td>
+            <span v-if="backup.name" class="data-table__name">{{ backup.name }}</span>
+            <span v-else class="data-table__muted">—</span>
           </td>
-        </tr>
-        <tr v-if="!backups.length">
-          <td colspan="7" class="text-center">{{ $t('admin.backups.noBackups') }}</td>
+          <td class="data-table__muted">{{ backup.action }}</td>
+          <td><va-chip size="small" outline color="textSecondary">{{ backup.type }}</va-chip></td>
+          <td class="data-table__muted data-table__nowrap">{{ backup.scheduled_at }}</td>
+          <td class="data-table__muted data-table__nowrap">{{ backup.completed_at || '—' }}</td>
+          <td><status-chip :status="backup.status" /></td>
+          <td class="data-table__shrink">
+            <div class="data-table__actions">
+              <va-button
+                v-if="backup.action === 'backup' && backup.status === 'completed'"
+                :id="'restore-' + backup.id"
+                preset="secondary"
+                size="small"
+                icon="settings_backup_restore"
+                @click="showRestoreModal(backup)"
+              >{{ $t('admin.backups.restore') }}</va-button>
+            </div>
+          </td>
         </tr>
       </tbody>
     </table>
   </va-scroll-container>
 
-  <va-pagination v-if="meta.pages > 1" class="mt-3 mb-3 justify-center" :model-value="meta.page" :pages="meta.pages" :direction-links="false" @update:modelValue="goToPage" />
+  <va-pagination v-if="meta.pages > 1" class="mt-4 justify-center" :model-value="meta.page" :pages="meta.pages" :direction-links="false" @update:modelValue="goToPage" />
 
-  <va-modal v-model="showRun" no-padding size="small" class="p-0">
-    <template #content>
-      <va-card-title class="m-0"> {{ $t('admin.backups.runNowTitle') }} </va-card-title>
-      <va-card-content class="m-0">
-        {{ $t('admin.backups.runNowConfirm', { org: organization.name, app: app.name }) }}
-        <va-input
-          v-model="keep_for"
-          type="number"
-          class="mt-3"
-          :label="$t('admin.backups.keepForDays')"
-        />
-      </va-card-content>
-      <va-card-actions align="right" class="">
-        <va-button color="textInverted" @click="showRun = false">{{ $t('common.cancel') }}</va-button>
-        <va-button class="mr-2 mb-2" @click="runBackup()">{{ $t('admin.backups.runNow') }}</va-button>
-      </va-card-actions>
-    </template>
+  <va-modal
+    v-model="showRun"
+    size="small"
+    :title="$t('admin.backups.runNowTitle')"
+    :ok-text="$t('admin.backups.runNow')"
+    :cancel-text="$t('common.cancel')"
+    @ok="runBackup"
+  >
+    <p>{{ $t('admin.backups.runNowConfirm', { org: organization.name, app: app.name }) }}</p>
+    <va-input
+      v-model="keep_for"
+      id="keepFor"
+      type="number"
+      class="mt-4 w-full"
+      :label="$t('admin.backups.keepForDays')"
+    >
+      <template #appendInner>
+        {{ $t('admin.backups.days') }}
+      </template>
+    </va-input>
   </va-modal>
 
-  <va-modal v-model="showRestore" no-padding size="small" class="p-0">
-    <template #content>
-      <va-card-title class="m-0"> {{ $t('admin.backups.restoreBackup') }} </va-card-title>
-      <va-card-content class="m-0">
-        {{ $t('admin.backups.restoreConfirmApp', { app: app.name, scheduled: selected_backup?.scheduled_at }) }}
-        <template v-if="database_servers.length > 0">
-          <va-select
-            v-model="restore_to"
-            class="mt-3"
-            :label="$t('admin.backups.restoreTo')"
-            :options="restore_to_options"
-            text-by="text"
-            value-by="value"
-          />
-          <p v-if="restore_to !== 'original'" class="mt-2">{{ $t('admin.backups.restoreToNote') }}</p>
-        </template>
-      </va-card-content>
-      <va-card-actions align="right" class="">
-        <va-button color="textInverted" @click="showRestore = false">{{ $t('common.cancel') }}</va-button>
-        <va-button class="mr-2 mb-2" @click="restoreBackup()">{{ $t('admin.backups.restore') }}</va-button>
-      </va-card-actions>
+  <va-modal
+    v-model="showRestore"
+    size="small"
+    :title="$t('admin.backups.restoreBackup')"
+    :ok-text="$t('admin.backups.restore')"
+    :cancel-text="$t('common.cancel')"
+    @ok="restoreBackup"
+  >
+    <p>{{ $t('admin.backups.restoreConfirmApp', { app: app.name, scheduled: selected_backup?.scheduled_at }) }}</p>
+    <template v-if="database_servers.length > 0">
+      <va-select
+        v-model="restore_to"
+        id="restoreTo"
+        class="mt-4 w-full"
+        :label="$t('admin.backups.restoreTo')"
+        :options="restore_to_options"
+        text-by="text"
+        value-by="value"
+      />
+      <p v-if="restore_to !== 'original'" class="mt-2 va-text-secondary">{{ $t('admin.backups.restoreToNote') }}</p>
     </template>
   </va-modal>
 </template>
@@ -136,7 +155,7 @@ export default {
   mounted () {
     this.poller = setInterval(() => {
       if (this.unsettled) {
-        this.$inertia.reload({ only: ['backups', 'meta'] })
+        router.reload({ only: ['backups', 'meta'] })
       }
     }, POLL_MS)
   },
@@ -146,7 +165,7 @@ export default {
   methods: {
     runBackup () {
       this.showRun = false
-      this.$inertia.post(this.base, { keep_for: this.keep_for })
+      router.post(this.base, { keep_for: this.keep_for })
     },
     showRestoreModal (backup) {
       this.selected_backup = backup
@@ -155,24 +174,13 @@ export default {
     },
     restoreBackup () {
       this.showRestore = false
-      this.$inertia.post(this.base + '/' + this.selected_backup.id + '/restore', {
+      router.post(this.base + '/' + this.selected_backup.id + '/restore', {
         database_server_id: this.restore_to === 'original' ? null : this.restore_to
       })
     },
     goToPage (page) {
-      this.$inertia.get(this.base, { page }, { preserveState: true })
+      router.get(this.base, { page }, { preserveState: true })
     }
   }
 }
 </script>
-
-<style lang="scss">
-.clickable-icon {
-  transition: 0.3s;
-
-  &:hover {
-    opacity: 0.25;
-    cursor: pointer;
-  }
-}
-</style>

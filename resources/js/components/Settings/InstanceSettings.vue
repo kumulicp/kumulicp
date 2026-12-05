@@ -1,7 +1,5 @@
 <template>
-  <section id="instanceSettings" class="mb-4">
-    <h3 class="va-h4 mb-3">{{ $t('admin.instanceSettings.configuration') }}</h3>
-
+  <section id="instanceSettings">
     <va-card class="mb-3">
       <va-card-title>{{ $t('admin.instanceSettings.layersTitle') }}</va-card-title>
       <va-card-content>
