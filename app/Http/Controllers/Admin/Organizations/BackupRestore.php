@@ -23,6 +23,7 @@ class BackupRestore extends Controller
             'organization' => [
                 'id' => $organization->id,
                 'name' => $organization->name,
+                'status' => $organization->status,
             ],
             'apps' => $organization->app_instances()->with('application')->get()->map(function ($app) {
                 return [

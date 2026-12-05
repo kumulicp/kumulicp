@@ -15,6 +15,7 @@ class Domains extends Controller
             'organization' => [
                 'id' => $organization->id,
                 'name' => $organization->name,
+                'status' => $organization->status,
             ],
             'domains' => $organization->domains()->with('app_instance')->get()->map(function ($domain) {
                 return [

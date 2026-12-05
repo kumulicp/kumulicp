@@ -9,7 +9,7 @@ import TaskQueueActions from '@/components/Tasks/TaskQueueActions.vue'
   <Head>
     <title>{{ organization.name }} {{ $t('admin.tasks.tasks') }} - Control Panel</title>
   </Head>
-  <task-list v-model:live="liveMode" :apps="apps" :organization="organization.id" class="mt-4">
+  <task-list v-model:live="liveMode" :apps="apps" :organization="organization.id">
     <template #toolbar>
       <va-switch
         v-model="liveMode"
