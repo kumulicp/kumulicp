@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
-import AdminSettings from '@/components/AdminSettings.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
 import { useForm } from '@inertiajs/vue3'
 import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
 
@@ -10,93 +11,81 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
   <Head>
     <title>{{ $t('admin.plans.editPlan') }} - Control Panel</title>
   </Head>
-  <h3 class="va-h3">{{ $t('admin.plans.features') }}</h3>
-  <template v-if="features.length === 0">
-    <div class="row m-5">
-      <div class="flex lg12 va-text-center mt-4">
-        <va-icon name="fa-puzzle-piece" style="color: var(--va-list-item-label-caption-color)"  size="5rem" />
-      </div>
-    </div>
-    <div class="row">
-      <div class="flex lg12 va-text-center mb-1">
-        <h2 class="va-h2 mb-3 sm12" style="color: var(--va-list-item-label-caption-color)">{{ $t('admin.plans.noFeatures') }}</h2>
-      </div>
-    </div>
-  </template>
+  <div v-if="features.length === 0" class="data-table-empty">
+    <va-icon name="extension" size="2rem" />
+    <div>{{ $t('admin.plans.noFeatures') }}</div>
+  </div>
   <form v-else @submit.prevent="form.put('/admin/apps/'+app.slug+'/plans/'+plan.id+'/features')">
-    <template v-for="(feature, index) in features" :key="index">
-      <AdminSettings>
-        <template #name>{{ feature.label }}</template>
-        <template #description>{{ feature.description }}</template>
-        <template #settings>
-          <va-select
-            v-model="form['features'][feature.value]['status']"
-            :options="feature_options"
-            :label="$t('admin.plans.featureStatus')"
+    <settings-section
+      v-for="(feature, index) in features"
+      :key="index"
+      icon="extension"
+      :title="feature.label"
+      :description="feature.description"
+    >
+      <va-select
+        v-model="form['features'][feature.value]['status']"
+        :options="feature_options"
+        :label="$t('admin.plans.featureStatus')"
+        immediateValidation
+        class="full-width"
+        value-by="value"
+        text-by="text"
+        />
+      <template v-if="features[feature.value]['settings']">
+        <va-input
+          v-for="(setting, settingIndex) in feature.settings"
+          :key="settingIndex"
+          v-model="form['features'][feature.value]['settings'][setting.name]"
+          immediateValidation
+          :label="setting.label"
+          :type="setting.secret ? 'password' : 'text'"
+          :autocomplete="setting.secret ? 'new-password' : undefined"
+          :placeholder="setting.secret && plan.settings.features[feature.value]?.secrets_set?.[setting.name] ? $t('admin.plans.secretValueSet') : ''"
+          class="full-width"
+        />
+      </template>
+      <!-- Billing is for the plans organizations subscribe to -->
+      <template v-if="!plan.hidden">
+        <div v-for="currency in enabled_currencies" :key="currency" class="settings-section__row">
+          <va-input
+            v-model="form['features'][feature.value]['prices'][currency]['amount']"
+            type="number"
+            :label="$t('admin.plans.price') + ' (' + currency + ')'"
             immediateValidation
-            class="pb-2"
-            value-by="value"
-            text-by="text"
-            />
-          <template v-if="features[feature.value]['settings']">
-            <template v-for="(setting, index) in feature.settings" :key="index">
-              <va-input
-                v-model="form['features'][feature.value]['settings'][setting.name]"
-                immediateValidation
-                :label="setting.label"
-                :type="setting.secret ? 'password' : 'text'"
-                :autocomplete="setting.secret ? 'new-password' : undefined"
-                :placeholder="setting.secret && plan.settings.features[feature.value]?.secrets_set?.[setting.name] ? $t('admin.plans.secretValueSet') : ''"
-                class="pb-2"
-              />
+            min="0"
+            step=".01"
+            class="full-width"
+          >
+            <template #prependInner>
+              {{ currencySymbol(currency) }}
             </template>
-          </template>
-          <!-- Billing is for the plans organizations subscribe to -->
-          <template v-if="!plan.hidden">
-          <template v-for="currency in enabled_currencies" :key="currency">
-            <div class="row">
-              <div class="flex lg6 xs12">
-                <va-input
-                  v-model="form['features'][feature.value]['prices'][currency]['amount']"
-                  type="number"
-                  :label="$t('admin.plans.price') + ' (' + currency + ')'"
-                  immediateValidation
-                  min="0"
-                  step=".01"
-                  class="pb-2"
-                >
-                  <template #prependInner>
-                    {{ currencySymbol(currency) }}
-                  </template>
-                </va-input>
-              </div>
-              <div class="flex lg6 xs12">
-                <va-input
-                  v-model="form['features'][feature.value]['prices'][currency]['price_id']"
-                  :label="$t('admin.plans.productID') + ' (' + currency + ')'"
-                  immediateValidation
-                  class="pb-2"
-                />
-              </div>
-            </div>
-          </template>
-          <va-select
-            v-model="form['features'][feature.value]['payment_type']"
+          </va-input>
+          <va-input
+            v-model="form['features'][feature.value]['prices'][currency]['price_id']"
+            :label="$t('admin.plans.productID') + ' (' + currency + ')'"
             immediateValidation
-            clearable
-            value-by="value"
-            text-by="text"
-            :label="$t('admin.plans.howFeatureIsBilled')"
-            :options="featurePaymentTypes"
-            :error="$page.props.errors.payment_type"
-            :error-messages="$page.props.errors.payment_type"
+            class="full-width"
           />
-          </template>
-        </template>
-      </AdminSettings>
-      <va-list-separator class="my-2" fit />
-    </template>
-    <va-button type="submit" id="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+        </div>
+        <va-select
+          v-model="form['features'][feature.value]['payment_type']"
+          immediateValidation
+          clearable
+          value-by="value"
+          text-by="text"
+          class="full-width"
+          :label="$t('admin.plans.howFeatureIsBilled')"
+          :options="featurePaymentTypes"
+          :error="$page.props.errors.payment_type"
+          :error-messages="$page.props.errors.payment_type"
+        />
+      </template>
+    </settings-section>
+
+    <settings-footer>
+      <va-button type="submit" id="submit" :disabled="form.processing" :loading="form.processing">{{ $t('common.update') }}</va-button>
+    </settings-footer>
   </form>
 </template>
 

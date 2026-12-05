@@ -151,6 +151,8 @@ defineProps({
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 1.25rem 1rem;
+      // A field with a caption under it does not stretch its neighbour
+      align-items: start;
 
       @media (min-width: 576px) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
