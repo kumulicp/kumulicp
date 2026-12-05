@@ -78,6 +78,11 @@
     "orgRegisterPendingLine1": "We've sent a verification link to your email address. Click the link to complete your registration with {org}.",
     "orgRegisterPendingLine2": "The link will expire in 1 hour. If you don't see the email, check your spam folder.",
     "orgRegisterPendingTryAgain": "Try a different email",
+    "orgRegisterExpiredTitle": "Link expired",
+    "orgRegisterExpiredHeading": "Your link to join {org} has expired",
+    "orgRegisterExpiredLine1": "The link in your email is only valid for an hour, and this one has run out.",
+    "orgRegisterExpiredLine2": "We can send a new one to {email}.",
+    "orgRegisterExpiredAction": "Send me a new link",
     "orgRegisterCompleteTitle": "Complete Registration - {org}",
     "orgRegisterCompleteHeading": "Complete Your Registration with {org}",
     "orgRegisterCompleteSubmit": "Create Account"
