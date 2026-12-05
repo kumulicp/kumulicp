@@ -63,6 +63,8 @@ class Applications extends Controller
                 return [
                     'id' => $app->id,
                     'name' => $app->label,
+                    'app_name' => $app->application->name,
+                    'app_slug' => $app->application->slug,
                     'version' => $app->version->name,
                     'domain' => [
                         'name' => $app->domain(),
