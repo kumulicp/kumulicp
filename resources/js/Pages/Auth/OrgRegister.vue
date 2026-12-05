@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BlankLayout from '@/layouts/BlankLayout.vue'
 import EntityTile from '@/components/EntityTile.vue'
-import OrgRegisterCard from '@/components/OrgRegisterCard.vue'
+import AuthCard from '@/components/AuthCard.vue'
 import { Head, useForm } from '@inertiajs/vue3'
 
 </script>
@@ -10,7 +10,7 @@ import { Head, useForm } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('auth.orgUserRegisterTitle', { org: organization.name }) }} - Control Panel</title>
   </Head>
-  <org-register-card
+  <auth-card
     :icon="fullMessage ? 'group_off' : 'group_add'"
     :color="fullMessage ? 'warning' : 'primary'"
     :title="$t('auth.orgUserRegisterHeading', { org: organization.name })"
@@ -58,7 +58,7 @@ import { Head, useForm } from '@inertiajs/vue3'
         {{ $t('auth.orgUserRegisterContinue') }}
       </va-button>
     </form>
-  </org-register-card>
+  </auth-card>
 </template>
 
 <script lang="ts">
