@@ -1,18 +1,17 @@
 <template>
-  <va-collapse v-if="items.length" v-model="open" :header="header" class="mb-3" :id="'settings-group-' + group.id">
-    <p v-if="group.blurb" class="va-text-secondary mb-2">{{ group.blurb }}</p>
-    <va-list>
-      <template v-for="(field, index) in items" :key="field.name">
-        <SettingField
-          :field="field"
-          :model-value="pins[field.name]"
-          :dirty="dirtyNames.includes(field.name)"
-          :errors="errors['pins.' + field.name]"
-          @update:model-value="value => emit('update-pin', field.name, value)"
-          />
-        <va-list-separator v-if="index < items.length - 1" class="my-1" fit />
-      </template>
-    </va-list>
+  <va-collapse v-if="items.length" v-model="open" :header="header" class="settings-group" :id="'settings-group-' + group.id">
+    <p v-if="group.blurb" class="va-text-secondary settings-group__blurb">{{ group.blurb }}</p>
+    <div class="settings-group__rows">
+      <SettingField
+        v-for="field in items"
+        :key="field.name"
+        :field="field"
+        :model-value="pins[field.name]"
+        :dirty="dirtyNames.includes(field.name)"
+        :errors="errors['pins.' + field.name]"
+        @update:model-value="value => emit('update-pin', field.name, value)"
+        />
+    </div>
   </va-collapse>
 </template>
 
@@ -52,3 +51,16 @@ const header = computed(() => differing.value
   ? t('admin.instanceSettings.groupHeader', { title: props.group.title, count: differing.value })
   : props.group.title)
 </script>
+
+<style scoped>
+.settings-group__blurb {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.settings-group__rows {
+  overflow: hidden;
+  border: 1px solid var(--va-background-border);
+  border-radius: 0.5rem;
+}
+</style>
