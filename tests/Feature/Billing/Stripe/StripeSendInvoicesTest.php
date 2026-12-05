@@ -6,6 +6,7 @@ use App\Support\Billing\InvoiceDelivery;
 use App\Support\Billing\InvoiceNotDelivered;
 use App\Support\Facades\AccountManager;
 use Carbon\Carbon;
+use Laravel\Cashier\Subscription;
 
 /**
  * StripeGateway::sendInvoices() decides when an invoice counts as sent. These
@@ -26,19 +27,30 @@ function stripeInvoice(string $id, string $date): object
     };
 }
 
-/** A subscription whose every save() is recorded. */
-function trackedSubscription(?string $invoice_sent_at): object
+/**
+ * A real Cashier subscription (the gateway's return type demands one) whose
+ * save() is recorded instead of hitting the database. Each save records the
+ * checkpoint date it wrote, in $saved.
+ */
+function trackedSubscription(?string $invoice_sent_at): Subscription
 {
-    return new class($invoice_sent_at)
+    return new class($invoice_sent_at) extends Subscription
     {
-        /** @var array<int, string> */
-        public array $saved = [];
+        public ArrayObject $saved;
 
-        public function __construct(public ?string $invoice_sent_at) {}
-
-        public function save(): void
+        public function __construct(?string $invoice_sent_at)
         {
-            $this->saved[] = Carbon::parse($this->invoice_sent_at)->toDateString();
+            parent::__construct();
+
+            $this->saved = new ArrayObject;
+            $this->setAttribute('invoice_sent_at', $invoice_sent_at);
+        }
+
+        public function save(array $options = []): bool
+        {
+            $this->saved[] = Carbon::parse($this->getAttribute('invoice_sent_at'))->toDateString();
+
+            return true;
         }
     };
 }
@@ -48,7 +60,7 @@ function trackedSubscription(?string $invoice_sent_at): object
  * @param  array<int, object>  $invoices  As Stripe returns them: newest first.
  * @return array{0: StripeGateway, 1: ArrayObject} The gateway and a log of the invoice ids notified, in order.
  */
-function gatewayFor(object $subscription, array $invoices, array $deliveries): array
+function gatewayFor(Subscription $subscription, array $invoices, array $deliveries): array
 {
     $notified = new ArrayObject;
 
@@ -81,7 +93,7 @@ it('sends invoices oldest first and moves the checkpoint to each delivered invoi
     $gateway->sendInvoices();
 
     expect($notified->getArrayCopy())->toBe(['in_nov', 'in_dec'])
-        ->and($subscription->saved)->toBe(['2026-11-01', '2026-12-01']);
+        ->and($subscription->saved->getArrayCopy())->toBe(['2026-11-01', '2026-12-01']);
 });
 
 it('leaves a failed invoice unsent and does not skip past it', function () {
@@ -99,7 +111,7 @@ it('leaves a failed invoice unsent and does not skip past it', function () {
     expect(fn () => $gateway->sendInvoices())->toThrow(InvoiceNotDelivered::class, 'in_dec');
 
     // November went out and is recorded; December is still owed.
-    expect($subscription->saved)->toBe(['2026-11-01'])
+    expect($subscription->saved->getArrayCopy())->toBe(['2026-11-01'])
         ->and(Carbon::parse($subscription->invoice_sent_at)->toDateString())->toBe('2026-11-01');
 });
 
@@ -114,8 +126,8 @@ it('does not advance the checkpoint when the first invoice fails', function () {
 
     expect(fn () => $gateway->sendInvoices())->toThrow(InvoiceNotDelivered::class);
 
-    expect($subscription->saved)->toBe([])
-        ->and($subscription->invoice_sent_at)->toBe('2026-10-01');
+    expect($subscription->saved->getArrayCopy())->toBe([])
+        ->and(Carbon::parse($subscription->invoice_sent_at)->toDateString())->toBe('2026-10-01');
 });
 
 it('counts an invoice as sent when at least one billing manager received it', function () {
@@ -129,7 +141,7 @@ it('counts an invoice as sent when at least one billing manager received it', fu
 
     $gateway->sendInvoices();
 
-    expect($subscription->saved)->toBe(['2026-11-01']);
+    expect($subscription->saved->getArrayCopy())->toBe(['2026-11-01']);
 });
 
 it('keeps the invoice owed, without failing, when there are no billing managers', function () {
@@ -145,7 +157,7 @@ it('keeps the invoice owed, without failing, when there are no billing managers'
 
     // Stops at the first invoice: nothing is skipped, nothing is recorded as sent.
     expect($notified->getArrayCopy())->toBe(['in_nov'])
-        ->and($subscription->saved)->toBe([]);
+        ->and($subscription->saved->getArrayCopy())->toBe([]);
 });
 
 it('does nothing for a subscription with no checkpoint', function () {
@@ -156,5 +168,5 @@ it('does nothing for a subscription with no checkpoint', function () {
     $gateway->sendInvoices();
 
     expect($notified->getArrayCopy())->toBe([])
-        ->and($subscription->saved)->toBe([]);
+        ->and($subscription->saved->getArrayCopy())->toBe([]);
 });

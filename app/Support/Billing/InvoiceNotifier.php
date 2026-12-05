@@ -51,7 +51,8 @@ class InvoiceNotifier
         $addresses = [];
         foreach ($recipients as $address) {
             if (is_string($address) && trim($address) !== '') {
-                $addresses[strtolower(trim($address))] = trim($address);
+                // Addresses are case-insensitive: keep the first spelling seen and drop repeats.
+                $addresses[strtolower(trim($address))] ??= trim($address);
             }
         }
 
