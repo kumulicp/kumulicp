@@ -114,6 +114,25 @@
   "admin": {
     "instanceSettings": {
       "layersHelp": "Cómo se elige el valor",
+      "features": {
+        "title": "Funciones",
+        "note": "Lo que dice el plan de cada función y lo que tiene esta aplicación. Una sustitución le da a esta aplicación algo distinto de lo que dice su plan, y se mantiene cuando cambia el plan.",
+        "planSays": "El plan dice",
+        "thisApp": "Esta aplicación",
+        "apply": "Aplicar",
+        "billed": "Se cobra al precio del plan, {price}, mientras la aplicación la tenga. Una sustitución no lo exime.",
+        "customerNote": "El cliente la ve de solo lectura: fijada por su administrador. Restablecer le devuelve su elección ({choice}).",
+        "plan": {
+          "enabled": "Activada en todas las aplicaciones",
+          "optional": "Opcional",
+          "disabled": "Desactivada"
+        },
+        "sources": {
+          "override": "Sustituida",
+          "plan": "Plan",
+          "customer": "Elección del cliente"
+        }
+      },
       "configuration": "Configuración",
       "layersTitle": "Qué valor usa una aplicación",
       "layersNote": "Se usa el primero que tenga un valor. Restablecer quita una sustitución para que vuelva a verse el siguiente. Una sustitución se mantiene cuando cambia el plan, aunque hoy sea igual al valor del plan.",

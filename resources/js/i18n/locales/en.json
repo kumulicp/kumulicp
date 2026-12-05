@@ -114,6 +114,25 @@
   "admin": {
     "instanceSettings": {
       "layersHelp": "How the value is chosen",
+      "features": {
+        "title": "Features",
+        "note": "What the plan says of each feature, and what this app has. An override gives this app something other than its plan says, and stays when the plan changes.",
+        "planSays": "The plan says",
+        "thisApp": "This app",
+        "apply": "Apply",
+        "billed": "Charged at the plan's price, {price}, while the app has it. An override does not waive it.",
+        "customerNote": "The customer sees it as read-only: set by your administrator. Reset gives their choice back ({choice}).",
+        "plan": {
+          "enabled": "On for every app",
+          "optional": "Optional",
+          "disabled": "Off"
+        },
+        "sources": {
+          "override": "Overridden",
+          "plan": "Plan",
+          "customer": "Customer's choice"
+        }
+      },
       "configuration": "Configuration",
       "layersTitle": "Which value an app uses",
       "layersNote": "The first one that has a value is used. Reset removes an override, so that the next one shows again. An override stays when the plan changes, even if it equals the plan's value today.",
