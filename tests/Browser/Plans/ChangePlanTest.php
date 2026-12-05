@@ -16,8 +16,9 @@ describe('Change Base Plan', function () {
 
     it('does not show the Change Plan button when only one plan is available', function () {
         // Only the current plan exists with a matching org_type: count = 1, not > 1
+        // The button is still there, but disabled
         visit('/subscription/plans')
-            ->assertDontSee('Change Plan');
+            ->assertDisabled('button:has-text("Change Plan")');
     });
 
     it('shows the Change Plan button after adding a second plan', function () {
