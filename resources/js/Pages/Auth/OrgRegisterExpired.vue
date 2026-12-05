@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BlankLayout from '@/layouts/BlankLayout.vue'
-import OrgRegisterCard from '@/components/OrgRegisterCard.vue'
+import AuthCard from '@/components/AuthCard.vue'
 import { Head, useForm } from '@inertiajs/vue3'
 </script>
 
@@ -8,14 +8,14 @@ import { Head, useForm } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('auth.orgRegisterExpiredTitle') }} - Control Panel</title>
   </Head>
-  <org-register-card
+  <auth-card
     icon="schedule"
     color="warning"
     :title="$t('auth.orgRegisterExpiredHeading', { org: organization.name })"
     :subtitle="$t('auth.orgRegisterExpiredLine1')"
   >
     <form @submit.prevent="form.post('/public/org/' + organization.slug + '/register/verify/' + token + '/renew')">
-      <p class="org-register__muted mb-5">
+      <p class="auth-card__muted mb-5">
         {{ $t('auth.orgRegisterExpiredLine2', { email }) }}
       </p>
 
@@ -32,7 +32,7 @@ import { Head, useForm } from '@inertiajs/vue3'
         {{ $t('auth.orgRegisterExpiredAction') }}
       </va-button>
     </form>
-  </org-register-card>
+  </auth-card>
 </template>
 
 <script lang="ts">
