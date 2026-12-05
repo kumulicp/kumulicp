@@ -22,7 +22,7 @@ function auditedInstance(): App\AppInstance
         'configurations' => ['plain' => 'dead', 'fixed' => 'copied', 'ghost' => 'nobody declares this'],
         'override' => [
             'plain' => 'pinned',
-            'fixed' => 'ignored',
+            'fixed' => 'pinned over what was copied',
             'mystery' => 'nobody declares this either',
             'custom' => null,
             'chart' => ['values' => ['fullNameOverride' => 'acme-demo-1']],
@@ -32,18 +32,20 @@ function auditedInstance(): App\AppInstance
             'a' => ['name' => 'a', 'status' => 'enabled', 'override' => true],
             'b' => ['name' => 'b', 'status' => 'enabled', 'settings' => []],
         ],
+        // What the migration set aside, because it was not read
+        'legacy' => ['ignored_overrides' => ['fixed-custom' => 'typed long ago']],
         'odd_key' => 1,
         'chart_storage' => 5,
     ]);
 }
 
-it('says which overrides are ignored, which values nothing reads, and which names nothing declares', function () {
+it('says which overrides were set aside, which values nothing reads, and which names nothing declares', function () {
     $app_instance = auditedInstance();
     $id = $app_instance->id;
 
     $report = (new SettingsAudit)->run();
 
-    expect($report['ignored_overrides']['examples'])->toBe(["{$id}: fixed"])
+    expect($report['ignored_overrides']['examples'])->toBe(["{$id}: fixed-custom"])
         ->and($report['dead_values']['examples'])->toBe(["{$id}: plain"])
         ->and($report['undeclared']['examples'])->toEqualCanonicalizing(["{$id}: ghost (configurations)", "{$id}: mystery (override)"]);
 });
@@ -54,9 +56,10 @@ it('says where an override and the instance\'s own value are both there, and whi
 
     $report = (new SettingsAudit)->run();
 
+    // An override is read for every configuration, so it wins, a persistent one's included
     expect($report['both_layers']['examples'])->toEqualCanonicalizing([
         "{$id}: plain (the override wins)",
-        "{$id}: fixed (the instance's own value wins)",
+        "{$id}: fixed (the override wins)",
     ]);
 });
 
@@ -150,5 +153,5 @@ it('prints the report, or all of it as JSON', function () {
     $report = json_decode(Artisan::output(), true);
 
     expect($report)->toHaveKeys(['instances', 'keys', 'unknown_keys', 'feature_shapes', 'ignored_overrides'])
-        ->and($report['ignored_overrides']['examples'])->toBe(["{$app_instance->id}: fixed"]);
+        ->and($report['ignored_overrides']['examples'])->toBe(["{$app_instance->id}: fixed-custom"]);
 });

@@ -36,7 +36,7 @@ describe('where a value comes from', function () {
             ->and($setting->value)->toBe('plan-plain');
     });
 
-    it('is the admin\'s pin over the plan\'s, for a configuration that is not persistent', function () {
+    it('is the admin\'s pin over the plan\'s', function () {
         $setting = settingValue(Fixtures::instance(['plain' => 'plan-plain'], ['override' => ['plain' => 'pinned']]), 'plain');
 
         expect($setting->source)->toBe(SettingValue::PIN)
@@ -86,22 +86,24 @@ describe('where a value comes from', function () {
 
 describe('what every layer holds', function () {
     it('shows a value that is held and not read', function () {
-        $app_instance = Fixtures::instance(
-            ['plain' => 'plan-plain', 'fixed' => 'plan-fixed'],
-            ['configurations' => ['plain' => 'dead'], 'override' => ['fixed' => 'ignored']],
-        );
+        $app_instance = Fixtures::instance(['plain' => 'plan-plain'], ['configurations' => ['plain' => 'dead']]);
 
         $plain = settingValue($app_instance, 'plain');
-        $fixed = settingValue($app_instance, 'fixed');
 
         // `plain` has a value of the instance's own, which nothing reads
         expect($plain->source)->toBe(SettingValue::PLAN)
             ->and($plain->layers[SettingValue::INSTANCE])->toBe(['value' => 'dead'])
-            ->and($plain->reads(SettingValue::INSTANCE))->toBeFalse()
-            // `fixed` has a pin, which nothing reads
-            ->and($fixed->source)->toBe(SettingValue::PLAN)
-            ->and($fixed->layers[SettingValue::PIN])->toBe(['value' => 'ignored'])
-            ->and($fixed->reads(SettingValue::PIN))->toBeFalse();
+            ->and($plain->reads(SettingValue::INSTANCE))->toBeFalse();
+    });
+
+    it('shows a pin on a persistent configuration, which is read', function () {
+        $app_instance = Fixtures::instance(['fixed' => 'plan-fixed'], ['configurations' => ['fixed' => 'copied'], 'override' => ['fixed' => 'pinned']]);
+
+        $fixed = settingValue($app_instance, 'fixed');
+
+        expect($fixed->source)->toBe(SettingValue::PIN)
+            ->and($fixed->value)->toBe('pinned')
+            ->and($fixed->beneath())->toBe(['source' => SettingValue::INSTANCE, 'value' => 'copied']);
     });
 
     it('holds nothing where a layer has no key', function () {
@@ -123,9 +125,9 @@ describe('what every layer holds', function () {
         expect($reads)->toBe($read);
     })->with([
         'neither flag' => ['plain', [SettingValue::PIN, SettingValue::PLAN, SettingValue::PROFILE]],
-        'persistent' => ['fixed', [SettingValue::INSTANCE, SettingValue::PLAN, SettingValue::PROFILE]],
+        'persistent' => ['fixed', [SettingValue::PIN, SettingValue::INSTANCE, SettingValue::PLAN, SettingValue::PROFILE]],
         'personalized' => ['custom', [SettingValue::PIN, SettingValue::INSTANCE, SettingValue::PLAN, SettingValue::PROFILE]],
-        'both' => ['fixed-custom', [SettingValue::INSTANCE, SettingValue::PLAN, SettingValue::PROFILE]],
+        'both' => ['fixed-custom', [SettingValue::PIN, SettingValue::INSTANCE, SettingValue::PLAN, SettingValue::PROFILE]],
     ]);
 });
 

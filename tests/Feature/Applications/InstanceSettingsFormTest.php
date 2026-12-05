@@ -68,8 +68,6 @@ describe('a field', function () {
             'value' => 'pinned',
             'pinned' => true,
             'pin' => 'pinned',
-            'can_pin' => true,
-            'ignored_pin' => false,
             'plan' => 'plan-plain',
             'differs' => true,
             'beneath' => ['source' => SettingValue::PLAN, 'value' => 'plan-plain'],
@@ -92,12 +90,11 @@ describe('a field', function () {
             ->and($fields['fixed']['differs'])->toBeFalse();
     });
 
-    it('cannot be pinned when the pin would not be read, and says a pin that is held is ignored', function () {
-        $fields = formFields(Fixtures::instance(['fixed' => 'plan-fixed'], ['configurations' => ['fixed' => 'copied'], 'override' => ['fixed' => 'ignored']]));
+    it('is pinned over what was fixed at activation, and a reset shows that again', function () {
+        $fields = formFields(Fixtures::instance(['fixed' => 'plan-fixed'], ['configurations' => ['fixed' => 'copied'], 'override' => ['fixed' => 'pinned']]));
 
-        // Changed in the slice that has an override apply to a persistent configuration
-        expect($fields['fixed'])->toMatchArray(['can_pin' => false, 'ignored_pin' => true, 'source' => SettingValue::INSTANCE, 'value' => 'copied'])
-            ->and($fields['plain']['can_pin'])->toBeTrue();
+        expect($fields['fixed'])->toMatchArray(['persistent' => true, 'source' => SettingValue::PIN, 'value' => 'pinned', 'pinned' => true])
+            ->and($fields['fixed']['beneath'])->toBe(['source' => SettingValue::INSTANCE, 'value' => 'copied']);
     });
 
     it('never shows a password, or the plan\'s or the pin\'s', function () {
@@ -210,24 +207,16 @@ describe('applying pins', function () {
             ->and(storedPin($app_instance, 'nope'))->toBe('x');
     });
 
-    // The rule changes in the slice that has an override apply to a persistent configuration
-    it('refuses a pin that would not be read', function () {
-        $app_instance = Fixtures::instance(['fixed' => 'plan-fixed']);
+    it('pins a configuration that was fixed at activation', function () {
+        $app_instance = Fixtures::instance(['fixed' => 'plan-fixed'], ['configurations' => ['fixed' => 'copied']]);
 
-        try {
-            InstanceSettingsForm::apply($app_instance, ['fixed' => 'pinned'], []);
-        } catch (ValidationException $exception) {
-            expect($exception->errors())->toBe(['pins.fixed' => [__('admin.instance_settings.not_pinnable')]])
-                ->and(storedPin($app_instance, 'fixed'))->toBeNull();
+        InstanceSettingsForm::apply($app_instance, ['fixed' => 'pinned'], []);
 
-            return;
-        }
-
-        $this->fail('The pin was accepted');
+        expect(storedPin($app_instance, 'fixed'))->toBe('pinned');
     });
 
-    it('can take off a pin that is held and not read', function () {
-        $app_instance = Fixtures::instance([], ['override' => ['fixed' => 'ignored']]);
+    it('takes off a pin of a configuration that was fixed at activation', function () {
+        $app_instance = Fixtures::instance([], ['configurations' => ['fixed' => 'copied'], 'override' => ['fixed' => 'pinned']]);
 
         InstanceSettingsForm::apply($app_instance, [], ['fixed']);
 

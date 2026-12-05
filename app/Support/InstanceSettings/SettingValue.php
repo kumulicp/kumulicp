@@ -11,7 +11,7 @@ use Illuminate\Support\Arr;
  * every layer holds, whether it is read or not (docs/instance-settings-plan.md, "The model"). It is what
  * AppInstanceService::configuration() answers with, and the one place that decides which layer wins:
  *
- *  - the admin's pin, `override.<name>`, which is read only when the configuration is not persistent;
+ *  - the admin's pin, `override.<name>`, which is read for every configuration, persistent ones included;
  *  - the instance's own value, `configurations.<name>`, which is read only when the configuration is persistent or
  *    personalized: a copy of the plan's value made when the app was activated, or what the customer chose;
  *  - the plan's, `configurations.<name>` of its settings;
@@ -108,8 +108,7 @@ final class SettingValue
 
     /**
      * Whether a layer is read for this configuration at all. A layer that is not read can hold a value, which
-     * nothing uses: an override of a persistent configuration, or a value of the instance's own for one that
-     * is neither persistent nor personalized.
+     * nothing uses: a value of the instance's own for a configuration that is neither persistent nor personalized.
      */
     public function reads(string $layer): bool
     {
@@ -119,7 +118,6 @@ final class SettingValue
     private static function isRead(string $layer, bool $persistent, bool $personalized): bool
     {
         return match ($layer) {
-            self::PIN => ! $persistent,
             self::INSTANCE => $persistent || $personalized,
             default => true,
         };
