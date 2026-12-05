@@ -63,6 +63,8 @@ class Applications extends Controller
                 return [
                     'id' => $app->id,
                     'name' => $app->label,
+                    'app_name' => $app->application->name,
+                    'app_slug' => $app->application->slug,
                     'version' => $app->version->name,
                     'domain' => [
                         'name' => $app->domain(),
@@ -98,6 +100,8 @@ class Applications extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
                 'version' => [
                     'id' => $app->version->id,
                     'name' => $app->version->name,
@@ -179,6 +183,8 @@ class Applications extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
                 'version' => [
                     'id' => $app->version->id,
                     'name' => $app->version->name,
@@ -389,6 +395,9 @@ class Applications extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
+                'status' => $app->status,
                 'version' => [
                     'id' => $app->version->id,
                     'name' => $app->version->name,
@@ -579,6 +588,8 @@ class Applications extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
                 'status' => $app->status,
                 'web_server' => $app_server?->name,
                 'database_server' => $app->database_server?->server?->name,

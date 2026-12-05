@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
+import EntityTile from '@/components/EntityTile.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsToggle from '@/components/SettingsToggle.vue'
 import { Link, router } from '@inertiajs/vue3'
 import axios from 'axios'
 
@@ -10,276 +14,316 @@ import axios from 'axios'
     <title>{{ $t('admin.updates.title') }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('admin.updates.title') }}</va-card-title>
-    <va-card-content>
-      <p class="secondary mb-3">{{ $t('admin.updates.description') }}</p>
-      <div class="row align-center justify-space-between">
-        <div class="flex">
-          <template v-if="summary.instances > 0">
-            <strong id="summaryInstances">{{ $t('admin.updates.appInstances', { count: summary.instances }) }}</strong>
-            <span class="secondary"> · {{ $t('admin.updates.organizations', { count: summary.organizations }) }}</span>
-            <span v-if="summary.since" class="secondary"> · {{ $t('admin.updates.since', { date: formatDate(summary.since) }) }}</span>
-          </template>
-          <p v-else-if="subscriptions.total === 0" id="noUpdates">{{ $t('admin.updates.none') }}</p>
-        </div>
-        <va-button id="scan" preset="secondary" icon="refresh" :disabled="scanning" @click="scan">
+    <settings-header :title="$t('admin.updates.title')" icon="system_update">
+      <template #subtitle>
+        <span v-if="summary.instances > 0">
+          <span id="summaryInstances">{{ $t('admin.updates.appInstances', { count: summary.instances }) }}</span>
+          · {{ $t('admin.updates.organizations', { count: summary.organizations }) }}
+          <template v-if="summary.since">· {{ $t('admin.updates.since', { date: formatDate(summary.since) }) }}</template>
+        </span>
+        <span v-else-if="subscriptions.total === 0" id="noUpdates">{{ $t('admin.updates.none') }}</span>
+      </template>
+      <template #actions>
+        <va-button id="scan" preset="secondary" border-color="primary" icon="refresh" :loading="scanning" :disabled="scanning" @click="scan">
           {{ $t('admin.updates.checkAgain') }}
         </va-button>
-      </div>
-      <div v-if="summary.aspects.length > 0" class="mt-3">
-        <va-badge
-          v-for="aspect in summary.aspects"
-          :key="aspect.key"
-          :id="'aspect-' + aspect.key"
-          class="mr-2 clickable-icon"
-          :color="filters.aspect === aspect.key ? 'primary' : 'warning'"
-          :text="aspect.label + ' · ' + aspect.instances"
-          role="button"
-          @click="filter({ aspect: filters.aspect === aspect.key ? null : aspect.key })"
-        />
-      </div>
+      </template>
+    </settings-header>
 
-      <va-divider class="mt-4 mb-4" />
-
-      <div id="policy">
-        <h3 class="va-h6 mb-2">{{ $t('admin.updates.autoTitle') }}</h3>
-        <p class="secondary mb-3">{{ $t('admin.updates.autoHelp') }}</p>
-        <div class="d-flex align-center">
-          <va-switch
-            id="autoEnabled"
-            :model-value="policy.enabled"
-            :label="$t('admin.updates.autoSwitch')"
-            @update:model-value="setAutoEnabled"
-          />
-          <va-button v-if="policy.enabled" id="autoChoose" class="ml-4" preset="secondary" size="small" @click="showPolicyModal = true">
-            {{ $t('admin.updates.autoChoose') }}
-          </va-button>
-        </div>
-      </div>
-    </va-card-content>
-  </va-card>
-
-  <va-card v-if="!reviewing && subscriptions.total > 0" id="subscriptions" class="mb-4">
-    <va-card-title>{{ $t('admin.updates.subscriptionsTitle') }}</va-card-title>
     <va-card-content>
-      <p class="secondary mb-3">{{ $t('admin.updates.subscriptionsHelp') }}</p>
-      <div class="mb-2">
-        <strong id="subscriptionsTotal">{{ $t('admin.updates.organizations', { count: subscriptions.total }) }}</strong>
-        <va-button id="updateAllSubscriptions" class="ml-4" size="small" @click="applySubscriptions({ all: true })">
-          {{ $t('admin.updates.updateAll') }}
-        </va-button>
-        <va-button
-          id="dismissAllSubscriptions"
-          class="ml-2"
-          preset="secondary"
-          size="small"
-          color="warning"
-          @click="askToDismiss({ all: true }, '/admin/server/updates/subscriptions/dismiss')"
-        >{{ $t('admin.updates.dismissAll') }}</va-button>
-      </div>
-      <VaScrollContainer color="primary" horizontal>
-        <table class="va-table va-table--hoverable mt-3">
-          <tbody>
-            <tr v-for="organization in subscriptions.items" :key="organization.id">
-              <td><Link :href="'/admin/organizations/' + organization.id">{{ organization.name }}</Link></td>
-              <td>
-                <div v-for="aspect in organization.aspects" :key="aspect.key">
-                  <va-badge class="mr-1" color="warning" :text="aspect.label" />
-                  <span class="secondary"><ChangeSummary :change="aspect.change" /></span>
-                </div>
-              </td>
-              <td class="text-right">
-                <va-button size="small" class="mr-1" :class="'update-subscription-' + organization.id" @click="applySubscriptions({ organization_ids: [organization.id] })">
-                  {{ $t('admin.updates.update') }}
-                </va-button>
-                <va-button
-                  preset="secondary"
-                  size="small"
-                  color="warning"
-                  :class="'dismiss-subscription-' + organization.id"
-                  @click="askToDismiss({ organization_ids: [organization.id] }, '/admin/server/updates/subscriptions/dismiss')"
-                >{{ $t('admin.updates.dismiss') }}</va-button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </VaScrollContainer>
-      <p v-if="subscriptions.total > subscriptions.items.length" class="secondary mt-2">
-        {{ $t('admin.updates.andMore', { count: subscriptions.total - subscriptions.items.length }) }}
-      </p>
-    </va-card-content>
-  </va-card>
+      <!-- What is out of date, a row for each edit that put it there -->
+      <settings-section
+        v-if="!reviewing"
+        id="groups"
+        icon="difference"
+        :title="$t('admin.updates.byChange')"
+        :description="$t('admin.updates.description')"
+        stacked
+      >
+        <div v-if="summary.aspects.length > 0" class="data-table__chips">
+          <va-chip
+            v-for="aspect in summary.aspects"
+            :key="aspect.key"
+            :id="'aspect-' + aspect.key"
+            size="small"
+            :color="filters.aspect === aspect.key ? 'primary' : 'textSecondary'"
+            :outline="filters.aspect !== aspect.key"
+            role="button"
+            :aria-pressed="filters.aspect === aspect.key"
+            class="updates__filter"
+            @click="filter({ aspect: filters.aspect === aspect.key ? null : aspect.key })"
+          >
+            {{ aspect.label }} · {{ aspect.instances }}
+          </va-chip>
+        </div>
 
-  <template v-if="!reviewing && summary.instances > 0">
-    <va-card id="groups" class="mb-4">
-      <va-card-title>{{ $t('admin.updates.byChange') }}</va-card-title>
-      <va-card-content>
-        <VaScrollContainer color="primary" horizontal>
-          <table class="va-table va-table--hoverable mt-3">
+        <div v-if="summary.instances === 0" class="data-table-empty">
+          <va-icon name="task_alt" size="2rem" />
+          <div>{{ $t('admin.updates.none') }}</div>
+        </div>
+        <va-scroll-container v-else class="data-table-box" horizontal>
+          <table class="data-table data-table--hoverable">
             <thead>
               <tr>
                 <th>{{ $t('admin.updates.changed') }}</th>
                 <th>{{ $t('admin.updates.outOfDate') }}</th>
                 <th>{{ $t('admin.updates.instances') }}</th>
-                <th />
+                <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.updates.actions') }}</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="group in groups" :key="group.change ? group.change.id : 'none'">
                 <td>
-                  <ChangeSummary :change="group.change" />
-                  <div v-if="group.since" class="secondary">{{ $t('admin.updates.since', { date: formatDate(group.since) }) }}</div>
+                  <div class="data-table__stack updates__change">
+                    <span class="data-table__name"><ChangeSummary :change="group.change" /></span>
+                    <span v-if="group.since" class="data-table__sub">{{ $t('admin.updates.since', { date: formatDate(group.since) }) }}</span>
+                  </div>
                 </td>
                 <td>
-                  <va-badge
-                    v-for="aspect in group.aspects"
-                    :key="aspect.key"
-                    class="mr-1"
-                    color="warning"
-                    :text="aspect.label + ' · ' + aspect.instances"
-                  />
+                  <div class="data-table__chips">
+                    <va-chip v-for="aspect in group.aspects" :key="aspect.key" size="small" color="warning">
+                      {{ aspect.label }} · {{ aspect.instances }}
+                    </va-chip>
+                  </div>
                 </td>
-                <td>
-                  {{ $t('admin.updates.appInstances', { count: group.instances }) }}
-                  <div class="secondary">{{ $t('admin.updates.organizations', { count: group.organizations }) }}</div>
+                <td class="data-table__nowrap">
+                  <div class="data-table__stack">
+                    <span>{{ $t('admin.updates.appInstances', { count: group.instances }) }}</span>
+                    <span class="data-table__sub">{{ $t('admin.updates.organizations', { count: group.organizations }) }}</span>
+                  </div>
                 </td>
-                <td class="text-right">
-                  <va-button
-                    preset="secondary"
-                    size="small"
-                    class="mr-1"
-                    :class="'review-' + groupKey(group)"
-                    @click="filter({ change: groupKey(group) })"
-                  >{{ $t('admin.updates.review') }}</va-button>
-                  <va-button
-                    size="small"
-                    class="mr-1"
-                    :class="'apply-' + groupKey(group)"
-                    @click="askToApply({ change: groupKey(group) })"
-                  >{{ $t('admin.updates.updateThese') }}</va-button>
-                  <va-button
-                    preset="secondary"
-                    size="small"
-                    color="warning"
-                    :class="'dismiss-' + groupKey(group)"
-                    @click="askToDismiss({ change: groupKey(group) })"
-                  >{{ $t('admin.updates.dismiss') }}</va-button>
+                <td class="data-table__shrink">
+                  <div class="data-table__actions">
+                    <va-button
+                      preset="secondary"
+                      size="small"
+                      :class="'review-' + groupKey(group)"
+                      @click="filter({ change: groupKey(group) })"
+                    >{{ $t('admin.updates.review') }}</va-button>
+                    <va-button
+                      size="small"
+                      :class="'apply-' + groupKey(group)"
+                      @click="askToApply({ change: groupKey(group) })"
+                    >{{ $t('admin.updates.updateThese') }}</va-button>
+                    <va-button
+                      preset="secondary"
+                      size="small"
+                      color="textSecondary"
+                      :class="'dismiss-' + groupKey(group)"
+                      @click="askToDismiss({ change: groupKey(group) })"
+                    >{{ $t('admin.updates.dismiss') }}</va-button>
+                  </div>
                 </td>
               </tr>
             </tbody>
           </table>
-        </VaScrollContainer>
-      </va-card-content>
-    </va-card>
-  </template>
+        </va-scroll-container>
+      </settings-section>
 
-  <template v-if="reviewing">
-    <va-card id="instances" class="mb-4">
-      <va-card-title>{{ $t('admin.updates.instances') }}</va-card-title>
-      <va-card-content>
-        <va-button id="backToChanges" preset="secondary" icon="arrow_back" size="small" class="mb-3" @click="filter({ change: null, aspect: null })">
-          {{ $t('admin.updates.backToChanges') }}
-        </va-button>
-        <div class="d-flex align-center mb-2">
-          <va-checkbox
-            id="selectAll"
-            :model-value="allSelected"
-            :indeterminate="selected.length > 0 && !allSelected"
-            :label="$t('admin.updates.selectAll')"
-            @update:model-value="selectAll"
-          />
+      <!-- The app instances of one change or one kind of change, to update or pass over a few at a time -->
+      <settings-section
+        v-else
+        id="instances"
+        icon="apps"
+        :title="$t('admin.updates.instances')"
+        stacked
+      >
+        <template #description>
+          <va-button id="backToChanges" preset="plain" icon="arrow_back" size="small" @click="filter({ change: null, aspect: null })">
+            {{ $t('admin.updates.backToChanges') }}
+          </va-button>
+        </template>
+        <template #actions>
+          <span v-if="selected.length > 0" class="updates__selected">{{ $t('admin.updates.selectedCount', { count: selected.length }) }}</span>
           <va-button
             id="applySelected"
-            class="ml-4"
             size="small"
             :disabled="selected.length === 0"
             @click="askToApply({ instance_ids: selected })"
           >{{ $t('admin.updates.updateSelected') }}</va-button>
           <va-button
             id="dismissSelected"
-            class="ml-2"
             preset="secondary"
             size="small"
-            color="warning"
+            color="textSecondary"
             :disabled="selected.length === 0"
             @click="askToDismiss({ instance_ids: selected })"
           >{{ $t('admin.updates.dismissSelected') }}</va-button>
+        </template>
+
+        <div v-if="instances.length === 0" class="data-table-empty">
+          <va-icon name="search_off" size="2rem" />
+          <div>{{ $t('admin.updates.noInstances') }}</div>
         </div>
-        <p v-if="instances.length === 0" class="secondary">{{ $t('admin.updates.noInstances') }}</p>
-        <VaScrollContainer v-else color="primary" horizontal>
-          <table class="va-table va-table--hoverable mt-3">
+        <va-scroll-container v-else class="data-table-box" horizontal>
+          <table class="data-table data-table--hoverable">
             <thead>
               <tr>
-                <th />
+                <th class="data-table__shrink">
+                  <va-checkbox
+                    id="selectAll"
+                    :model-value="allSelected ? true : (selected.length > 0 ? null : false)"
+                    indeterminate
+                    :aria-label="$t('admin.updates.selectAll')"
+                    @update:model-value="selectAll(!allSelected)"
+                  />
+                </th>
                 <th>{{ $t('admin.updates.organization') }}</th>
                 <th>{{ $t('admin.updates.application') }}</th>
                 <th>{{ $t('admin.updates.version') }}</th>
                 <th>{{ $t('admin.updates.outOfDate') }}</th>
-                <th />
+                <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.updates.actions') }}</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="instance in instances" :key="instance.id">
-                <td><va-checkbox v-model="selected" :array-value="instance.id" /></td>
+                <td class="data-table__shrink"><va-checkbox v-model="selected" :array-value="instance.id" :aria-label="instance.label" /></td>
                 <td>
-                  <template v-if="$page.props.tenancy.single">{{ instance.organization.name }}</template>
-                  <Link v-else :href="'/admin/organizations/' + instance.organization.id">{{ instance.organization.name }}</Link>
-                </td>
-                <td>{{ instance.label }}</td>
-                <td>{{ instance.version }}</td>
-                <td>
-                  <div v-for="aspect in instance.aspects" :key="aspect.key">
-                    <va-badge class="mr-1" color="warning" :text="aspect.label" />
-                    <span class="secondary"><ChangeSummary :change="aspect.change" /></span>
+                  <div class="data-table__person">
+                    <entity-tile icon="business" size="2.25rem" />
+                    <span v-if="$page.props.tenancy.single" class="data-table__name">{{ instance.organization.name }}</span>
+                    <Link v-else :href="'/admin/organizations/' + instance.organization.id" class="data-table__name">{{ instance.organization.name }}</Link>
                   </div>
                 </td>
-                <td class="text-right">
-                  <Link :href="'/admin/organizations/' + instance.organization.id + '/apps/' + instance.id + '/edit'">
-                    <va-button size="small" :class="'update-' + instance.id">{{ $t('admin.updates.update') }}</va-button>
-                  </Link>
+                <td>{{ instance.label }}</td>
+                <td class="data-table__muted data-table__nowrap">{{ instance.version }}</td>
+                <td>
+                  <div v-for="aspect in instance.aspects" :key="aspect.key" class="updates__aspect">
+                    <va-chip size="small" color="warning">{{ aspect.label }}</va-chip>
+                    <span class="data-table__sub"><ChangeSummary :change="aspect.change" /></span>
+                  </div>
+                </td>
+                <td class="data-table__shrink">
+                  <div class="data-table__actions">
+                    <Link :href="'/admin/organizations/' + instance.organization.id + '/apps/' + instance.id + '/edit'">
+                      <va-button size="small" :class="'update-' + instance.id">{{ $t('admin.updates.update') }}</va-button>
+                    </Link>
+                  </div>
                 </td>
               </tr>
             </tbody>
           </table>
-        </VaScrollContainer>
+        </va-scroll-container>
         <va-pagination
           v-if="pagination && pagination.last_page > 1"
-          class="mt-3 mb-3 justify-center"
+          class="justify-center"
           :model-value="pagination.current_page"
           :total="pagination.total"
           :page-size="pagination.per_page"
           :direction-links="false"
           @update:model-value="goToPage"
         />
-      </va-card-content>
-    </va-card>
-  </template>
+      </settings-section>
+
+      <!-- Organizations whose subscription no longer matches their plan -->
+      <settings-section
+        v-if="!reviewing && subscriptions.total > 0"
+        id="subscriptions"
+        icon="receipt_long"
+        :title="$t('admin.updates.subscriptionsTitle')"
+        :description="$t('admin.updates.subscriptionsHelp')"
+        stacked
+      >
+        <template #actions>
+          <span id="subscriptionsTotal" class="updates__selected">{{ $t('admin.updates.organizations', { count: subscriptions.total }) }}</span>
+          <va-button id="updateAllSubscriptions" size="small" @click="applySubscriptions({ all: true })">
+            {{ $t('admin.updates.updateAll') }}
+          </va-button>
+          <va-button
+            id="dismissAllSubscriptions"
+            preset="secondary"
+            size="small"
+            color="textSecondary"
+            @click="askToDismiss({ all: true }, '/admin/server/updates/subscriptions/dismiss')"
+          >{{ $t('admin.updates.dismissAll') }}</va-button>
+        </template>
+        <va-scroll-container class="data-table-box" horizontal>
+          <table class="data-table data-table--hoverable">
+            <thead>
+              <tr>
+                <th>{{ $t('admin.updates.organization') }}</th>
+                <th>{{ $t('admin.updates.outOfDate') }}</th>
+                <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.updates.actions') }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="organization in subscriptions.items" :key="organization.id">
+                <td>
+                  <div class="data-table__person">
+                    <entity-tile icon="business" size="2.25rem" />
+                    <Link :href="'/admin/organizations/' + organization.id" class="data-table__name">{{ organization.name }}</Link>
+                  </div>
+                </td>
+                <td>
+                  <div v-for="aspect in organization.aspects" :key="aspect.key" class="updates__aspect">
+                    <va-chip size="small" color="warning">{{ aspect.label }}</va-chip>
+                    <span class="data-table__sub"><ChangeSummary :change="aspect.change" /></span>
+                  </div>
+                </td>
+                <td class="data-table__shrink">
+                  <div class="data-table__actions">
+                    <va-button size="small" :class="'update-subscription-' + organization.id" @click="applySubscriptions({ organization_ids: [organization.id] })">
+                      {{ $t('admin.updates.update') }}
+                    </va-button>
+                    <va-button
+                      preset="secondary"
+                      size="small"
+                      color="textSecondary"
+                      :class="'dismiss-subscription-' + organization.id"
+                      @click="askToDismiss({ organization_ids: [organization.id] }, '/admin/server/updates/subscriptions/dismiss')"
+                    >{{ $t('admin.updates.dismiss') }}</va-button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </va-scroll-container>
+        <p v-if="subscriptions.total > subscriptions.items.length" class="va-text-secondary m-0">
+          {{ $t('admin.updates.andMore', { count: subscriptions.total - subscriptions.items.length }) }}
+        </p>
+      </settings-section>
+
+      <settings-section
+        id="policy"
+        icon="autorenew"
+        :title="$t('admin.updates.autoTitle')"
+        :description="$t('admin.updates.autoHelp')"
+      >
+        <settings-toggle
+          id="autoEnabled"
+          :model-value="policy.enabled"
+          :label="$t('admin.updates.autoSwitch')"
+          @update:model-value="setAutoEnabled"
+        />
+        <div v-if="policy.enabled">
+          <va-button id="autoChoose" preset="secondary" icon="tune" @click="showPolicyModal = true">
+            {{ $t('admin.updates.autoChoose') }}
+          </va-button>
+        </div>
+      </settings-section>
+    </va-card-content>
+  </va-card>
 
   <va-modal v-model="showPolicyModal" hide-default-actions no-padding class="p-0">
     <template #content="{ ok }">
       <va-card-title class="m-0">{{ $t('admin.updates.autoChoose') }}</va-card-title>
-      <va-card-content class="m-0">
-        <table id="policyAspects" class="va-table">
-          <tbody v-for="group in policyGroups" :key="group.id" :class="'policy-group-' + group.id">
-            <tr>
-              <th colspan="2">{{ group.name ?? $t('admin.updates.autoCore') }}</th>
-            </tr>
-            <tr v-for="aspect in group.aspects" :key="aspect.key">
-              <td>
-                {{ aspect.label }}
-                <va-badge v-if="aspect.disruptive" class="ml-2" color="warning" :text="$t('admin.updates.disruptiveTag')" />
-              </td>
-              <td class="text-right">
-                <va-switch
-                  :id="'auto-' + group.id + '-' + aspect.key"
-                  :model-value="aspect.mode === 'auto'"
-                  :label="$t('admin.updates.autoAspect')"
-                  @update:model-value="setAspectMode(aspect, $event)"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <va-card-content id="policyAspects" class="m-0 updates__policy">
+        <div v-for="group in policyGroups" :key="group.id" :class="'updates__policy-group policy-group-' + group.id">
+          <h3 class="updates__policy-title">{{ group.name ?? $t('admin.updates.autoCore') }}</h3>
+          <settings-toggle
+            v-for="aspect in group.aspects"
+            :key="aspect.key"
+            :id="'auto-' + group.id + '-' + aspect.key"
+            :model-value="aspect.mode === 'auto'"
+            :label="aspect.label"
+            :aria-label="$t('admin.updates.autoAspect') + ': ' + aspect.label"
+            @update:model-value="setAspectMode(aspect, $event)"
+          >
+            <template v-if="aspect.disruptive" #badge>
+              <va-chip size="small" color="warning">{{ $t('admin.updates.disruptiveTag') }}</va-chip>
+            </template>
+          </settings-toggle>
+        </div>
       </va-card-content>
       <va-card-actions align="right">
         <va-button class="mr-2" @click="ok">{{ $t('admin.updates.autoClose') }}</va-button>
@@ -290,35 +334,39 @@ import axios from 'axios'
   <va-modal v-model="showApplyModal" hide-default-actions no-padding class="p-0">
     <template #content="{ ok }">
       <va-card-title class="m-0">{{ $t('admin.updates.applyTitle') }}</va-card-title>
-      <va-card-content class="m-0">
-        <p v-if="!preview" class="secondary">{{ $t('admin.updates.applyLoading') }}</p>
+      <va-card-content class="m-0 updates__apply">
+        <p v-if="!preview" class="va-text-secondary">{{ $t('admin.updates.applyLoading') }}</p>
         <p v-else-if="preview.instances === 0" id="applyNothing">{{ $t('admin.updates.applyNothing') }}</p>
         <template v-else>
-          <p id="applySummary">{{ $t('admin.updates.applySummary', { count: preview.instances }) }}</p>
-          <table class="va-table mt-2 mb-2">
-            <tbody>
-              <tr v-for="step in preview.steps" :key="step.key">
-                <td>
-                  {{ step.label }}
-                  <va-badge v-if="step.disruptive" class="ml-2" color="warning" :text="$t('admin.updates.disruptiveTag')" />
-                </td>
-                <td class="text-right">{{ $t('admin.updates.appInstances', { count: step.instances }) }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <va-alert v-if="preview.disruptive" id="applyDisruptive" color="warning" icon="warning" class="mb-2">
+          <p id="applySummary" class="m-0">{{ $t('admin.updates.applySummary', { count: preview.instances }) }}</p>
+          <div class="data-table-box">
+            <table class="data-table">
+              <tbody>
+                <tr v-for="step in preview.steps" :key="step.key">
+                  <td>
+                    <div class="data-table__chips">
+                      {{ step.label }}
+                      <va-chip v-if="step.disruptive" size="small" color="warning">{{ $t('admin.updates.disruptiveTag') }}</va-chip>
+                    </div>
+                  </td>
+                  <td class="data-table__number data-table__nowrap">{{ $t('admin.updates.appInstances', { count: step.instances }) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <va-alert v-if="preview.disruptive" id="applyDisruptive" color="warning" icon="warning" class="full-width">
             {{ $t('admin.updates.applyDisruptive') }}
           </va-alert>
-          <p v-if="preview.skipped.not_active" class="secondary">{{ $t('admin.updates.applySkippedNotActive', { count: preview.skipped.not_active }) }}</p>
-          <p v-if="preview.skipped.nothing_to_do" class="secondary">{{ $t('admin.updates.applySkippedNothing', { count: preview.skipped.nothing_to_do }) }}</p>
-          <p id="applyWaves" class="secondary">{{ $t('admin.updates.applyWaves', { waves: preview.waves.join(', ') }) }}</p>
-          <div class="row mt-3">
-            <va-input id="canary" v-model.number="rollout.canary" class="flex xs6 pr-2" type="number" min="0" max="20" :label="$t('admin.updates.canary')" />
-            <va-input id="batch" v-model.number="rollout.batch" class="flex xs6 pl-2" type="number" min="1" max="100" :label="$t('admin.updates.batch')" />
+          <p v-if="preview.skipped.not_active" class="va-text-secondary m-0">{{ $t('admin.updates.applySkippedNotActive', { count: preview.skipped.not_active }) }}</p>
+          <p v-if="preview.skipped.nothing_to_do" class="va-text-secondary m-0">{{ $t('admin.updates.applySkippedNothing', { count: preview.skipped.nothing_to_do }) }}</p>
+          <p id="applyWaves" class="va-text-secondary m-0">{{ $t('admin.updates.applyWaves', { waves: preview.waves.join(', ') }) }}</p>
+          <div class="settings-section__row">
+            <va-input id="canary" v-model.number="rollout.canary" class="full-width" type="number" min="0" max="20" :label="$t('admin.updates.canary')" />
+            <va-input id="batch" v-model.number="rollout.batch" class="full-width" type="number" min="1" max="100" :label="$t('admin.updates.batch')" />
           </div>
-          <div class="row mt-3">
-            <va-input id="windowStart" v-model="rollout.start_time" class="flex xs6 pr-2" type="time" :label="$t('admin.updates.windowStart')" />
-            <va-input id="windowEnd" v-model="rollout.end_time" class="flex xs6 pl-2" type="time" :label="$t('admin.updates.windowEnd')" />
+          <div class="settings-section__row">
+            <va-input id="windowStart" v-model="rollout.start_time" class="full-width" type="time" :label="$t('admin.updates.windowStart')" />
+            <va-input id="windowEnd" v-model="rollout.end_time" class="full-width" type="time" :label="$t('admin.updates.windowEnd')" />
           </div>
         </template>
       </va-card-content>
@@ -327,6 +375,7 @@ import axios from 'axios'
         <va-button
           id="confirmApply"
           class="mr-2"
+          :loading="applying"
           :disabled="applying || !preview || preview.instances === 0"
           @click="apply(ok)"
         >{{ $t('admin.updates.applyConfirm') }}</va-button>
@@ -342,7 +391,7 @@ import axios from 'axios'
       </va-card-content>
       <va-card-actions align="right">
         <va-button color="textInverted" :disabled="dismissing" @click="ok">{{ $t('common.cancel') }}</va-button>
-        <va-button id="confirmDismiss" class="mr-2" color="warning" :disabled="dismissing" @click="dismiss(ok)">
+        <va-button id="confirmDismiss" class="mr-2" color="warning" :loading="dismissing" :disabled="dismissing" @click="dismiss(ok)">
           {{ $t('admin.updates.dismissConfirm') }}
         </va-button>
       </va-card-actions>
@@ -508,3 +557,60 @@ export default {
   }
 }
 </script>
+
+<style lang="scss">
+  .updates__filter {
+    cursor: pointer;
+  }
+
+  .updates__change {
+    max-width: 26rem;
+  }
+
+  // One thing out of date: what it is, then the edit that did it
+  .updates__aspect {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+
+    & + & {
+      margin-top: 0.375rem;
+    }
+  }
+
+  .updates__selected {
+    align-self: center;
+    font-size: 0.875rem;
+    color: var(--va-text-secondary);
+  }
+
+  .updates__policy {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: min(32rem, 80vw);
+  }
+
+  .updates__policy-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .updates__policy-title {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--va-text-secondary);
+  }
+
+  .updates__apply {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: min(32rem, 80vw);
+  }
+</style>

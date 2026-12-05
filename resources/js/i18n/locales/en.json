@@ -113,6 +113,7 @@
   },
   "admin": {
     "instanceSettings": {
+      "layersHelp": "How the value is chosen",
       "configuration": "Configuration",
       "layersTitle": "Which value an app uses",
       "layersNote": "The first one that has a value is used. Reset removes an override, so that the next one shows again. An override stays when the plan changes, even if it equals the plan's value today.",
@@ -158,6 +159,8 @@
       }
     },
     "updates": {
+      "actions": "Actions",
+      "selectedCount": "{count} selected",
       "title": "Updates",
       "description": "App instances whose version, plan, roles or settings changed since they were last brought up to date. Only what changed needs updating.",
       "none": "Everything is up to date.",
@@ -269,6 +272,8 @@
       }
     },
     "announcement": {
+      "announcementCount": "{n} announcement | {n} announcements",
+      "noAnnouncements": "No announcements yet.",
       "title": "Announcements",
       "pageTitle": "Announcement",
       "relevantApps": "Relevant Apps",
@@ -280,6 +285,14 @@
       "removeMessage": "Are you sure you want to remove {name}? This action is permanent."
     },
     "servers": {
+      "details": "Details",
+      "credentials": "Credentials",
+      "credentialsDescription": "Used to authenticate with the server. Stored securely and never shown again after saving",
+      "usage": "Usage",
+      "usageDescription": "How this server is used by apps and backups",
+      "serverCount": "{n} server | {n} servers",
+      "noServers": "No servers yet.",
+      "cantRemove": "Only an inactive server can be removed",
       "servers": "Servers",
       "server": "Server",
       "serverTitle": "{name} Server",
@@ -336,6 +349,8 @@
       "none": "None"
     },
     "sharedApps": {
+      "appCount": "{n} app | {n} apps",
+      "noApps": "No shared apps yet.",
       "apps": "Apps",
       "sharedApps": "Shared Apps",
       "addApp": "Add App",
@@ -395,6 +410,8 @@
       "activateStep": "Everything is in place. Activating deploys {app} with the plan as tested."
     },
     "logs": {
+      "logCount": "{n} log entry | {n} log entries",
+      "noLogs": "Nothing has been logged.",
       "logs": "Logs",
       "level": "Level",
       "organization": "Organization",
@@ -416,6 +433,10 @@
       "default": "default"
     },
     "roles": {
+      "access": "Access",
+      "accessDescription": "How this role is identified by the app and who can be assigned it",
+      "relationships": "Relationships",
+      "relationshipsDescription": "Which features and other roles this role depends on",
       "details": "Details",
       "detailsDescription": "Details as they are presented to users",
       "addRole": "Add Role",
@@ -443,6 +464,9 @@
       "roles": "Roles"
     },
     "plans": {
+      "planCount": "{n} plan | {n} plans",
+      "noPlans": "No plans yet.",
+      "archivedPlans": "Archived Plans",
       "plan": "Plan",
       "bulkEdit": "Bulk Edit",
       "generalSettings": "General Settings",
@@ -819,6 +843,20 @@
       "mariadb": "MariaDB"
     },
     "apps": {
+      "domainDescription": "The address people reach this app at.",
+      "actions": "Actions",
+      "actionsDescription": "Bring the app up to date, change its version, pause it for maintenance or delete it.",
+      "advanced": "Advanced",
+      "advancedDescription": "Settings the control panel sets itself, and every setting as JSON.",
+      "details": "Details",
+      "instanceDetailsDescription": "What this app instance runs and on which plan.",
+      "instanceServersDescription": "Where this app instance runs.",
+      "noServers": "This app is not on any server yet.",
+      "apiAccess": "API access",
+      "apiAccessDescription": "The password the control panel uses to manage this app.",
+      "showPassword": "Show or hide the password",
+      "helmValuesDescription": "The values each Helm release of this app is given, as the control panel renders them.",
+      "appCount": "{n} app | {n} apps",
       "viewInDiscover": "View in Discover",
       "appSettings": "App Settings",
       "pageTitle": "Organization App - Control Panel",
@@ -971,6 +1009,15 @@
       "noApps": "No apps match these filters"
     },
     "backups": {
+      "scheduleCount": "{n} scheduled backup | {n} scheduled backups",
+      "noScheduledBackups": "No backups are scheduled.",
+      "backupCount": "{n} backup | {n} backups",
+      "noBackupsInSchedule": "No backups in this schedule.",
+      "noRecurringBackups": "No recurring backups are set up.",
+      "activateRecurring": "Activate this recurring backup",
+      "deactivateRecurring": "Deactivate this recurring backup",
+      "removeRecurringTitle": "Remove this recurring backup?",
+      "removeRecurringMessage": "Are you sure you want to remove this recurring backup? Backups that were already made are kept. This action is permanent.",
       "runNow": "Back up now",
       "runNowTitle": "Back up now",
       "runNowConfirm": "Back up {org}'s {app} database now? The backup starts within a minute.",
@@ -1025,6 +1072,23 @@
       "type": "Type"
     },
     "organizations": {
+      "noBackups": "No backups for this organization yet.",
+      "noDomains": "This organization has no domains.",
+      "noServers": "No servers are assigned to this organization.",
+      "noApps": "This organization has no apps yet.",
+      "detailsDescription": "Who the organization is and how to reach it.",
+      "description": "Description",
+      "appsAndPlansDescription": "The base plan and the plan of each app instance.",
+      "app": "App",
+      "plan": "Plan",
+      "subscription": "Subscription",
+      "subscriptionDescription": "What the organization pays for, by plan.",
+      "noSubscription": "Nothing billed yet.",
+      "deactivation": "Deactivation",
+      "deactivationDescription": "Deactivate the organization and schedule its permanent deletion.",
+      "notScheduled": "No deletion is scheduled.",
+      "organizationCount": "{n} organization | {n} organizations",
+      "noOrganizations": "No organizations yet.",
       "organizations": "Organizations",
       "organizationOverview": "Organization Overview",
       "details": "Details",
@@ -1074,6 +1138,11 @@
       "discountCodeDescription": "The discount code applies to the whole subscription of {name}. Leave it empty to remove the current discount."
     },
     "tasks": {
+      "taskCount": "{n} task | {n} tasks",
+      "duration": "Duration",
+      "clearSelection": "Clear",
+      "selectAll": "Select all tasks on this page",
+      "selectTask": "Select task {id}",
       "tasks": "Tasks",
       "apps": "Apps",
       "status": "Status",
@@ -1152,6 +1221,8 @@
       "value": "Value"
     },
     "ssoProviders": {
+      "providerCount": "{n} provider | {n} providers",
+      "noProviders": "No SSO providers yet.",
       "ssoProviders": "SSO Providers",
       "addSsoProvider": "Add SSO Provider",
       "name": "Name",
@@ -1213,6 +1284,10 @@
       "unstable": "Unstable"
     },
     "domains": {
+      "domainCount": "{n} domain | {n} domains",
+      "tldCount": "{n} TLD | {n} TLDs",
+      "noDomains": "The registrar has no domains.",
+      "noTlds": "No TLDs yet.",
       "addTld": "Add TLD",
       "autoRenew": "Auto Renew",
       "created": "Created",
@@ -1240,6 +1315,8 @@
       "whoisGuard": "WhoisGuard"
     },
     "repoSecrets": {
+      "registryCount": "{n} registry | {n} registries",
+      "noRegistries": "No registries yet.",
       "repoSecrets": "Registries",
       "addRepoSecret": "Add Registry",
       "type": "Type",
@@ -2138,6 +2215,7 @@
     "resultOrphans": "In LDAP but not in the control panel (left untouched)"
   },
   "settings": {
+    "controlPanelSettings": "Control Panel Settings",
     "settings": "Settings",
     "vendorName": "Vendor Name",
     "productName": "Product Name",
@@ -2189,6 +2267,7 @@
       "docs": "Stripe webhook documentation"
     },
     "sso": {
+      "connection": "Connection",
       "editSsoProvider": "Edit SSO Provider",
       "label": "Label",
       "clientId": "Client ID",
