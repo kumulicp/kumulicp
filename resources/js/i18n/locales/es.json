@@ -1022,6 +1022,11 @@
       "discountCodeDescription": "El código de descuento se aplica a toda la suscripción de {name}. Déjalo vacío para quitar el descuento actual."
     },
     "tasks": {
+      "taskCount": "{n} tarea | {n} tareas",
+      "duration": "Duración",
+      "clearSelection": "Limpiar",
+      "selectAll": "Seleccionar todas las tareas de esta página",
+      "selectTask": "Seleccionar tarea {id}",
       "tasks": "Tareas",
       "apps": "Aplicaciones",
       "status": "Estado",
