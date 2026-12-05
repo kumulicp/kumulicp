@@ -282,7 +282,10 @@
       "addAnnouncement": "Add Announcement",
       "titleLabel": "Title",
       "removeTitle": "Remove {name}?",
-      "removeMessage": "Are you sure you want to remove {name}? This action is permanent."
+      "removeMessage": "Are you sure you want to remove {name}? This action is permanent.",
+      "details": "Details",
+      "detailsDescription": "The headline, the apps it is about and the short summary shown in lists.",
+      "descriptionHelp": "The full text people read when they open the announcement."
     },
     "servers": {
       "details": "Details",
@@ -346,7 +349,8 @@
       "serverValues": "Server - Values",
       "backupServer": "Backup Server",
       "editBackupServer": "Edit Backup Server",
-      "none": "None"
+      "none": "None",
+      "defaultFor": "Default server for"
     },
     "sharedApps": {
       "appCount": "{n} app | {n} apps",
@@ -430,7 +434,8 @@
       "usage": "In use",
       "usageSummary": "{groups} groups, {versions} versions, {plans} plans",
       "inUse": "In use",
-      "default": "default"
+      "default": "default",
+      "noCharts": "No charts yet."
     },
     "roles": {
       "access": "Access",
@@ -461,7 +466,9 @@
       "basicUsers": "Basic users",
       "ignoreRole": "Ignore role",
       "ignoreRoleCaption": "Will only include implied roles",
-      "roles": "Roles"
+      "roles": "Roles",
+      "roleCount": "{n} role | {n} roles",
+      "noRoles": "No roles yet."
     },
     "plans": {
       "planCount": "{n} plan | {n} plans",
@@ -810,7 +817,9 @@
       "massUpgradeButton": "Upgrade {count} app(s) to {version}",
       "massUpgradeTitle": "Upgrade existing apps",
       "massUpgradeWarning": "{count} app(s) run an older version. This upgrades every one of them to {version} now, and each upgrade may cause downtime for that app. Are you sure?",
-      "massUpgradeConfirm": "Upgrade apps"
+      "massUpgradeConfirm": "Upgrade apps",
+      "noVersions": "No versions yet.",
+      "rolesHelp": "Drag roles into Selected roles to use them in this version, and up or down to change their order."
     },
     "volumes": {
       "not_enabled": "This volume is off.",
@@ -1392,7 +1401,9 @@
       "metadata": "Additional Details",
       "resolvedCount": "{resolved} / {total} resolved",
       "resolved": "Resolved",
-      "unresolved": "Unresolved"
+      "unresolved": "Unresolved",
+      "noScans": "No scans match these filters.",
+      "noFindings": "This scan found nothing."
     },
     "versionTests": {
       "overview": {
@@ -1621,7 +1632,8 @@
       "trialApps": "We have many apps to offer",
       "trialPlans": "Once you're done trialling our apps, upgrade your plan to gain the full range of benefits and features",
       "trialWelcome": "Welcome to the Control Panel<br /> You are currently on our 1 month trial",
-      "upgradePlan": "Upgrade plan"
+      "upgradePlan": "Upgrade plan",
+      "noAnnouncements": "No announcements right now."
     },
     "discover": {
       "activate": "Activate",
@@ -1659,7 +1671,8 @@
         "reviewTitle": "Worth a look before installing"
       },
       "select": "Select",
-      "upgradePlanHere": "Upgrade Plan Here"
+      "upgradePlanHere": "Upgrade Plan Here",
+      "noApps": "No apps are available yet."
     },
     "groups": {
       "addGroup": "Add Group",
@@ -1879,11 +1892,18 @@
       "selfManageDocs": "To find out what DNS host records you need to have, please visit <a href=\"/docs/controlpanel/register-custom-domain\" target=\"_blank\">our documentation</a>",
       "transferToControlPanel": "Transfer to Control Panel",
       "transferInConfirm": "Are you sure you want to transfer {name} to the Control Panel?",
-      "transferInEppDesc": "All you need is your EPP/Auth code and we'll take care of transferring your domain immediately"
+      "transferInEppDesc": "All you need is your EPP/Auth code and we'll take care of transferring your domain immediately",
+      "registrant": "Registrant",
+      "address": "Address",
+      "ciraDetails": "Canadian registry (CIRA)",
+      "terms": "Terms"
     },
     "profile": {
       "profile": "Profile",
-      "editProfile": "Edit Profile"
+      "editProfile": "Edit Profile",
+      "sectionAccountDescription": "How you sign in.",
+      "sectionPersonalDescription": "Your name and how to reach you.",
+      "languageDescription": "The language this control panel is shown in."
     },
     "settings": {
       "about": "About",

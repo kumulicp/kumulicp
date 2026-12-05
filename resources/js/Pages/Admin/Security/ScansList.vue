@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import axios from 'axios'
 
@@ -9,77 +10,64 @@ import axios from 'axios'
     <title>{{ $t('admin.security.scans') }} - Control Panel</title>
   </Head>
 
-  <div class="row mb-4">
-    <div class="flex md2" v-for="(count, severity) in summary" :key="severity">
-      <va-card :color="severityColor(severity)" gradient>
-        <va-card-content>
-          <div class="va-text-bold" style="font-size: 1.6rem">{{ count }}</div>
-          <div>{{ severity }}</div>
-        </va-card-content>
-      </va-card>
-    </div>
-  </div>
-
   <va-card class="mb-4">
-    <va-card-title>
-      <span>{{ $t('admin.security.scans') }}</span>
-    </va-card-title>
+    <settings-header :title="$t('admin.security.scans')" icon="security">
+      <template #actions>
+        <va-button icon="play_arrow" @click="showRunModal = true">{{ $t('admin.security.runScan') }}</va-button>
+      </template>
+    </settings-header>
     <va-card-content>
-      <div class="row">
-        <div class="flex flex-col md3">
-          <va-button @click="showRunModal = true">{{ $t('admin.security.runScan') }}</va-button>
-        </div>
-      </div>
-      <div class="row">
-        <div class="flex flex-col md3">
-          <VaSelect
-            v-model="filters.org_server_id"
-            :label="$t('admin.security.server')"
-            :options="org_servers"
-            value-by="id"
-            text-by="name"
-            clearable
-            @update:modelValue="applyFilters"
-          />
-        </div>
-        <div class="flex flex-col md2">
-          <VaSelect
-            v-model="filters.tool"
-            :label="$t('admin.security.tool')"
-            :options="tools"
-            clearable
-            @update:modelValue="applyFilters"
-          />
-        </div>
-        <div class="flex flex-col md2">
-          <VaSelect
-            v-model="filters.severity"
-            :label="$t('admin.security.severity')"
-            :options="['critical', 'high', 'medium', 'low', 'info']"
-            clearable
-            @update:modelValue="applyFilters"
-          />
-        </div>
-        <div class="flex flex-col md2">
-          <VaDateInput
-            v-model="filters.date_from"
-            :label="$t('admin.security.dateFrom')"
-            clearable
-            @update:modelValue="applyFilters"
-          />
-        </div>
-        <div class="flex flex-col md2">
-          <VaDateInput
-            v-model="filters.date_to"
-            :label="$t('admin.security.dateTo')"
-            clearable
-            @update:modelValue="applyFilters"
-          />
+      <div class="stat-tiles mb-4">
+        <div v-for="(count, severity) in summary" :key="severity" class="stat-tile" :class="count > 0 && severityColor(severity) !== 'textSecondary' ? `stat-tile--${severityColor(severity)}` : ''">
+          <span class="stat-tile__value">{{ count }}</span>
+          <span class="stat-tile__label scan-severity">{{ severity }}</span>
         </div>
       </div>
 
-      <va-scroll-container color="primary" horizontal>
-        <table class="va-table va-table--hoverable mt-3" style="width:100%">
+      <div class="scan-filters mb-4">
+        <VaSelect
+          v-model="filters.org_server_id"
+          :label="$t('admin.security.server')"
+          :options="org_servers"
+          value-by="id"
+          text-by="name"
+          clearable
+          @update:modelValue="applyFilters"
+        />
+        <VaSelect
+          v-model="filters.tool"
+          :label="$t('admin.security.tool')"
+          :options="tools"
+          clearable
+          @update:modelValue="applyFilters"
+        />
+        <VaSelect
+          v-model="filters.severity"
+          :label="$t('admin.security.severity')"
+          :options="['critical', 'high', 'medium', 'low', 'info']"
+          clearable
+          @update:modelValue="applyFilters"
+        />
+        <VaDateInput
+          v-model="filters.date_from"
+          :label="$t('admin.security.dateFrom')"
+          clearable
+          @update:modelValue="applyFilters"
+        />
+        <VaDateInput
+          v-model="filters.date_to"
+          :label="$t('admin.security.dateTo')"
+          clearable
+          @update:modelValue="applyFilters"
+        />
+      </div>
+
+      <div v-if="!scans.length" class="data-table-empty">
+        <va-icon name="security" size="2rem" />
+        <div>{{ $t('admin.security.noScans') }}</div>
+      </div>
+      <va-scroll-container v-else class="data-table-box" horizontal>
+        <table class="data-table data-table--hoverable">
           <thead>
             <tr>
               <th>{{ $t('admin.security.tool') }}</th>
@@ -87,38 +75,41 @@ import axios from 'axios'
               <th>{{ $t('admin.security.status') }}</th>
               <th>{{ $t('admin.security.findings') }}</th>
               <th>{{ $t('admin.security.startedAt') }}</th>
-              <th></th>
+              <th class="data-table__shrink"></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="scan in scans" :key="scan.id">
-              <td>{{ scan.tool }}</td>
+              <td class="data-table__name">{{ scan.tool }}</td>
               <td>{{ scan.organization }}</td>
-              <td><va-badge :color="statusColor(scan.status)" :text="scan.status" /></td>
+              <td><va-chip size="small" :color="statusColor(scan.status)">{{ scan.status }}</va-chip></td>
               <td>
-                <div>
-                  <va-badge
-                    v-for="[severity, count] in nonZeroSummary(scan.summary)"
-                    :key="severity"
-                    :color="severityColor(severity)"
-                    :text="`${severity}: ${count}`"
-                    class="mr-1"
-                  />
-                </div>
-                <div v-if="scan.findings_count > 0" class="mt-1">
-                  {{ $t('admin.security.resolvedCount', { resolved: scan.resolved_findings_count, total: scan.findings_count }) }}
+                <div class="data-table__stack">
+                  <div class="data-table__chips">
+                    <va-chip
+                      v-for="[severity, count] in nonZeroSummary(scan.summary)"
+                      :key="severity"
+                      size="small"
+                      :color="severityColor(severity)"
+                    >{{ severity }}: {{ count }}</va-chip>
+                  </div>
+                  <span v-if="scan.findings_count > 0" class="data-table__sub">
+                    {{ $t('admin.security.resolvedCount', { resolved: scan.resolved_findings_count, total: scan.findings_count }) }}
+                  </span>
                 </div>
               </td>
-              <td>{{ scan.started_at }}</td>
-              <td class="va-text-right">
-                <Link :href="`/admin/server/security/scans/${scan.id}`">{{ $t('admin.security.viewReport') }}</Link>
+              <td class="data-table__muted data-table__nowrap">{{ scan.started_at }}</td>
+              <td class="data-table__shrink">
+                <Link :href="`/admin/server/security/scans/${scan.id}`">
+                  <va-button preset="secondary" size="small" icon="description">{{ $t('admin.security.viewReport') }}</va-button>
+                </Link>
               </td>
             </tr>
           </tbody>
         </table>
       </va-scroll-container>
 
-      <va-pagination v-if="meta.pages > 1" class="mt-3 mb-3 justify-center" v-model="curPage" :pages="meta.pages" input @update:modelValue="changePage" />
+      <va-pagination v-if="meta.pages > 1" class="mt-4 justify-center" v-model="curPage" :pages="meta.pages" input @update:modelValue="changePage" />
     </va-card-content>
   </va-card>
 
@@ -430,8 +421,8 @@ export default {
         high: 'danger',
         medium: 'warning',
         low: 'info',
-        info: 'secondary'
-      }[severity] || 'secondary'
+        info: 'textSecondary'
+      }[severity] || 'textSecondary'
     },
     statusColor (status) {
       return {
@@ -439,8 +430,20 @@ export default {
         failed: 'danger',
         running: 'info',
         pending: 'warning'
-      }[status] || 'secondary'
+      }[status] || 'textSecondary'
     }
   }
 }
 </script>
+
+<style lang="scss">
+  .scan-severity {
+    text-transform: capitalize;
+  }
+
+  .scan-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 1rem;
+  }
+</style>

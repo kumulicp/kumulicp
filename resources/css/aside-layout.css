@@ -1,0 +1,28 @@
+/*
+ * A page's main card with a narrower column beside it on a wide screen (a plan, a price), the column
+ * above or below the card otherwise:
+ *   <div class="aside-layout">
+ *     <va-card>...</va-card>
+ *     <div class="aside-layout__aside"><plan-card ... /></div>
+ *   </div>
+ */
+.aside-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+@media (min-width: 1200px) {
+    .aside-layout {
+        grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    }
+}
+
+.aside-layout__aside {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}

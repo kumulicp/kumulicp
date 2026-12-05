@@ -2,13 +2,13 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Link } from '@inertiajs/vue3'
 import SupportLayout from './SupportLayout.vue'
-import SupportSubheader from '@/components/tickets/SupportSubheader.vue'
+import SubpageHeader from '@/components/SubpageHeader.vue'
 </script>
 <template>
   <Head>
     <title>{{ $t('tickets.integrations.deliveries') }} - {{ integration.name }} - Control Panel</title>
   </Head>
-  <SupportSubheader
+  <SubpageHeader
     :title="$t('tickets.integrations.deliveriesFor', { name: integration.name })"
     :back="`/admin/support/integrations/${integration.id}/edit`"
     :back-label="integration.name"
@@ -24,7 +24,7 @@ import SupportSubheader from '@/components/tickets/SupportSubheader.vue'
         @update:model-value="apply"
       />
     </template>
-  </SupportSubheader>
+  </SubpageHeader>
 
   <div v-if="!deliveries.data.length" class="data-table-empty">
     <va-icon name="outbox" size="2rem" />

@@ -1,5 +1,5 @@
 <script setup>
-// Heading for a page one level down inside a support desk tab (an integration's settings or deliveries):
+// Heading for a page one level down inside a tab (an integration's deliveries, a TLD of the domains list):
 // the way back, the page's title and its actions.
 import { Link } from '@inertiajs/vue3'
 
@@ -10,20 +10,20 @@ defineProps({
 })
 </script>
 <template>
-  <div class="support-subheader">
-    <div class="support-subheader__main">
-      <Link :href="back" class="support-subheader__back">
+  <div class="subpage-header">
+    <div class="subpage-header__main">
+      <Link :href="back" class="subpage-header__back">
         <va-icon name="arrow_back" size="1rem" />
         {{ backLabel }}
       </Link>
-      <h2 class="support-subheader__title">{{ title }}</h2>
-      <div v-if="$slots.meta" class="support-subheader__meta"><slot name="meta" /></div>
+      <h2 class="subpage-header__title">{{ title }}</h2>
+      <div v-if="$slots.meta" class="subpage-header__meta"><slot name="meta" /></div>
     </div>
-    <div v-if="$slots.actions" class="support-subheader__actions"><slot name="actions" /></div>
+    <div v-if="$slots.actions" class="subpage-header__actions"><slot name="actions" /></div>
   </div>
 </template>
 <style lang="scss">
-  .support-subheader {
+  .subpage-header {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;

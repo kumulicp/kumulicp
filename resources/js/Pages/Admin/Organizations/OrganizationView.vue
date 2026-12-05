@@ -207,20 +207,9 @@ import SettingsSection from '@/components/SettingsSection.vue'
           <span class="plan-option__body">
             <span class="plan-option__header">
               <span class="plan-option__name">{{ plan.name }}</span>
-              <va-badge
-                v-if="plan.current"
-                color="primary"
-                :text="$t('admin.organizations.currentPlan')"
-              />
-              <va-badge
-                v-if="plan.org_type !== organization.type"
-                color="info"
-                :text="plan.org_type"
-              />
-              <va-badge
-                :color="visibilityColors[plan.visibility]"
-                :text="$t('admin.organizations.planVisibility.' + plan.visibility)"
-              />
+              <va-chip v-if="plan.current" size="small" color="primary">{{ $t('admin.organizations.currentPlan') }}</va-chip>
+              <va-chip v-if="plan.org_type !== organization.type" size="small" color="info">{{ plan.org_type }}</va-chip>
+              <va-chip size="small" :color="visibilityColors[plan.visibility]">{{ $t('admin.organizations.planVisibility.' + plan.visibility) }}</va-chip>
             </span>
             <span v-if="plan.description" class="plan-option__description">{{ plan.description }}</span>
             <span v-if="plan.disabled_reason && !plan.current" class="plan-option__reason">

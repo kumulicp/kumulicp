@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
-import { useForm } from '@inertiajs/vue3'
+import { Link, useForm } from '@inertiajs/vue3'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import PricePanel from '@/components/PricePanel.vue'
 import axios from 'axios'
 
 </script>
@@ -8,65 +12,54 @@ import axios from 'axios'
   <Head>
     <title>{{ $t('organization.webDomains.domainTransfer') }} - Control Panel</title>
   </Head>
-  <div class="web-domains-new-transfer">
-    <div class="row">
-      <div class="flex xs12">
-        <va-card>
-          <va-card-title>{{ $t('organization.webDomains.transferDomain') }}</va-card-title>
-          <va-card-content>
-            <form @submit.prevent="transfer">
-              <div class="row">
-                <div class="flex xs12 md8">
-                  <div>
-                    <va-input
-                      v-model="form.domain_name"
-                      id="domainName"
-                      placeholder="example.com"
-                      class="mb-3"
-                      :label="$t('organization.webDomains.domainName')"
-                      immediateValidation
-                      :error="$page.props.errors.domain_name"
-                      :error-messages="$page.props.errors.domain_name"
-                      :success="domain_success"
-                      @change="getPrice"
-                    />
-                    <va-input
-                      v-model="form.epp_code"
-                      id="eppCode"
-                      :error="$page.props.errors.epp_code"
-                      :error-messages="$page.props.errors.epp_code"
-                      class="mb-3"
-                      :label="$t('organization.webDomains.authEppCode')"
-                      immediateValidation
-                    />
-                  </div>
-                </div>
-                <va-divider vertical />
-                <div class="flex xs12 md3 mb-4">
-                  <div>
-                    <div class="row justify-center">
-                      <h5 class="mb-3">{{ $t('organization.webDomains.transferPrice') }}</h5>
-                    </div>
-                    <div class="row justify-center">
-                      <h5 class="va-h3 mb-3">{{ transfer_price }}</h5>
-                    </div>
-                    <div class="row justify-center">
-                      <p class="mb-3">{{ $t('organization.webDomains.pricesInUsd') }}</p>
-                    </div>
-                  </div>
-                </div>
-                <div class="flex xs12">
-                  <div class="row justify-center">
-                    <va-button id="submit" type="submit" :disabled="!domain_success" class="mb-3">{{ $t('organization.webDomains.transferDomain') }}</va-button>
-                  </div>
-                </div>
-              </div>
-            </form>
-          </va-card-content>
-        </va-card>
-      </div>
-    </div>
-  </div>
+  <va-card class="mb-4">
+    <settings-header :title="$t('organization.webDomains.transferDomain')" icon="move_down">
+      <template #actions>
+        <Link href="/settings/domains">
+          <va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('organization.webDomains.webDomains') }}</va-button>
+        </Link>
+      </template>
+    </settings-header>
+    <va-card-content>
+      <form @submit.prevent="transfer">
+        <settings-section
+          icon="language"
+          :title="$t('organization.webDomains.domainTransfer')"
+          :description="$t('organization.webDomains.transferDomainDesc')"
+        >
+          <va-input
+            v-model="form.domain_name"
+            id="domainName"
+            class="full-width"
+            placeholder="example.com"
+            :label="$t('organization.webDomains.domainName')"
+            immediateValidation
+            :error="$page.props.errors.domain_name"
+            :error-messages="$page.props.errors.domain_name"
+            :success="domain_success"
+            @change="getPrice"
+          />
+          <va-input
+            v-model="form.epp_code"
+            id="eppCode"
+            class="full-width"
+            :label="$t('organization.webDomains.authEppCode')"
+            immediateValidation
+            :error="$page.props.errors.epp_code"
+            :error-messages="$page.props.errors.epp_code"
+          />
+          <price-panel
+            :label="$t('organization.webDomains.transferPrice')"
+            :price="transfer_price"
+            :note="$t('organization.webDomains.pricesInUsd')"
+          />
+        </settings-section>
+        <settings-footer>
+          <va-button id="submit" type="submit" :disabled="!domain_success">{{ $t('organization.webDomains.transferDomain') }}</va-button>
+        </settings-footer>
+      </form>
+    </va-card-content>
+  </va-card>
 </template>
 
 <script lang="ts">
@@ -120,22 +113,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-  .row-equal .flex {
-    .va-card {
-      height: 100%;
-    }
-  }
-
-  .dashboard {
-    .va-card {
-      margin-bottom: 0 !important;
-
-      &__title {
-        display: flex;
-        justify-content: space-between;
-      }
-    }
-  }
-</style>

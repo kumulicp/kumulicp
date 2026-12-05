@@ -14,6 +14,9 @@
  * .data-table-empty is the dashed box shown in place of a table with no rows.
  */
 .data-table-box {
+    /* Holds anything positioned in the table (a visually hidden header label), so it scrolls with the
+       table instead of widening the page on a narrow screen */
+    position: relative;
     border: 1px solid var(--va-background-border);
     border-radius: 0.75rem;
 }
@@ -24,6 +27,11 @@
     /* Separate borders, so the header's corners can follow the box's rounded ones */
     border-collapse: separate;
     border-spacing: 0;
+}
+
+/* A table of two short columns (a name and a count) that fits a phone screen without scrolling */
+.data-table.data-table--fit {
+    min-width: 0;
 }
 
 .data-table th {

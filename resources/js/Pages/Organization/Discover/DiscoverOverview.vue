@@ -4,6 +4,9 @@ import AppCustomizations from '@/components/App/AppCustomizations.vue'
 import AppSettings from '@/components/App/AppSettings.vue'
 import CreditCard from '@/components/CreditCard.vue'
 import PlanCard from '@/components/cards/PlanCard.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
 import { useForm } from '@inertiajs/vue3'
 
 </script>
@@ -11,141 +14,129 @@ import { useForm } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('organization.discover.appPlanOverview') }} - Control Panel</title>
   </Head>
-  <div class="discover-overview">
-    <div class="row">
-      <div class="flex xs12 lg9">
-        <va-card class="mb-3">
-          <va-card-title>{{ $t('organization.apps.labelSettings', { label: app.name }) }}</va-card-title>
-          <va-card-content>
-            <template v-if="plan.payment_enabled && !hasDefaultPaymentMethod">
-              <credit-card v-model:hasDefaultPaymentMethod="hasDefaultPaymentMethod" :driver="driver" />
-              <va-divider class="my-3" />
-            </template>
-            <form @submit.prevent="form.post('/discover/'+app.slug+'/plans/'+plan.id+'/activate')">
-              <div v-if="organization.is_suborganization" class="mb-3 va-text-secondary">
-                {{ $t('organization.discover.activatingFor', { name: organization.name }) }}
-              </div>
-              <va-alert
-                v-if="$page.props.errors.organization"
-                color="danger"
-                outline
-                class="mb-3"
-              >
-                {{ $page.props.errors.organization }}
-              </va-alert>
-              <div v-if="app.parent_app" class="row">
-                <div class="flex flex-col xs12 mb-2">
-                  <div v-if="parent_apps.length == 0" class="mb-3">
-                    <VaAlert
-                      outline
-                      icon="info"
-                      color="primary"
-                      class="mb-6"
-                    >
-                      {{ $t('organization.discover.autoActivatedWith', { name: app.name }) }}
-                    </VaAlert>
-                  </div>
-                  <div v-else-if="parent_apps.length == 1" class="mb-3">
-                    <VaAlert
-                      outline
-                      icon="info"
-                      color="primary"
-                      class="mb-6"
-                    >
-                      {{ $t('organization.discover.addonTo', { name: parent_apps[0]['text'] }) }}
-                    </VaAlert>
-                  </div>
-                  <va-select v-else-if="parent_apps.length > 1"
-                    :label="$t('organization.discover.addToApp')"
-                    class="mb-3"
-                    v-model="form.parent_app"
-                    :options="parent_apps"
-                    value-by="value"
-                    text-by="text"
-                    immediateValidation
-                    auto-select-first-option
-                    />
-                </div>
-              </div>
-              <div class="row">
-                <div class="flex flex-col xs12 lg6 mb-2">
-                  <va-input v-model="form.label"
-                    :label="$t('organization.apps.appLabel')"
-                    :messages="$t('organization.discover.labelMessage')"
-                    id="label"
-                    style="height:auto"
-                    immediateValidation
-                    :error="$page.props.errors.label"
-                    :error-messages="$page.props.errors.label"
-                  />
-                </div>
-              </div>
-              <div class="row">
-                <div v-if="domains.length > 1" class="flex flex-col xs12 lg6 mb-2">
-                  <va-select v-model="form.domain"
-                    :label="$t('organization.apps.domainLabel')"
-                    :options="sortedDomains.sort((a,b) => a.value - b.value)"
-                    text-by="text"
-                    value-by="value"
-                    placement="auto"
-                    immediateValidation
-                    :error="$page.props.errors.domain"
-                    :error-messages="$page.props.errors.domain"
-                  />
-                </div>
-                <div v-if="form.domain === 'new'" class="flex flex-col xs12 lg6 mb-2">
-                  <va-input
-                    v-model="form.subdomain"
-                    :label="$t('organization.discover.addSubdomain')"
-                    :messages="form.subdomain+'.'+listedParentDomains[form.parent_domain]"
-                    immediateValidation
-                    :error="$page.props.errors.subdomain"
-                    :error-messages="$page.props.errors.subdomain"
-                    :placeholder="$t('organization.apps.subdomainPlaceholder')"
-                  >
-                    <template #append>
-                      <va-select
-                        v-model="form.parent_domain"
-                        :options="parent_domains"
-                        text-by="text"
-                        value-by="value"
-                        :error="$page.props.errors.parent_domain"
-                        :error-messages="$page.props.errors.parent_domain"
-                        :placeholder="$t('organization.apps.choosePrimaryDomain')"
-                        auto-select-first-option
-                        immediateValidation
-                      >
-                        <template #prepend>
-                          <div class="mx-1">.</div>
-                        </template>
-                      </va-select>
-                    </template>
-                  </va-input>
-                </div>
-              </div>
-              <h3 v-if="Object.keys(customizations).length > 0" class="va-h3 mb-3">{{ $t('organization.discover.customizations') }}</h3>
-              <app-customizations :customizations="customizations" :customizations_form="form.customizations" @update:customizations="updateCustomizations($event)" />
-              <h5 v-if="settings.length > 0" class="va-h5">{{ $t('organization.apps.settingsTitle') }}</h5>
-              <app-settings class="mb-3" :settings="settings" :settings_form="form.configurations" @update:settings="updateSettings($event)" />
-              <template v-if="domains.length === 0 && parent_apps.length === 0 && (!plan.payment_enabled || hasDefaultPaymentMethod) && customizations.length === 0">
-                <div class="row m-5">
-                  <div class="flex lg12 va-text-center mt-4">
-                    <va-icon name="fa-thumbs-up" style="color: var(--va-list-item-label-caption-color)"  size="5rem" />
-                  </div>
-                  <div class="flex lg12 va-text-center mb-4">
-                    <h2 class="va-h2" style="color: var(--va-list-item-label-caption-color)" >{{ $t('organization.discover.nothingLeftActivate') }}</h2>
-                  </div>
-                </div>
-              </template>
-              <va-button id="activate" :disabled="plan.payment_enabled && ! hasDefaultPaymentMethod" type="submit">{{ $t('organization.discover.activate') }}</va-button>
-            </form>
-          </va-card-content>
-        </va-card>
-      </div>
+  <div class="aside-layout">
+    <va-card>
+      <settings-header
+        :title="$t('organization.apps.labelSettings', { label: app.name })"
+        :subtitle="organization.is_suborganization ? $t('organization.discover.activatingFor', { name: organization.name }) : plan.name"
+        :image="'/images/'+app.slug+'.png'"
+        icon="apps"
+      />
+      <va-card-content>
+        <settings-section
+          v-if="plan.payment_enabled && !hasDefaultPaymentMethod"
+          icon="credit_card"
+          :title="$t('organization.subscription.paymentMethod')"
+          :description="$t('organization.subscription.paymentMethodDescription')"
+          stacked
+        >
+          <credit-card v-model:hasDefaultPaymentMethod="hasDefaultPaymentMethod" :driver="driver" />
+        </settings-section>
+        <form @submit.prevent="form.post('/discover/'+app.slug+'/plans/'+plan.id+'/activate')">
+          <va-alert
+            v-if="$page.props.errors.organization"
+            color="danger"
+            icon="error"
+            class="w-full mb-4"
+          >
+            {{ $page.props.errors.organization }}
+          </va-alert>
 
-      <div class="flex xs12 lg3">
-        <plan-card :plan="plan" :app="app" />
-      </div>
+          <settings-section icon="label" :title="$t('organization.apps.appLabel')" :description="$t('organization.discover.labelMessage')">
+            <template v-if="app.parent_app">
+              <va-alert v-if="parent_apps.length == 0" color="info" icon="info" class="w-full">
+                {{ $t('organization.discover.autoActivatedWith', { name: app.name }) }}
+              </va-alert>
+              <va-alert v-else-if="parent_apps.length == 1" color="info" icon="info" class="w-full">
+                {{ $t('organization.discover.addonTo', { name: parent_apps[0]['text'] }) }}
+              </va-alert>
+              <va-select v-else
+                v-model="form.parent_app"
+                class="full-width"
+                :label="$t('organization.discover.addToApp')"
+                :options="parent_apps"
+                value-by="value"
+                text-by="text"
+                immediateValidation
+                auto-select-first-option
+              />
+            </template>
+            <va-input v-model="form.label"
+              id="label"
+              class="full-width"
+              :label="$t('organization.apps.appLabel')"
+              immediateValidation
+              :error="$page.props.errors.label"
+              :error-messages="$page.props.errors.label"
+            />
+          </settings-section>
+
+          <settings-section v-if="domains.length > 1 || form.domain === 'new'" icon="language" :title="$t('organization.apps.domainLabel')">
+            <va-select v-if="domains.length > 1"
+              v-model="form.domain"
+              class="full-width"
+              :label="$t('organization.apps.domainLabel')"
+              :options="sortedDomains.sort((a,b) => a.value - b.value)"
+              text-by="text"
+              value-by="value"
+              placement="auto"
+              immediateValidation
+              :error="$page.props.errors.domain"
+              :error-messages="$page.props.errors.domain"
+            />
+            <va-input
+              v-if="form.domain === 'new'"
+              class="full-width"
+              v-model="form.subdomain"
+              :label="$t('organization.discover.addSubdomain')"
+              :messages="form.subdomain+'.'+listedParentDomains[form.parent_domain]"
+              immediateValidation
+              :error="$page.props.errors.subdomain"
+              :error-messages="$page.props.errors.subdomain"
+              :placeholder="$t('organization.apps.subdomainPlaceholder')"
+            >
+              <template #append>
+                <va-select
+                  v-model="form.parent_domain"
+                  :options="parent_domains"
+                  text-by="text"
+                  value-by="value"
+                  :error="$page.props.errors.parent_domain"
+                  :error-messages="$page.props.errors.parent_domain"
+                  :placeholder="$t('organization.apps.choosePrimaryDomain')"
+                  auto-select-first-option
+                  immediateValidation
+                >
+                  <template #prepend>
+                    <div class="mx-1">.</div>
+                  </template>
+                </va-select>
+              </template>
+            </va-input>
+          </settings-section>
+
+          <settings-section v-if="Object.keys(customizations).length > 0" icon="tune" :title="$t('organization.discover.customizations')" stacked>
+            <app-customizations :customizations="customizations" :customizations_form="form.customizations" @update:customizations="updateCustomizations($event)" />
+          </settings-section>
+
+          <settings-section v-if="settings.length > 0" icon="settings" :title="$t('organization.apps.settingsTitle')">
+            <app-settings :settings="settings" :settings_form="form.configurations" @update:settings="updateSettings($event)" />
+          </settings-section>
+
+          <div v-if="domains.length === 0 && parent_apps.length === 0 && (!plan.payment_enabled || hasDefaultPaymentMethod) && customizations.length === 0" class="data-table-empty mt-4">
+            <va-icon name="thumb_up" size="2rem" />
+            <div>{{ $t('organization.discover.nothingLeftActivate') }}</div>
+          </div>
+
+          <settings-footer>
+            <va-button id="activate" :disabled="plan.payment_enabled && ! hasDefaultPaymentMethod" type="submit">{{ $t('organization.discover.activate') }}</va-button>
+          </settings-footer>
+        </form>
+      </va-card-content>
+    </va-card>
+
+    <div class="aside-layout__aside">
+      <plan-card :plan="plan" :app="app" />
     </div>
   </div>
 </template>

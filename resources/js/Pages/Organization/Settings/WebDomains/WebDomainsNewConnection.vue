@@ -1,42 +1,48 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
-import { useForm } from '@inertiajs/vue3'
+import { Link, useForm } from '@inertiajs/vue3'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
 
 </script>
 <template>
   <Head>
     <title>{{ $t('organization.webDomains.connectExisting') }} - Control Panel</title>
   </Head>
-  <div class="web-domains-new-register">
-    <div class="row">
-      <div class="flex xs12">
-        <va-card>
-          <form @submit.prevent="form.post('/settings/domains/connect')">
-            <va-card-title>{{ $t('organization.webDomains.connectYourDomain') }}</va-card-title>
-            <va-card-content>
-              <div class="row justify-center">
-                <va-input
-                  :label="$t('organization.webDomains.domainName')"
-                  v-model="form.domain_name"
-                  immediateValidation
-                  autofocus
-                  id="name"
-                  class="lg6 flex"
-                  :error="$page.props.errors.domain_name"
-                  :error-messages="$page.props.errors.domain_name"
-                />
-              </div>
-              <div class="row justify-center">
-                <div>
-                  <va-button type="submit" id="submit" class="mb-3">{{ $t('organization.webDomains.connectDomain') }}</va-button>
-                </div>
-              </div>
-            </va-card-content>
-          </form>
-        </va-card>
-      </div>
-    </div>
-  </div>
+  <va-card class="mb-4">
+    <settings-header :title="$t('organization.webDomains.connectYourDomain')" icon="link">
+      <template #actions>
+        <Link href="/settings/domains">
+          <va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('organization.webDomains.webDomains') }}</va-button>
+        </Link>
+      </template>
+    </settings-header>
+    <va-card-content>
+      <form @submit.prevent="form.post('/settings/domains/connect')">
+        <settings-section
+          icon="language"
+          :title="$t('organization.webDomains.connectExisting')"
+          :description="$t('organization.webDomains.connectExistingDesc')"
+        >
+          <va-input
+            v-model="form.domain_name"
+            id="name"
+            class="full-width"
+            :label="$t('organization.webDomains.domainName')"
+            placeholder="example.com"
+            immediateValidation
+            autofocus
+            :error="$page.props.errors.domain_name"
+            :error-messages="$page.props.errors.domain_name"
+          />
+        </settings-section>
+        <settings-footer>
+          <va-button type="submit" id="submit" :disabled="form.processing">{{ $t('organization.webDomains.connectDomain') }}</va-button>
+        </settings-footer>
+      </form>
+    </va-card-content>
+  </va-card>
 </template>
 
 <script lang="ts">
@@ -54,21 +60,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-  .row-equal .flex {
-    .va-card {
-      height: 100%;
-    }
-  }
-
-  .dashboard {
-    .va-card {
-      margin-bottom: 0 !important;
-      &__title {
-        display: flex;
-        justify-content: space-between;
-      }
-    }
-  }
-</style>
