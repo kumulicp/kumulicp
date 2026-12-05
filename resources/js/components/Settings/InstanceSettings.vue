@@ -1,40 +1,33 @@
 <template>
-  <section id="instanceSettings" class="instance-settings">
-    <div class="instance-settings__legend">
-      <span class="instance-settings__legend-title">{{ $t('admin.instanceSettings.layersTitle') }}</span>
-      <span class="instance-settings__layers">
-        <template v-for="(layer, index) in layers" :key="layer.key">
-          <va-icon v-if="index > 0" name="chevron_right" size="1rem" class="va-text-secondary" :aria-label="$t('admin.instanceSettings.then')" />
-          <va-chip size="small" :color="layer.color" :outline="layer.outline">{{ layer.label }}</va-chip>
-        </template>
-      </span>
-      <va-button
-        id="layersHelp"
-        preset="plain"
-        size="small"
-        icon="help_outline"
-        class="instance-settings__help"
-        :aria-label="$t('admin.instanceSettings.layersHelp')"
-        :aria-expanded="showLayersNote"
-        @click="showLayersNote = !showLayersNote"
-      />
-      <p v-if="showLayersNote" class="instance-settings__note">{{ $t('admin.instanceSettings.layersNote') }}</p>
-    </div>
+  <section id="instanceSettings" class="instance-settings mb-4">
+    <h3 class="va-h4 mb-3">{{ $t('admin.instanceSettings.configuration') }}</h3>
 
-    <div class="instance-settings__toolbar">
-      <va-input v-model="query" id="settingsSearch" class="instance-settings__search" clearable :placeholder="$t('admin.instanceSettings.search')" :aria-label="$t('admin.instanceSettings.search')">
-        <template #prependInner>
-          <va-icon name="search" size="small" />
-        </template>
-      </va-input>
-      <va-button-toggle
-        v-model="filter"
-        id="settingsFilter"
-        preset="secondary"
-        border-color="primary"
-        size="small"
-        :options="filterOptions"
-        />
+    <va-card class="mb-3">
+      <va-card-title>{{ $t('admin.instanceSettings.layersTitle') }}</va-card-title>
+      <va-card-content>
+        <div class="mb-2">
+          <template v-for="(layer, index) in layers" :key="layer.key">
+            <span v-if="index > 0" class="va-text-secondary mx-1">{{ $t('admin.instanceSettings.then') }}</span>
+            <va-chip size="small" :color="layer.color" :outline="layer.outline">{{ layer.label }}</va-chip>
+          </template>
+        </div>
+        <p class="va-text-secondary">{{ $t('admin.instanceSettings.layersNote') }}</p>
+      </va-card-content>
+    </va-card>
+
+    <div class="row align-center mb-3">
+      <div class="flex flex-col sm6 md4">
+        <va-input v-model="query" id="settingsSearch" clearable :placeholder="$t('admin.instanceSettings.search')" :aria-label="$t('admin.instanceSettings.search')" />
+      </div>
+      <div class="flex flex-col">
+        <va-button-toggle
+          v-model="filter"
+          id="settingsFilter"
+          preset="secondary"
+          border-color="primary"
+          :options="filterOptions"
+          />
+      </div>
     </div>
 
     <SettingsGroup
@@ -178,10 +171,10 @@ export default {
 </script>
 
 <style scoped>
+/* A row is a label and its control: across a wide screen they end up far apart, so the section is a column of its own */
 .instance-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  max-width: 56rem;
+  margin-inline: auto;
 }
 
 /* Which value wins, as one line over the groups */
