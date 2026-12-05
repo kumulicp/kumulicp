@@ -1,5 +1,5 @@
 <template>
-  <section id="instanceSettings" class="mb-4">
+  <section id="instanceSettings" class="instance-settings mb-4">
     <h3 class="va-h4 mb-3">{{ $t('admin.instanceSettings.configuration') }}</h3>
 
     <va-card class="mb-3">
@@ -172,6 +172,12 @@ export default {
 </script>
 
 <style scoped>
+/* A row is a label and its control: across a wide screen they end up far apart, so the section is a column of its own */
+.instance-settings {
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
 /* The layout's bottom bar is fixed to the viewport, so a sticky bottom of 1rem would put this under it. VaLayout sets
    the height of that bar, as measured, on its root: clear it, with the same 1rem of room as before. */
 .settings-savebar {
