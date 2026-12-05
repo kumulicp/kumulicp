@@ -1,6 +1,6 @@
 <script setup>
 import BlankLayout from '@/layouts/BlankLayout.vue'
-import OrgRegisterCard from '@/components/OrgRegisterCard.vue'
+import AuthCard from '@/components/AuthCard.vue'
 import { Head } from '@inertiajs/vue3'
 </script>
 
@@ -8,16 +8,16 @@ import { Head } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('auth.orgRegisterClosedTitle') }} - Control Panel</title>
   </Head>
-  <org-register-card
+  <auth-card
     icon="lock"
     color="warning"
     :title="$t('auth.orgRegisterClosedHeading', { org: organization.name })"
     :subtitle="$t('auth.orgRegisterClosedLine1')"
   >
-    <p class="org-register__muted mb-0">
+    <p class="auth-card__muted mb-0">
       {{ $t('auth.orgRegisterClosedLine2') }}
     </p>
-  </org-register-card>
+  </auth-card>
 </template>
 
 <script>

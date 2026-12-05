@@ -1,41 +1,49 @@
 <script setup>
-import AuthLayout from '@/layouts/AuthLayout.vue'
-import { useForm } from '@inertiajs/vue3'
+import BlankLayout from '@/layouts/BlankLayout.vue'
+import AuthCard from '@/components/AuthCard.vue'
+import { Head, Link, useForm } from '@inertiajs/vue3'
 
 </script>
 <template>
   <Head>
     <title>{{ $t('auth.recoverPassword') }} - Control Panel</title>
   </Head>
-  <form class="login" @submit.prevent="form.post('/password/email', {
-        onSuccess: () => email_sent = emailSentMessage,
-    })">
-    <va-input
-      v-model="form.email"
-      class="mb-3"
-      type="email"
-      :label="$t('auth.email')"
-      immediateValidation
-      :success="email_sent"
-      :messages="email_sent"
-      :error="$page.props.errors.email"
-      :error-messages="$page.props.errors.email"
-    />
+  <auth-card icon="lock_reset" :title="$t('auth.recoverPassword')" :subtitle="$t('auth.recoverPasswordSubheading')">
+    <va-alert v-if="email_sent" color="success" class="w-full mb-4">
+      <template #icon>
+        <va-icon name="mark_email_read" />
+      </template>
+      {{ email_sent }}
+    </va-alert>
 
-    <div class="d-flex justify-center mt-3">
-      <va-button type="submit"
-        class="my-0"
-        :disabled="form.processing"
-      >
+    <form class="login" @submit.prevent="form.post('/password/email', {
+          onSuccess: () => email_sent = emailSentMessage,
+      })">
+      <va-input
+        v-model="form.email"
+        class="full-width mb-5"
+        type="email"
+        :label="$t('auth.email')"
+        immediateValidation
+        :error="$page.props.errors.email"
+        :error-messages="$page.props.errors.email"
+        autofocus
+      />
+
+      <va-button type="submit" size="large" class="full-width" :loading="form.processing">
         {{ $t('auth.resetPassword') }}
       </va-button>
-    </div>
-  </form>
+    </form>
+
+    <template #footer>
+      <Link href="/login" class="va-link">{{ $t('auth.backToLogin') }}</Link>
+    </template>
+  </auth-card>
 </template>
 
 <script>
 export default {
-  layout: (h, page) => h(AuthLayout, [page]),
+  layout: (h, page) => h(BlankLayout, [page]),
   props: {
     errors: Object
   },
