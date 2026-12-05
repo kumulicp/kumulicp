@@ -8,13 +8,12 @@ import { useForm } from '@inertiajs/vue3'
   <Head>
     <title>{{ app.name }} - {{ $t('admin.charts.charts') }} - Control Panel</title>
   </Head>
-  <p class="va-text-secondary mb-3">{{ $t('admin.charts.intro') }}</p>
-  <div v-if="sources.length" class="row align-center mb-3">
+  <p class="data-table__muted mt-0 mb-4">{{ $t('admin.charts.intro') }}</p>
+  <div v-if="sources.length" class="charts-attach mb-4">
     <va-select
       v-model="attachForm.chart_source_id"
       id="chartSource"
-      class="mr-2"
-      style="min-width: 14rem"
+      class="charts-attach__source"
       :label="$t('admin.charts.source')"
       :options="sources"
       value-by="id"
@@ -25,7 +24,7 @@ import { useForm } from '@inertiajs/vue3'
     <va-input
       v-model="attachForm.chart_name"
       id="chartName"
-      class="mr-2"
+      class="charts-attach__name"
       :label="$t('admin.charts.chartName')"
       :placeholder="app.slug"
       :error="$page.props.errors.chart_name"
@@ -33,16 +32,21 @@ import { useForm } from '@inertiajs/vue3'
     />
     <va-button
       id="attachChart"
+      icon="add"
       :loading="attachForm.processing"
       :disabled="attachForm.processing || !attachForm.chart_source_id"
       @click="attachForm.post('/admin/apps/' + app.slug + '/charts')"
     >{{ $t('admin.charts.add') }}</va-button>
   </div>
-  <VaScrollContainer color="primary" horizontal>
-    <table class="va-table va-table--hoverable mt-3">
+  <div v-if="!charts.length" class="data-table-empty">
+    <va-icon name="sailing" size="2rem" />
+    <div>{{ $t('admin.charts.noCharts') }}</div>
+  </div>
+  <va-scroll-container v-else class="data-table-box" horizontal>
+    <table class="data-table data-table--hoverable">
       <thead>
         <tr>
-          <th style="width: 50px">{{ $t('admin.charts.inUse') }}</th>
+          <th class="data-table__shrink">{{ $t('admin.charts.inUse') }}</th>
           <th>{{ $t('admin.charts.name') }}</th>
           <th>{{ $t('admin.charts.chart') }}</th>
           <th>{{ $t('admin.charts.deployedBy') }}</th>
@@ -51,21 +55,29 @@ import { useForm } from '@inertiajs/vue3'
       </thead>
       <tbody>
         <tr v-for="chart in charts" :key="chart.id" :id="'chart' + chart.id">
-          <td style="text-align: center"><va-icon name="fa-circle" :color="chart.in_use ? 'success' : 'backgroundElement'" /></td>
-          <td>
-            {{ chart.name }}
-            <va-badge v-if="chart.is_default" :text="$t('admin.charts.default')" color="info" class="ml-1" />
+          <td class="data-table__shrink">
+            <va-icon
+              :name="chart.in_use ? 'check_circle' : 'radio_button_unchecked'"
+              :color="chart.in_use ? 'success' : 'textSecondary'"
+              :title="chart.in_use ? $t('admin.charts.inUse') : ''"
+            />
           </td>
           <td>
-            <div>{{ chart.chart_name }}</div>
-            <div class="va-text-secondary" style="font-size: 0.85rem">{{ chart.helm_repo }}</div>
+            <span class="data-table__name">{{ chart.name }}</span>
+            <va-chip v-if="chart.is_default" size="small" color="info" class="ml-2">{{ $t('admin.charts.default') }}</va-chip>
+          </td>
+          <td>
+            <div class="data-table__stack">
+              <span class="font-mono">{{ chart.chart_name }}</span>
+              <span class="data-table__sub">{{ chart.helm_repo }}</span>
+            </div>
           </td>
           <td>{{ chart.source }}</td>
-          <td>{{ $t('admin.charts.usageSummary', { groups: chart.groups, versions: chart.versions, plans: chart.plans }) }}</td>
+          <td class="data-table__muted">{{ $t('admin.charts.usageSummary', { groups: chart.groups, versions: chart.versions, plans: chart.plans }) }}</td>
         </tr>
       </tbody>
     </table>
-  </VaScrollContainer>
+  </va-scroll-container>
 </template>
 
 <script lang="ts">
@@ -89,3 +101,21 @@ export default {
   }
 }
 </script>
+
+<style lang="scss">
+  .charts-attach {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+
+    &__source {
+      flex: 0 1 14rem;
+    }
+
+    &__name {
+      flex: 1 1 14rem;
+      max-width: 22rem;
+    }
+  }
+</style>

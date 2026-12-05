@@ -356,7 +356,7 @@ export default {
       mergeForm: useForm({ target_number: '' }),
       showMerge: false,
       showDelete: false,
-      slaColors: { ok: 'success', warning: 'warning', breached: 'danger', paused: 'secondary', met: 'success', missed: 'danger', none: 'secondary' },
+      slaColors: { ok: 'success', warning: 'warning', breached: 'danger', paused: 'textSecondary', met: 'success', missed: 'danger', none: 'textSecondary' },
       deliveryColors: { pending: 'warning', delivered: 'success', failed: 'danger' },
       replyForm: useForm({ body: '', internal: false }),
       form: this.makeForm(),

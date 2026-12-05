@@ -3,13 +3,13 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import { Link } from '@inertiajs/vue3'
 import SupportLayout from './SupportLayout.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
-import SupportSubheader from '@/components/tickets/SupportSubheader.vue'
+import SubpageHeader from '@/components/SubpageHeader.vue'
 </script>
 <template>
   <Head>
     <title>{{ integration ? integration.name : driver.label }} - Control Panel</title>
   </Head>
-  <SupportSubheader
+  <SubpageHeader
     :title="integration ? integration.name : $t('tickets.integrations.newOfType', { type: driver.label })"
     back="/admin/support/integrations"
     :back-label="$t('tickets.integrations.title')"
@@ -25,7 +25,7 @@ import SupportSubheader from '@/components/tickets/SupportSubheader.vue'
         <va-button preset="secondary" border-color="primary" icon="outbox">{{ $t('tickets.integrations.deliveries') }}</va-button>
       </Link>
     </template>
-  </SupportSubheader>
+  </SubpageHeader>
 
   <div v-if="(revealed && Object.keys(revealed).length) || integration?.disabled_reason" class="integration-edit__alerts">
     <va-alert v-if="revealed && Object.keys(revealed).length" color="warning" id="revealed" class="w-full">

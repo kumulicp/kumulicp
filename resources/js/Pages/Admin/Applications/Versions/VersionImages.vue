@@ -2,82 +2,99 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import VersionLayout from './VersionLayout.vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
+import SettingsSection from '@/components/SettingsSection.vue'
 
 </script>
 <template>
   <Head>
     <title>{{ $t('admin.versions.images') }} - Control Panel</title>
   </Head>
-  <div class="row">
-    <div class="flex flex-col xs12">
-      <h5 class="mb-2">{{ $t('admin.versions.imagesOfVersion', { version: version.version }) }}</h5>
-      <p v-if="!images.length" id="noImages" class="va-text-secondary">{{ $t('admin.versions.noImages') }}</p>
-      <table v-else id="versionImages" class="va-table va-table--hoverable images-table mt-2">
-        <thead>
-          <tr>
-            <th>{{ $t('admin.versions.imageName') }}</th>
-            <th>{{ $t('admin.versions.image') }}</th>
-            <th>{{ $t('admin.versions.imagePath') }}</th>
-            <th>{{ $t('admin.versions.imageSource') }}</th>
-            <th class="images-actions"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="image in images" :key="image.id" :id="'image-' + image.key">
-            <td>
-              {{ image.label }}
-              <div class="va-text-secondary" style="font-size: 0.85rem">{{ image.key }}</div>
-            </td>
-            <td><code>{{ image.reference }}</code></td>
-            <td><code v-if="image.values_path">{{ image.values_path }}</code></td>
-            <td>
-              <va-badge
-                :color="image.source === 'override' ? 'primary' : 'secondary'"
-                :text="image.source === 'override' ? $t('admin.versions.imageSourceOverride') : $t('admin.versions.imageSourceChart')"
-              />
-            </td>
-            <td class="images-actions">
-              <va-button
-                :id="'editImage-' + image.key"
-                size="small"
-                preset="plain"
-                @click="edit(image)"
-              >{{ $t('common.edit') }}</va-button>
-              <va-button
-                v-if="!image.follows_settings"
-                :id="'removeImage-' + image.key"
-                size="small"
-                color="danger"
-                preset="plain"
-                @click="remove(image)"
-              >{{ $t('common.remove') }}</va-button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <va-separator class="my-2" />
-
-      <div>
+  <div>
+    <settings-section icon="inventory_2" stacked :title="$t('admin.versions.imagesOfVersion', { version: version.version })">
+      <template #actions>
         <Link v-if="version.chart" :href="basePath + '/images/discover'" id="discoverImages">
-          <va-button class="mb-2">{{ $t('admin.versions.discoverImages', { chart: version.chart }) }}</va-button>
+          <va-button preset="secondary" border-color="primary" icon="travel_explore">{{ $t('admin.versions.discoverImages', { chart: version.chart }) }}</va-button>
         </Link>
-        <p v-else class="va-text-secondary">{{ $t('admin.versions.discoverNeedsChart') }}</p>
-      </div>
+      </template>
+      <template v-if="!version.chart" #description>{{ $t('admin.versions.discoverNeedsChart') }}</template>
 
-      <va-alert v-if="discover_error" id="discoverError" color="danger" border="top" border-color="danger" class="mt-3">
+      <va-alert v-if="discover_error" id="discoverError" color="danger" border="top" border-color="danger" class="w-full">
         {{ $t('admin.versions.discoverFailed', { error: discover_error }) }}
       </va-alert>
 
-      <div v-if="discovered" id="discoveredImages" class="mt-6">
-        <h5 class="mb-1">{{ $t('admin.versions.discoveredImages', { chart: version.chart }) }}</h5>
-        <p class="va-text-secondary mb-2">{{ $t('admin.versions.discoveredHelp') }}</p>
-        <p v-if="!discovered.length" id="noDiscoveredImages">{{ $t('admin.versions.noDiscoveredImages') }}</p>
-        <form v-else @submit.prevent="add">
-          <table class="va-table va-table--hoverable images-table">
+      <div v-if="!images.length" id="noImages" class="data-table-empty">
+        <va-icon name="inventory_2" size="2rem" />
+        <div>{{ $t('admin.versions.noImages') }}</div>
+      </div>
+      <va-scroll-container v-else class="data-table-box" horizontal>
+        <table id="versionImages" class="data-table data-table--hoverable images-table">
+          <thead>
+            <tr>
+              <th>{{ $t('admin.versions.imageName') }}</th>
+              <th>{{ $t('admin.versions.image') }}</th>
+              <th>{{ $t('admin.versions.imagePath') }}</th>
+              <th>{{ $t('admin.versions.imageSource') }}</th>
+              <th class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="image in images" :key="image.id" :id="'image-' + image.key">
+              <td>
+                <div class="data-table__stack">
+                  <span class="data-table__name">{{ image.label }}</span>
+                  <span class="data-table__sub">{{ image.key }}</span>
+                </div>
+              </td>
+              <td><code>{{ image.reference }}</code></td>
+              <td><code v-if="image.values_path">{{ image.values_path }}</code></td>
+              <td>
+                <va-chip size="small" :color="image.source === 'override' ? 'primary' : 'textSecondary'" :outline="image.source !== 'override'">
+                  {{ image.source === 'override' ? $t('admin.versions.imageSourceOverride') : $t('admin.versions.imageSourceChart') }}
+                </va-chip>
+              </td>
+              <td class="data-table__shrink">
+                <div class="data-table__actions">
+                  <va-button
+                    :id="'editImage-' + image.key"
+                    preset="plain"
+                    icon="edit"
+                    :title="$t('common.edit')"
+                    :aria-label="$t('common.edit')"
+                    @click="edit(image)"
+                  />
+                  <va-button
+                    v-if="!image.follows_settings"
+                    :id="'removeImage-' + image.key"
+                    color="danger"
+                    preset="plain"
+                    icon="delete"
+                    :title="$t('common.remove')"
+                    :aria-label="$t('common.remove')"
+                    @click="remove(image)"
+                  />
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </va-scroll-container>
+    </settings-section>
+
+    <settings-section
+      v-if="discovered"
+      id="discoveredImages"
+      icon="travel_explore"
+      stacked
+      :title="$t('admin.versions.discoveredImages', { chart: version.chart })"
+      :description="$t('admin.versions.discoveredHelp')"
+    >
+      <div v-if="!discovered.length" id="noDiscoveredImages" class="data-table-empty">{{ $t('admin.versions.noDiscoveredImages') }}</div>
+      <form v-else class="discovered-images" @submit.prevent="add">
+        <va-scroll-container class="data-table-box" horizontal>
+          <table class="data-table data-table--hoverable images-table">
             <thead>
               <tr>
-                <th class="images-select"></th>
+                <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.versions.addSelectedImages') }}</span></th>
                 <th>{{ $t('admin.versions.imageName') }}</th>
                 <th>{{ $t('admin.versions.image') }}</th>
                 <th>{{ $t('admin.versions.imagePath') }}</th>
@@ -86,19 +103,21 @@ import { Link, router, useForm } from '@inertiajs/vue3'
             </thead>
             <tbody>
               <tr v-for="(row, index) in rows" :key="row.key + index" :id="'discovered-' + row.key">
-                <td class="images-select">
+                <td class="data-table__shrink">
                   <va-checkbox v-model="row.selected" :disabled="row.exists" :id="'select-' + row.key" />
                 </td>
                 <td>
-                  {{ row.label }}
-                  <div class="va-text-secondary" style="font-size: 0.85rem">{{ row.key }}</div>
+                  <div class="data-table__stack">
+                    <span class="data-table__name">{{ row.label }}</span>
+                    <span class="data-table__sub">{{ row.key }}</span>
+                  </div>
                 </td>
                 <td><code>{{ reference(row) }}</code></td>
                 <td>
                   <code v-if="row.values_path">{{ row.values_path }}</code>
                 </td>
                 <td>
-                  <va-badge v-if="row.exists" color="success" :text="$t('admin.versions.imageAlreadyAdded')" />
+                  <va-chip v-if="row.exists" size="small" color="success">{{ $t('admin.versions.imageAlreadyAdded') }}</va-chip>
                   <va-select
                     v-else
                     v-model="row.source"
@@ -112,74 +131,76 @@ import { Link, router, useForm } from '@inertiajs/vue3'
               </tr>
             </tbody>
           </table>
-          <div v-if="errors && Object.keys(errors).length" class="mt-2" style="color: var(--va-danger)">
-            <div v-for="(message, field) in errors" :key="field">{{ message }}</div>
-          </div>
-          <va-button type="submit" id="addImages" class="mt-3" :disabled="form.processing || !selectedRows.length">
+        </va-scroll-container>
+        <div v-if="errors && Object.keys(errors).length" class="text-danger">
+          <div v-for="(message, field) in errors" :key="field">{{ message }}</div>
+        </div>
+        <div>
+          <va-button type="submit" id="addImages" icon="add" :disabled="form.processing || !selectedRows.length">
             {{ $t('admin.versions.addSelectedImages') }}
           </va-button>
-        </form>
-      </div>
-
-      <va-modal v-model="showEdit" no-outside-dismiss no-padding size="small" class="p-0">
-        <template #content="{ ok }">
-          <form v-if="editing" id="editImageForm" @submit.prevent="update">
-            <va-card-title class="m-0">{{ $t('admin.versions.editImage', { image: editing.label }) }}</va-card-title>
-            <va-card-content class="m-0">
-              <va-input v-model="editForm.label" id="editLabel" :label="$t('admin.versions.imageName')" class="mb-3" :error="!!editForm.errors.label" :error-messages="editForm.errors.label" />
-              <template v-if="!editing.follows_settings">
-                <va-input v-model="editForm.registry" id="editRegistry" :label="$t('admin.versions.imageRegistry')" class="mb-3" :error="!!editForm.errors.registry" :error-messages="editForm.errors.registry" />
-                <va-input v-model="editForm.repository" id="editRepository" :label="$t('admin.versions.imageRepository')" class="mb-3" required-mark :error="!!editForm.errors.repository" :error-messages="editForm.errors.repository" />
-                <va-input v-model="editForm.tag" id="editTag" :label="$t('admin.versions.imageTag')" class="mb-3" :error="!!editForm.errors.tag" :error-messages="editForm.errors.tag" />
-                <va-input v-model="editForm.digest" id="editDigest" :label="$t('admin.versions.imageDigest')" class="mb-3" :error="!!editForm.errors.digest" :error-messages="editForm.errors.digest" />
-                <va-select
-                  v-model="editForm.registry_secret_id"
-                  id="editRegistrySecret"
-                  :label="$t('admin.versions.containerImageRegistry')"
-                  :options="image_registries"
-                  text-by="name"
-                  value-by="id"
-                  clearable
-                  class="mb-3"
-                  :error="!!editForm.errors.registry_secret_id"
-                  :error-messages="editForm.errors.registry_secret_id"
-                />
-                <va-input v-model="editForm.values_path" id="editPath" :label="$t('admin.versions.imagePath')" class="mb-3" :error="!!editForm.errors.values_path" :error-messages="editForm.errors.values_path" />
-                <va-select
-                  v-model="editForm.source"
-                  id="editSource"
-                  :label="$t('admin.versions.imageSource')"
-                  :options="sourceChoices"
-                  text-by="text"
-                  value-by="value"
-                  class="mb-3"
-                  :error="!!editForm.errors.source"
-                  :error-messages="editForm.errors.source"
-                />
-              </template>
-              <va-select
-                v-model="editForm.update_policy"
-                id="editPolicy"
-                :label="$t('admin.versions.imageUpdatePolicy')"
-                :options="policyChoices"
-                text-by="text"
-                value-by="value"
-                class="mb-3"
-                :error="!!editForm.errors.update_policy"
-                :error-messages="editForm.errors.update_policy"
-              />
-              <va-input v-model="editForm.tag_pattern" id="editTagPattern" :label="$t('admin.versions.imageTagPattern')" class="mb-3" :error="!!editForm.errors.tag_pattern" :error-messages="editForm.errors.tag_pattern" />
-              <va-input v-model="editForm.group" id="editGroup" :label="$t('admin.versions.imageGroup')" :messages="[$t('admin.versions.imageGroupHelp')]" class="mb-3" :error="!!editForm.errors.group" :error-messages="editForm.errors.group" />
-            </va-card-content>
-            <va-card-actions align="right">
-              <va-button color="textInverted" :disabled="editForm.processing" @click="ok">{{ $t('common.cancel') }}</va-button>
-              <va-button type="submit" id="saveImage" :disabled="editForm.processing" class="mr-2 mb-2">{{ $t('common.update') }}</va-button>
-            </va-card-actions>
-          </form>
-        </template>
-      </va-modal>
-    </div>
+        </div>
+      </form>
+    </settings-section>
   </div>
+
+  <va-modal v-model="showEdit" no-outside-dismiss no-padding size="small" class="p-0">
+    <template #content="{ ok }">
+      <form v-if="editing" id="editImageForm" @submit.prevent="update">
+        <va-card-title class="m-0">{{ $t('admin.versions.editImage', { image: editing.label }) }}</va-card-title>
+        <va-card-content class="m-0">
+          <va-input v-model="editForm.label" id="editLabel" :label="$t('admin.versions.imageName')" class="mb-3" :error="!!editForm.errors.label" :error-messages="editForm.errors.label" />
+          <template v-if="!editing.follows_settings">
+            <va-input v-model="editForm.registry" id="editRegistry" :label="$t('admin.versions.imageRegistry')" class="mb-3" :error="!!editForm.errors.registry" :error-messages="editForm.errors.registry" />
+            <va-input v-model="editForm.repository" id="editRepository" :label="$t('admin.versions.imageRepository')" class="mb-3" required-mark :error="!!editForm.errors.repository" :error-messages="editForm.errors.repository" />
+            <va-input v-model="editForm.tag" id="editTag" :label="$t('admin.versions.imageTag')" class="mb-3" :error="!!editForm.errors.tag" :error-messages="editForm.errors.tag" />
+            <va-input v-model="editForm.digest" id="editDigest" :label="$t('admin.versions.imageDigest')" class="mb-3" :error="!!editForm.errors.digest" :error-messages="editForm.errors.digest" />
+            <va-select
+              v-model="editForm.registry_secret_id"
+              id="editRegistrySecret"
+              :label="$t('admin.versions.containerImageRegistry')"
+              :options="image_registries"
+              text-by="name"
+              value-by="id"
+              clearable
+              class="mb-3"
+              :error="!!editForm.errors.registry_secret_id"
+              :error-messages="editForm.errors.registry_secret_id"
+            />
+            <va-input v-model="editForm.values_path" id="editPath" :label="$t('admin.versions.imagePath')" class="mb-3" :error="!!editForm.errors.values_path" :error-messages="editForm.errors.values_path" />
+            <va-select
+              v-model="editForm.source"
+              id="editSource"
+              :label="$t('admin.versions.imageSource')"
+              :options="sourceChoices"
+              text-by="text"
+              value-by="value"
+              class="mb-3"
+              :error="!!editForm.errors.source"
+              :error-messages="editForm.errors.source"
+            />
+          </template>
+          <va-select
+            v-model="editForm.update_policy"
+            id="editPolicy"
+            :label="$t('admin.versions.imageUpdatePolicy')"
+            :options="policyChoices"
+            text-by="text"
+            value-by="value"
+            class="mb-3"
+            :error="!!editForm.errors.update_policy"
+            :error-messages="editForm.errors.update_policy"
+          />
+          <va-input v-model="editForm.tag_pattern" id="editTagPattern" :label="$t('admin.versions.imageTagPattern')" class="mb-3" :error="!!editForm.errors.tag_pattern" :error-messages="editForm.errors.tag_pattern" />
+          <va-input v-model="editForm.group" id="editGroup" :label="$t('admin.versions.imageGroup')" :messages="[$t('admin.versions.imageGroupHelp')]" class="mb-3" :error="!!editForm.errors.group" :error-messages="editForm.errors.group" />
+        </va-card-content>
+        <va-card-actions align="right">
+          <va-button color="textInverted" :disabled="editForm.processing" @click="ok">{{ $t('common.cancel') }}</va-button>
+          <va-button type="submit" id="saveImage" :disabled="editForm.processing" class="mr-2 mb-2">{{ $t('common.update') }}</va-button>
+        </va-card-actions>
+      </form>
+    </template>
+  </va-modal>
 </template>
 
 <script lang="ts">
@@ -319,21 +340,14 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.images-table {
-  width: 100%;
+.images-table code {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
 
-  code {
-    overflow-wrap: anywhere;
-    font-size: 0.85rem;
-  }
-
-  .images-actions {
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  .images-select {
-    width: 1%;
-  }
+.discovered-images {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 </style>
