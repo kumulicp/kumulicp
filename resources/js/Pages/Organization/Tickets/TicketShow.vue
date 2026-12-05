@@ -2,7 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Link } from '@inertiajs/vue3'
 import TicketBadge from '@/components/tickets/TicketBadge.vue'
-import TicketHeader from '@/components/tickets/TicketHeader.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import TicketPanel from '@/components/tickets/TicketPanel.vue'
 import StarRating from '@/components/tickets/StarRating.vue'
 import TicketEditor from '@/components/tickets/TicketEditor.vue'
@@ -14,17 +14,23 @@ import TicketTimeline from '@/components/tickets/TicketTimeline.vue'
   <Head>
     <title>{{ ticket.reference }} {{ ticket.subject }} - Control Panel</title>
   </Head>
-  <TicketHeader :title="ticket.subject" :eyebrow="ticket.reference">
-    <template #meta>
-      <TicketBadge :value="ticket.status.value" :label="ticket.status.label" />
-      <Link v-if="ticket.app_instance" :href="ticket.app_instance.url" class="t-app-link">{{ ticket.app_instance.label }}</Link>
-      <span class="t-muted">{{ ticket.type.label }}</span>
-    </template>
-    <template #actions>
-      <va-button v-if="can.close" preset="secondary" border-color="danger" color="danger" @click="close">{{ $t('tickets.closeTicket') }}</va-button>
-      <va-button v-if="can.reopen" @click="reopen">{{ $t('tickets.reopenTicket') }}</va-button>
-    </template>
-  </TicketHeader>
+  <va-card class="mb-4">
+    <settings-header :title="ticket.subject" icon="support_agent">
+      <template #subtitle>
+        <div class="t-ticket-meta">
+          <span class="t-ticket-meta__ref">{{ ticket.reference }}</span>
+          <TicketBadge :value="ticket.status.value" :label="ticket.status.label" />
+          <Link v-if="ticket.app_instance" :href="ticket.app_instance.url" class="t-app-link">{{ ticket.app_instance.label }}</Link>
+          <span>{{ ticket.type.label }}</span>
+        </div>
+      </template>
+      <template #actions>
+        <Link href="/support/tickets"><va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('tickets.title') }}</va-button></Link>
+        <va-button v-if="can.close" preset="secondary" border-color="danger" color="danger" @click="close">{{ $t('tickets.closeTicket') }}</va-button>
+        <va-button v-if="can.reopen" @click="reopen">{{ $t('tickets.reopenTicket') }}</va-button>
+      </template>
+    </settings-header>
+  </va-card>
 
   <div class="t-page t-page--sidebar">
     <div class="t-col">
