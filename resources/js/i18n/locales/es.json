@@ -269,6 +269,8 @@
       }
     },
     "announcement": {
+      "announcementCount": "{n} anuncio | {n} anuncios",
+      "noAnnouncements": "Aún no hay anuncios.",
       "title": "Anuncios",
       "pageTitle": "Anuncio",
       "relevantApps": "Aplicaciones Relevantes",
@@ -280,6 +282,9 @@
       "removeMessage": "¿Estás seguro de que quieres eliminar {name}? Esta acción es permanente."
     },
     "servers": {
+      "serverCount": "{n} servidor | {n} servidores",
+      "noServers": "Aún no hay servidores.",
+      "cantRemove": "Solo se puede eliminar un servidor inactivo",
       "servers": "Servidores",
       "server": "Servidor",
       "serverTitle": "Servidor {name}",
@@ -330,6 +335,8 @@
       "serverValues": "Servidor - Valores"
     },
     "sharedApps": {
+      "appCount": "{n} aplicación | {n} aplicaciones",
+      "noApps": "Aún no hay aplicaciones compartidas.",
       "apps": "Aplicaciones",
       "sharedApps": "Aplicaciones Compartidas",
       "addApp": "Agregar Aplicación",
@@ -389,6 +396,8 @@
       "activateStep": "Todo está listo. Al activar se despliega {app} con el plan tal como se probó."
     },
     "logs": {
+      "logCount": "{n} registro | {n} registros",
+      "noLogs": "No se ha registrado nada.",
       "logs": "Registros",
       "level": "Nivel",
       "organization": "Organización",
@@ -437,6 +446,9 @@
       "roles": "Roles"
     },
     "plans": {
+      "planCount": "{n} plan | {n} planes",
+      "noPlans": "Aún no hay planes.",
+      "archivedPlans": "Planes Archivados",
       "plan": "Plan",
       "bulkEdit": "Edición Masiva",
       "generalSettings": "Configuración General",
@@ -815,6 +827,7 @@
       "mariadb": "MariaDB"
     },
     "apps": {
+      "appCount": "{n} aplicación | {n} aplicaciones",
       "viewInDiscover": "Ver en Descubrir",
       "appSettings": "Configuración de la Aplicación",
       "pageTitle": "Aplicación de la Organización - Panel de Control",
@@ -895,6 +908,15 @@
       "noApps": "Ninguna aplicación coincide con estos filtros"
     },
     "backups": {
+      "scheduleCount": "{n} copia de seguridad programada | {n} copias de seguridad programadas",
+      "noScheduledBackups": "No hay copias de seguridad programadas.",
+      "backupCount": "{n} copia de seguridad | {n} copias de seguridad",
+      "noBackupsInSchedule": "No hay copias de seguridad en esta programación.",
+      "noRecurringBackups": "No hay copias de seguridad recurrentes configuradas.",
+      "activateRecurring": "Activar esta copia de seguridad recurrente",
+      "deactivateRecurring": "Desactivar esta copia de seguridad recurrente",
+      "removeRecurringTitle": "¿Eliminar esta copia de seguridad recurrente?",
+      "removeRecurringMessage": "¿Seguro que quieres eliminar esta copia de seguridad recurrente? Las copias que ya se hicieron se conservan. Esta acción es permanente.",
       "runNow": "Respaldar ahora",
       "runNowTitle": "Respaldar ahora",
       "runNowConfirm": "¿Respaldar ahora la base de datos de {app} de {org}? La copia de seguridad comienza en un minuto.",
@@ -949,6 +971,8 @@
       "type": "Tipo"
     },
     "organizations": {
+      "organizationCount": "{n} organización | {n} organizaciones",
+      "noOrganizations": "Aún no hay organizaciones.",
       "organizations": "Organizaciones",
       "organizationOverview": "Resumen de la Organización",
       "details": "Detalles",
@@ -1076,6 +1100,8 @@
       "value": "Valor"
     },
     "ssoProviders": {
+      "providerCount": "{n} proveedor | {n} proveedores",
+      "noProviders": "Aún no hay proveedores SSO.",
       "ssoProviders": "Proveedores SSO",
       "addSsoProvider": "Agregar Proveedor SSO",
       "name": "Nombre",
@@ -1134,6 +1160,10 @@
       "authors": "Autores"
     },
     "domains": {
+      "domainCount": "{n} dominio | {n} dominios",
+      "tldCount": "{n} TLD | {n} TLD",
+      "noDomains": "El registrador no tiene dominios.",
+      "noTlds": "Aún no hay TLD.",
       "addTld": "Agregar TLD",
       "autoRenew": "Renovación Automática",
       "created": "Creado",
@@ -1161,6 +1191,8 @@
       "whoisGuard": "WhoisGuard"
     },
     "repoSecrets": {
+      "registryCount": "{n} registro | {n} registros",
+      "noRegistries": "Aún no hay registros.",
       "repoSecrets": "Registros",
       "addRepoSecret": "Agregar Registro",
       "type": "Tipo",
@@ -2059,6 +2091,7 @@
     "resultOrphans": "En LDAP pero no en el panel de control (sin modificar)"
   },
   "settings": {
+    "controlPanelSettings": "Configuración del panel de control",
     "settings": "Configuración",
     "vendorName": "Nombre del Proveedor",
     "productName": "Nombre del Producto",
@@ -2105,6 +2138,7 @@
       "docs": "Documentación de webhooks de Stripe"
     },
     "sso": {
+      "connection": "Conexión",
       "editSsoProvider": "Editar Proveedor SSO",
       "label": "Etiqueta",
       "clientId": "ID de Cliente",

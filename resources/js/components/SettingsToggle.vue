@@ -11,7 +11,8 @@
  *     :error-messages="$page.props.errors.self_registration_enabled"
  *   />
  *
- * The id goes on the switch, so tests can click it the same as a bare <va-switch>.
+ * The id goes on the switch, so tests can click it the same as a bare <va-switch>. The #badge slot sits
+ * beside the label, for a chip (Beta).
  */
 defineOptions({ inheritAttrs: false })
 
@@ -36,7 +37,10 @@ const enabled = defineModel<boolean>({ default: false })
 <template>
   <div class="settings-toggle" :class="{ 'settings-toggle--on': enabled }">
     <div class="min-w-0">
-      <div class="settings-toggle__label">{{ label }}</div>
+      <div class="settings-toggle__label">
+        {{ label }}
+        <slot name="badge"></slot>
+      </div>
       <div v-if="description || $slots.description" class="settings-toggle__description">
         <slot name="description">{{ description }}</slot>
       </div>
@@ -67,6 +71,10 @@ const enabled = defineModel<boolean>({ default: false })
     }
 
     &__label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
       font-weight: 600;
       color: var(--va-text-primary);
     }
