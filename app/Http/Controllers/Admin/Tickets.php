@@ -426,10 +426,15 @@ class Tickets extends Controller
         $data = $request->validate(['name' => ['required', 'string', 'max:100']]);
         $slug = Str::slug($data['name']) ?: Str::random(8);
 
-        TicketCategory::firstOrCreate(
+        $category = TicketCategory::firstOrCreate(
             ['slug' => $slug],
             ['name' => $data['name'], 'active' => true, 'sort' => (int) TicketCategory::max('sort') + 1],
         );
+
+        // Adding an archived category again brings it back
+        if (! $category->active) {
+            $category->update(['name' => $data['name'], 'active' => true]);
+        }
 
         return back()->with('success', __('tickets.admin.category_saved'));
     }

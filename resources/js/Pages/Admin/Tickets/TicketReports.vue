@@ -1,107 +1,112 @@
 <script setup>
 import AppLayout from '@/layouts/AppLayout.vue'
-import { Link } from '@inertiajs/vue3'
-import TicketHeader from '@/components/tickets/TicketHeader.vue'
+import SupportLayout from './SupportLayout.vue'
 </script>
 <template>
   <Head>
     <title>{{ $t('tickets.reports.title') }} - Control Panel</title>
   </Head>
-  <TicketHeader :title="$t('tickets.reports.title')">
-    <template #meta>
+
+  <div class="list-toolbar">
+    <div class="report-period">
+      <va-select v-model="days" class="report-period__select" :label="$t('tickets.reports.period')" :options="periodOptions" value-by="value" text-by="text" @update:model-value="reload" />
       <span class="t-muted">{{ report.period.from }} → {{ report.period.to }}</span>
-    </template>
-    <template #actions>
-      <Link href="/admin/support/tickets"><va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('tickets.admin.title') }}</va-button></Link>
-      <a :href="exportUrl" class="t-link-reset"><va-button preset="secondary" border-color="primary" icon="download">{{ $t('tickets.reports.exportCsv') }}</va-button></a>
-    </template>
-  </TicketHeader>
-
-  <div class="t-col">
-    <va-card>
-      <va-card-content>
-        <div class="t-period">
-          <va-select v-model="days" :label="$t('tickets.reports.period')" :options="periodOptions" value-by="value" text-by="text" @update:model-value="reload" />
-        </div>
-        <div class="t-tiles mt-4">
-          <div v-for="tile in tiles" :key="tile.label" class="t-tile">
-            <div class="t-tile__value">{{ tile.value }}</div>
-            <div class="t-muted">{{ tile.label }}</div>
-          </div>
-        </div>
-      </va-card-content>
-    </va-card>
-
-    <va-card>
-      <va-card-title>{{ $t('tickets.reports.perDay') }}</va-card-title>
-      <va-card-content>
-        <div class="report-bars" role="img" :aria-label="$t('tickets.reports.perDay')">
-          <div v-for="day in report.per_day" :key="day.date" class="report-bars__day" :title="`${day.date}: ${day.created} / ${day.resolved}`">
-            <div class="report-bars__bar report-bars__bar--created" :style="{ height: barHeight(day.created) }"></div>
-            <div class="report-bars__bar report-bars__bar--resolved" :style="{ height: barHeight(day.resolved) }"></div>
-          </div>
-        </div>
-        <div class="t-muted mt-2">
-          <span class="report-key report-key--created"></span>{{ $t('tickets.reports.created') }}
-          <span class="report-key report-key--resolved ml-3"></span>{{ $t('tickets.reports.resolved') }}
-        </div>
-      </va-card-content>
-    </va-card>
-
-    <div class="t-cols">
-      <va-card>
-        <va-card-title>{{ $t('tickets.reports.satisfaction') }}</va-card-title>
-        <va-card-content>
-          <div v-if="report.csat.count">
-            <div v-for="score in [5, 4, 3, 2, 1]" :key="score" class="report-row">
-              <span class="report-row__label">{{ score }} ★</span>
-              <span class="report-row__bar"><span :style="{ width: share(report.csat.distribution[score], report.csat.count) }"></span></span>
-              <span class="report-row__value">{{ report.csat.distribution[score] }}</span>
-            </div>
-          </div>
-          <div v-else class="t-muted">{{ $t('tickets.reports.noRatings') }}</div>
-        </va-card-content>
-      </va-card>
-
-      <va-card>
-        <va-card-title>{{ $t('tickets.reports.timeLogged') }}</va-card-title>
-        <va-card-content>
-          <div v-if="report.time.total" class="t-scroll-x">
-            <table class="va-table">
-              <thead><tr><th>{{ $t('tickets.organization') }}</th><th>{{ $t('tickets.reports.total') }}</th><th>{{ $t('tickets.time.billable') }}</th></tr></thead>
-              <tbody>
-                <tr v-for="row in report.time.by_organization" :key="row.name"><td>{{ row.name }}</td><td>{{ fmt(row.minutes) }}</td><td>{{ fmt(row.billable) }}</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div v-else class="t-muted">{{ $t('tickets.reports.noTime') }}</div>
-        </va-card-content>
-      </va-card>
-
-      <va-card v-for="table in tables" :key="table.key">
-        <va-card-title>{{ table.title }}</va-card-title>
-        <va-card-content>
-          <div class="t-scroll-x">
-            <table class="va-table">
-              <thead><tr><th>{{ $t('tickets.reports.name') }}</th><th>{{ $t('tickets.reports.tickets') }}</th><th>{{ $t('tickets.reports.firstResponse') }}</th><th>{{ $t('tickets.reports.rating') }}</th></tr></thead>
-              <tbody>
-                <tr v-for="row in table.rows" :key="row.name">
-                  <td>{{ row.name }}</td><td>{{ row.tickets }}</td><td>{{ fmt(row.first_response) }}</td><td>{{ row.csat ?? '-' }}</td>
-                </tr>
-                <tr v-if="!table.rows.length"><td colspan="4">-</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </va-card-content>
-      </va-card>
     </div>
+    <div class="list-toolbar__actions">
+      <a :href="exportUrl" class="t-link-reset"><va-button preset="secondary" border-color="primary" icon="download">{{ $t('tickets.reports.exportCsv') }}</va-button></a>
+    </div>
+  </div>
+
+  <div class="t-tiles">
+    <div v-for="tile in tiles" :key="tile.label" class="t-tile">
+      <div class="t-tile__value">{{ tile.value }}</div>
+      <div class="t-muted">{{ tile.label }}</div>
+    </div>
+  </div>
+
+  <section class="report-panel report-gap">
+    <h2 class="report-panel__title">{{ $t('tickets.reports.perDay') }}</h2>
+    <div class="report-panel__box">
+      <div class="report-bars" role="img" :aria-label="$t('tickets.reports.perDay')">
+        <div v-for="day in report.per_day" :key="day.date" class="report-bars__day" :title="`${day.date}: ${day.created} / ${day.resolved}`">
+          <div class="report-bars__bar report-bars__bar--created" :style="{ height: barHeight(day.created) }"></div>
+          <div class="report-bars__bar report-bars__bar--resolved" :style="{ height: barHeight(day.resolved) }"></div>
+        </div>
+      </div>
+      <div class="t-muted mt-2">
+        <span class="report-key report-key--created"></span>{{ $t('tickets.reports.created') }}
+        <span class="report-key report-key--resolved ml-3"></span>{{ $t('tickets.reports.resolved') }}
+      </div>
+    </div>
+  </section>
+
+  <div class="t-cols report-gap">
+    <section class="report-panel">
+      <h2 class="report-panel__title">{{ $t('tickets.reports.satisfaction') }}</h2>
+      <div v-if="report.csat.count" class="report-panel__box">
+        <div v-for="score in [5, 4, 3, 2, 1]" :key="score" class="report-row">
+          <span class="report-row__label">{{ score }} ★</span>
+          <span class="report-row__bar"><span :style="{ width: share(report.csat.distribution[score], report.csat.count) }"></span></span>
+          <span class="report-row__value">{{ report.csat.distribution[score] }}</span>
+        </div>
+      </div>
+      <div v-else class="data-table-empty">{{ $t('tickets.reports.noRatings') }}</div>
+    </section>
+
+    <section class="report-panel">
+      <h2 class="report-panel__title">{{ $t('tickets.reports.timeLogged') }}</h2>
+      <va-scroll-container v-if="report.time.total" class="data-table-box" horizontal>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ $t('tickets.organization') }}</th>
+              <th class="data-table__number">{{ $t('tickets.reports.total') }}</th>
+              <th class="data-table__number">{{ $t('tickets.time.billable') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in report.time.by_organization" :key="row.name">
+              <td>{{ row.name }}</td>
+              <td class="data-table__number">{{ fmt(row.minutes) }}</td>
+              <td class="data-table__number">{{ fmt(row.billable) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </va-scroll-container>
+      <div v-else class="data-table-empty">{{ $t('tickets.reports.noTime') }}</div>
+    </section>
+
+    <section v-for="table in tables" :key="table.key" class="report-panel">
+      <h2 class="report-panel__title">{{ table.title }}</h2>
+      <va-scroll-container class="data-table-box" horizontal>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ $t('tickets.reports.name') }}</th>
+              <th class="data-table__number">{{ $t('tickets.reports.tickets') }}</th>
+              <th class="data-table__number">{{ $t('tickets.reports.firstResponse') }}</th>
+              <th class="data-table__number">{{ $t('tickets.reports.rating') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in table.rows" :key="row.name">
+              <td>{{ row.name }}</td>
+              <td class="data-table__number">{{ row.tickets }}</td>
+              <td class="data-table__number">{{ fmt(row.first_response) }}</td>
+              <td class="data-table__number">{{ row.csat ?? '-' }}</td>
+            </tr>
+            <tr v-if="!table.rows.length"><td colspan="4" class="data-table__muted">-</td></tr>
+          </tbody>
+        </table>
+      </va-scroll-container>
+    </section>
   </div>
 </template>
 <script>
 import { router } from '@inertiajs/vue3'
 
 export default {
-  layout: (h, page) => h(AppLayout, [page]),
+  layout: (h, page) => h(AppLayout, () => h(SupportLayout, () => page)),
   props: {
     report: Object,
     range: Number,
@@ -164,6 +169,44 @@ export default {
 }
 </script>
 <style lang="scss">
+  .report-period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem 1rem;
+
+    &__select {
+      width: 14rem;
+    }
+
+    .t-muted {
+      padding-bottom: 0.5rem;
+    }
+  }
+
+  .report-gap {
+    margin-top: 1.5rem;
+  }
+
+  .report-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+
+    &__title {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 700;
+    }
+
+    &__box {
+      padding: 1rem 1.25rem;
+      border: 1px solid var(--va-background-border);
+      border-radius: 0.75rem;
+    }
+  }
+
   .report-bars {
     display: flex;
     align-items: flex-end;
