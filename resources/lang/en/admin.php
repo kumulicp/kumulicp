@@ -654,9 +654,7 @@ return [
     'instance_settings' => [
         'updated' => 'The settings of :app were saved.',
         'unknown' => 'That is not a setting of this app.',
-        'not_editable' => 'These are kept by the system or by the customer and cannot be changed here: :keys.',
         'feature_updated' => 'The feature of :app was saved.',
-        'not_an_object' => 'The settings must be a JSON object.',
         'groups' => [
             'general' => 'General',
             'install' => 'Install-time',

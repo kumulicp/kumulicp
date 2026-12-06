@@ -394,6 +394,10 @@ Rules that keep it honest:
    feature's settings; one method for the override and the same follow-ups as the customer's change; the
    customer's page showing an overridden feature read-only; one shape. **With this the textarea becomes read-only**
    (redacted, under System), since everything it was used for now has a place.
+   *The textarea is gone*: the page's JSON section, the settings it posted with the servers, and
+   `InstanceSettingsForm::editable()`/`replace()` were removed. Saving the servers sends only the servers; the redacted
+   JSON for support is under System.
+
 5. **Customer-editable settings.** The account page renders self-registration and every `personalized`
    configuration, for any app, with `SettingField`, validated by the definition's own rules, passwords never sent
    back. Not yet traced, and to check first: what happens after a customer changes one (the fingerprint says the

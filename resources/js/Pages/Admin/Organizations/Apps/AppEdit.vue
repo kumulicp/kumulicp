@@ -174,8 +174,6 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
 
       <settings-section stacked icon="code" :title="$t('admin.apps.advanced')" :description="$t('admin.apps.advancedDescription')">
         <SystemSettings v-if="instance_settings" :system="instance_settings.system" :raw="instance_settings.raw" />
-        <va-collapse v-model="showJson" id="jsonSettings" :header="$t('admin.instanceSettings.jsonTitle')">
-        </va-collapse>
       </settings-section>
       </template>
     </div>
@@ -460,8 +458,8 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
             </div>
         </va-card-content>
         <va-card-actions align="right" class="">
-            <va-button color="textInverted" :disabled="form.processing" @click="ok">{{ $t('common.cancel') }}</va-button>
-            <va-button color="danger" type="submit" id="submit" class="mr-2" @click="deleteApp.delete('/admin/organizations/'+organization.id+'/apps/'+app.id)" :disabled="form.processing">{{ $t('common.yes') }}</va-button>
+            <va-button color="textInverted" :disabled="deleteApp.processing" @click="ok">{{ $t('common.cancel') }}</va-button>
+            <va-button color="danger" type="submit" id="submit" class="mr-2" @click="deleteApp.delete('/admin/organizations/'+organization.id+'/apps/'+app.id)" :disabled="deleteApp.processing">{{ $t('common.yes') }}</va-button>
         </va-card-actions>
       </template>
     </va-modal>
@@ -566,8 +564,6 @@ export default {
     }
   },
   data () {
-    const settings = this.app.settings ? JSON.stringify(this.app.settings, '', 2) : '{}'
-
     return {
       upgradeType: 'current',
       upgradeVersionId: null,
@@ -581,10 +577,6 @@ export default {
           value: 'version'
         }
       ],
-      // Saving the settings never sends servers: moving those is a separate, confirmed action
-      form: useForm({
-        settings
-      }),
       editingVolume: null,
       showVolumeModal: false,
       showClaimModal: false,
@@ -593,10 +585,8 @@ export default {
       showSizingModal: false,
       sizingForm: useForm({ sizing: null }),
       showRepair: false,
-      showJson: false,
       confirmRepair: false,
       repairForm: useForm({
-        settings,
         database_server_id: this.app.database_server_id ?? null,
         web_server_id: this.app.web_server_id ?? null,
         sso_server_id: this.app.sso_server_id ?? null

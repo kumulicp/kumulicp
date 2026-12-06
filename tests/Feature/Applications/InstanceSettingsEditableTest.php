@@ -2,13 +2,11 @@
 
 use App\AppInstance;
 use App\Support\InstanceSettings\InstanceSettingsForm;
-use Illuminate\Validation\ValidationException;
 use Tests\Support\Applications\PrecedenceFixtures as Fixtures;
 
 /**
- * What the admin's page may change of the settings as JSON, and what it only shows (docs/instance-settings-plan.md,
- * Slice 3): the keys the registry gives the admin, and not the system's, the customer's, the release's name, or a key
- * nothing declares.
+ * What the admin's page only shows of the settings (docs/instance-settings-plan.md, Slice 3 and 7): what the system
+ * keeps, the pins on names nothing declares, and the whole of it with the secrets taken out.
  */
 beforeEach(function () {
     setupAccountManagerDriver('db');
@@ -38,80 +36,6 @@ function fullInstance(): AppInstance
         'self_registration_enabled' => true,
     ]);
 }
-
-describe('what the JSON holds', function () {
-    it('is what the admin owns, without what the charts keep under override', function () {
-        $editable = InstanceSettingsForm::editable(fullInstance());
-
-        expect(array_keys($editable))->toBe(['configurations', 'override', 'features', 'plugin_choice'])
-            ->and($editable['override'])->toBe(['plain' => 'pinned', 'username' => 'Administrator']);
-    });
-
-    it('is nothing when the instance has no settings', function () {
-        $app_instance = Fixtures::instance();
-
-        expect(InstanceSettingsForm::editable($app_instance))->toBe([]);
-    });
-});
-
-describe('replacing it', function () {
-    it('changes what the admin owns, and keeps all the rest as it is stored', function () {
-        $app_instance = fullInstance();
-
-        InstanceSettingsForm::replace($app_instance, ['override' => ['plain' => 'new'], 'plugin_choice' => ['on' => false]]);
-
-        $settings = $app_instance->fresh()->settings;
-
-        // The configurations and the features were not given: they are gone
-        expect($settings)->not->toHaveKeys(['configurations', 'features'])
-            ->and($settings['plugin_choice'])->toBe(['on' => false])
-            ->and($settings['sso'])->toBe(['slug' => 'riverside'])
-            ->and($settings['sso_client_secret'])->toBe('cipher-secret')
-            ->and($settings['plugin_state'])->toBe(['done' => true])
-            ->and($settings['mystery'])->toBe(1)
-            ->and($settings['chart_storage'])->toBe(5)
-            ->and($settings['self_registration_enabled'])->toBeTrue();
-    });
-
-    it('keeps the release\'s name and the claim a job found, and takes the override it is given for the rest', function () {
-        $app_instance = fullInstance();
-
-        // Whatever it says of them, as an old copy of the page would
-        InstanceSettingsForm::replace($app_instance, ['override' => ['plain' => 'new', 'chart' => ['values' => ['fullNameOverride' => 'other']]]]);
-
-        expect($app_instance->fresh()->settings['override'])->toBe([
-            'plain' => 'new',
-            'chart' => ['values' => ['fullNameOverride' => 'riverside-demo-1']],
-            'pvc' => ['name' => 'claim'],
-        ]);
-    });
-
-    it('refuses a key the admin does not own, and changes nothing', function (string $key) {
-        $app_instance = fullInstance();
-        $before = $app_instance->fresh()->settings;
-
-        try {
-            InstanceSettingsForm::replace($app_instance, ['override' => [], $key => 'x']);
-        } catch (ValidationException $exception) {
-            expect($exception->errors()['settings'][0])->toContain($key)
-                ->and($app_instance->fresh()->settings)->toBe($before);
-
-            return;
-        }
-
-        $this->fail("{$key} was accepted");
-    })->with(['the system\'s' => ['sso'], 'the customer\'s' => ['self_registration_enabled'], 'a plugin\'s system key' => ['plugin_state'], 'one nothing declares' => ['mystery']]);
-
-    it('writes into what is stored, not what the model was loaded with', function () {
-        $app_instance = Fixtures::instance();
-        $stale = AppInstance::find($app_instance->id);
-
-        $app_instance->updateSetting('availability.since', '2026-01-01');
-        InstanceSettingsForm::replace($stale, ['override' => ['plain' => 'pinned']]);
-
-        expect($app_instance->fresh()->settings)->toEqual(['availability' => ['since' => '2026-01-01'], 'override' => ['plain' => 'pinned']]);
-    });
-});
 
 describe('what the system keeps', function () {
     it('is every key the admin does not own and the page has no section for, with the secrets masked', function () {
