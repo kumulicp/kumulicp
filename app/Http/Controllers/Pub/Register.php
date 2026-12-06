@@ -2,33 +2,25 @@
 
 namespace App\Http\Controllers\Pub;
 
-use App\Events\Users\DeletingUser;
-use App\Events\Users\UserCreated as UserCreatedEvent;
-use App\Events\Users\UserDeleted;
+use App\Exceptions\RegisteredUserNotCreated;
 use App\Http\Controllers\Controller;
-use App\NewUserCode;
-use App\Notifications\OrgRegistrationComplete;
 use App\Notifications\OrgRegistrationExists;
 use App\Notifications\OrgRegistrationVerification;
 use App\Organization;
 use App\OrgUserRegistration;
 use App\Rules\UserNotExists;
+use App\Services\Organization\RegisteredUserCreator;
 use App\Services\Organization\UserAllowance;
-use App\SuborgUser;
-use App\Support\AccountManager\UserManager;
 use App\Support\Facades\AccountManager;
 use App\Support\Facades\Organization as OrganizationFacade;
 use App\Support\Facades\Settings as SettingsFacade;
-use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\AnonymousNotifiable;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class Register extends Controller
 {
@@ -339,108 +331,23 @@ class Register extends Controller
     }
 
     /**
-     * Makes the account, in the order that leaves the least to undo: the email that tells the person
-     * about it goes last, and the link is only used up once everything else has worked. When a step
-     * fails, whatever was made is taken away again and the link still works, so trying again is all
-     * that is needed and nothing is left half-made.
+     * Makes the account for what was typed in on the verified link (see RegisteredUserCreator). When
+     * that fails nothing is left behind and the link still works, so trying again is all that is needed.
      */
     private function createUser(Request $request, Organization $organization, OrgUserRegistration $registration)
     {
-        $username = $request->input('username');
-        $started = now()->startOfSecond();
-        $user = $code = $suborg_user = null;
-        $announced = false;
-
         try {
-            $user = AccountManager::users($organization)->add([
-                'username' => $username,
-                'first_name' => $request->input('first_name'),
-                'last_name' => $request->input('last_name'),
-                'name' => $request->input('first_name').' '.$request->input('last_name'),
-                'email' => $registration->email,
-                'password' => Str::password(20, true, true, false, false),
-                'phone_number' => $request->input('phone_number'),
-            ]);
-            $user->addToDefaultUserGroups($organization->selfRegistrationApps());
-            $user->permissions()->updateUserAccessType();
-
-            $code = new NewUserCode;
-            $code->organization()->associate($organization);
-            $code->generate($user->attribute('username'));
-            $code->status = 'pending';
-            $code->expires_at = now()->addHours(NewUserCode::LIFETIME_HOURS);
-            $code->save();
-
-            if ($organization->parent_organization_id) {
-                $suborg_user = new SuborgUser;
-                $suborg_user->organization()->associate($organization);
-                $suborg_user->username = $username;
-                $suborg_user->save();
-            }
-
-            $announced = true;
-            event(new UserCreatedEvent($user));
-
-            $user->notify((new OrgRegistrationComplete($user, $code->code))->locale($this->locale($organization)));
-            $code->status = 'sent';
-            $code->save();
-
-            $registration->delete();
-        } catch (Throwable $e) {
-            report($e);
-            $this->undoUser($organization, $username, $started, $user, $code, $suborg_user, $announced);
-
+            $code = (new RegisteredUserCreator($organization))->create(
+                $registration->email,
+                $request->only(['username', 'first_name', 'last_name', 'phone_number']),
+                $this->locale($organization),
+                $registration,
+            );
+        } catch (RegisteredUserNotCreated) {
             return back()->withErrors(['registration' => __('messages.org_registration.failed')]);
         }
 
         return redirect()->route('public.password.set', ['code' => $code->code]);
-    }
-
-    /**
-     * Takes away what createUser made before it failed. Each part is tried whatever happens to the
-     * others, and what goes wrong is reported, since there is nobody to show it to.
-     */
-    private function undoUser(Organization $organization, string $username, Carbon $started, ?UserManager $user, ?NewUserCode $code, ?SuborgUser $suborg_user, bool $announced): void
-    {
-        $attempt = function (callable $step): void {
-            try {
-                $step();
-            } catch (Throwable $e) {
-                report($e);
-            }
-        };
-
-        $attempt(fn () => $suborg_user?->delete());
-        $attempt(fn () => $code?->delete());
-
-        // add() can fail after the user exists. Nobody had this username a moment ago (it was checked
-        // under the lock), so one that is there now is the one that was being made
-        $attempt(function () use (&$user, $organization, $username) {
-            $found = $user ?? AccountManager::users($organization)->find($username);
-
-            if ($found instanceof UserManager) {
-                $user = $found;
-            }
-        });
-
-        if ($user) {
-            // Whatever listened to the user being created is told they are gone, as when an administrator
-            // removes someone
-            if ($announced) {
-                $attempt(fn () => event(new DeletingUser($user)));
-            }
-            $attempt(fn () => $user->delete());
-            if ($announced) {
-                $attempt(fn () => event(new UserDeleted($organization)));
-            }
-        }
-
-        // The database account manager only soft-deletes, which would keep the username and address taken
-        $attempt(fn () => User::withTrashed()
-            ->where('username', $username)
-            ->where('organization_id', $organization->id)
-            ->where('deleted_at', '>=', $started)
-            ->forceDelete());
     }
 
     /**
