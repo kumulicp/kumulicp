@@ -911,6 +911,7 @@
       "used_label": "Usado",
       "measured_at": "medido {time}",
       "quota_value": "{size} Gi, del almacenamiento del plan",
+      "usage_value": "{size} Gi ahora, ampliado según se usa hasta el almacenamiento del plan",
       "edit_defaults": "Editar valores predeterminados",
       "plan_note": "Lo que recibe una aplicación de este plan cuando no dice nada. Una aplicación que ya usa un volumen conserva sus ajustes.",
       "plan_quota": "El tamaño sigue el almacenamiento del plan",
