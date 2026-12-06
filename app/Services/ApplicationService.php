@@ -20,6 +20,7 @@ use App\OrgSubdomain;
 use App\Services\Application\AppPlanService;
 use App\Support\Facades\Organization as OrganizationFacade;
 use App\Support\Facades\Subscription;
+use App\Support\InstanceSettings\ConfigurationDefinition;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
@@ -230,6 +231,9 @@ class ApplicationService
 
         if (count($options) > 0) {
             foreach ($options as $name => $option) {
+                // What a definition leaves out (a label, a group) is filled in the same way for every app
+                $option = $options[$name] = ConfigurationDefinition::normalize((string) $name, (array) $option);
+
                 if ($plan) {
                     // The default only applies until the plan has saved a value. A saved blank is
                     // intentional, so it must not be replaced by the default again.

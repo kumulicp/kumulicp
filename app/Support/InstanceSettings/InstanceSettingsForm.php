@@ -40,8 +40,6 @@ final class InstanceSettingsForm
         PendingAppChanges::SETTING, ApplicationWebMove::QUIESCE_SETTING, 'managed_externally', 'storage_quota', 'expand_storage',
     ];
 
-    private const STRING_TYPES = ['string', 'enum', 'password', 'textarea'];
-
     // The groups that are kinds of configuration, not a name's first part, and shown last
     private const KIND_GROUPS = ['install', 'customer'];
 
@@ -83,7 +81,7 @@ final class InstanceSettingsForm
 
         foreach ($names as $name) {
             if (isset($declared[$name])) {
-                $rules["pins.{$name}"] = self::rulesFor($declared[$name][0]);
+                $rules["pins.{$name}"] = ConfigurationDefinition::rules($declared[$name][0]);
             }
         }
 
@@ -132,7 +130,7 @@ final class InstanceSettingsForm
                 continue;
             }
 
-            $set["override.{$name}"] = self::cast($definition, $value);
+            $set["override.{$name}"] = ConfigurationDefinition::cast($definition, $value);
         }
 
         $forget = [];
@@ -386,7 +384,8 @@ final class InstanceSettingsForm
     }
 
     /**
-     * The configurations the profile declares and the plan adds, by name: the definition, and whether the plan added it.
+     * The configurations the profile declares and the plan adds, by name: the definition (see ConfigurationDefinition),
+     * and whether the plan added it.
      *
      * @return array<string, array{0: array<string, mixed>, 1: bool}>
      */
@@ -395,11 +394,11 @@ final class InstanceSettingsForm
         $declared = [];
 
         foreach (Application::profileFor($app_instance)->configurations() as $name => $definition) {
-            $declared[(string) $name] = [(array) $definition, false];
+            $declared[(string) $name] = [ConfigurationDefinition::normalize((string) $name, (array) $definition), false];
         }
 
         foreach ((array) $app_instance->plan?->additionalConfigs() as $name => $definition) {
-            $declared[(string) $name] ??= [(array) $definition, true];
+            $declared[(string) $name] ??= [ConfigurationDefinition::normalize((string) $name, (array) $definition, ConfigurationDefinition::PLAN), true];
         }
 
         return $declared;
@@ -412,7 +411,7 @@ final class InstanceSettingsForm
     private static function field(AppInstance $app_instance, string $name, array $definition, bool $added): array
     {
         $setting = SettingValue::for($app_instance, $name);
-        $type = (string) ($definition['type'] ?? 'string');
+        $type = $definition['type'];
         $mask = fn (mixed $value) => $type === 'password' ? (blank($value) ? '' : self::MASK) : $value;
 
         $plan = $setting->layers[SettingValue::PLAN] ?? $setting->layers[SettingValue::PROFILE];
@@ -421,11 +420,12 @@ final class InstanceSettingsForm
 
         return [
             'name' => $name,
-            'label' => $definition['label'] ?? Str::headline($name),
+            'label' => $definition['label'],
+            'description' => $definition['description'],
             'type' => $type,
-            'editor' => $definition['editor'] ?? null,
-            'options' => $definition['options'] ?? null,
-            'group' => self::groupOf($name, $setting),
+            'editor' => $definition['editor'],
+            'options' => $definition['options'],
+            'group' => self::groupOf($definition, $setting),
             'persistent' => $setting->persistent,
             'personalized' => $setting->personalized,
             'added' => $added,
@@ -442,50 +442,18 @@ final class InstanceSettingsForm
         ];
     }
 
-    private static function groupOf(string $name, SettingValue $setting): string
+    /**
+     * What is fixed at activation and what the customer edits are cards of their own, and the rest are by the
+     * definition's group (its own, a standard name's, or the name's first part).
+     *
+     * @param  array<string, mixed>  $definition
+     */
+    private static function groupOf(array $definition, SettingValue $setting): string
     {
         return match (true) {
             $setting->personalized => 'customer',
             $setting->persistent => 'install',
-            str_contains($name, '-') => Str::before($name, '-'),
-            default => 'general',
-        };
-    }
-
-    /**
-     * @param  array<string, mixed>  $definition
-     * @return array<int, mixed>
-     */
-    private static function rulesFor(array $definition): array
-    {
-        $type = (string) ($definition['type'] ?? 'string');
-        $rules = $definition['validations'] ?? [];
-        $rules = is_array($rules) ? $rules : array_filter(explode('|', (string) $rules));
-
-        // A pin is a value: only text can be empty
-        if (! in_array($type, self::STRING_TYPES, true)) {
-            $rules = array_values(array_filter($rules, fn ($rule) => $rule !== 'nullable'));
-        }
-
-        $implied = ['int' => 'integer', 'bool' => 'boolean', 'yaml' => 'array', 'json' => 'json'][$type] ?? 'string';
-
-        return in_array($implied, $rules, true) ? $rules : [...$rules, $implied];
-    }
-
-    /**
-     * A value as the configuration's type keeps it: a number, a switch, a list, JSON as it decodes, a password encrypted.
-     *
-     * @param  array<string, mixed>  $definition
-     */
-    public static function cast(array $definition, mixed $value): mixed
-    {
-        return match ($definition['type'] ?? 'string') {
-            'int' => (int) $value,
-            'bool' => in_array($value, [true, 1, '1', 'on'], true),
-            'yaml' => (array) $value,
-            'json' => json_decode((string) $value, true),
-            'password' => Crypt::encryptString((string) $value),
-            default => (string) ($value ?? ''),
+            default => (string) $definition['group'],
         };
     }
 
