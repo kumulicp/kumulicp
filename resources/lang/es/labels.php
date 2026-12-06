@@ -19,6 +19,7 @@ return [
     'app' => 'Aplicación',
     'task' => 'Tarea',
     'organizations' => 'Organizaciones',
+    'registration' => 'Registro',
     'suborganizations' => 'Suborganizaciones',
     'apps' => 'Aplicaciones',
     'discover' => 'Descubrir',

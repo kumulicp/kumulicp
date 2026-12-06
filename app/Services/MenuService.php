@@ -298,6 +298,14 @@ class MenuService
                         'order' => 200,
                     ],
                     [
+                        'name' => __('labels.registration'),
+                        'url' => '/settings/registration',
+                        'icon' => 'fa-user-plus',
+                        'perm' => $multi,
+                        'external' => false,
+                        'order' => 250,
+                    ],
+                    [
                         'name' => __('labels.domains'),
                         'url' => '/settings/domains',
                         'icon' => 'fa-bolt',

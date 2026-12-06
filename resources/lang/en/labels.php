@@ -19,6 +19,7 @@ return [
     'app' => 'App',
     'task' => 'Task',
     'organizations' => 'Organizations',
+    'registration' => 'Registration',
     'suborganizations' => 'Suborganizations',
     'apps' => 'Apps',
     'discover' => 'Discover',

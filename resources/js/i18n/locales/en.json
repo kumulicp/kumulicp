@@ -2911,5 +2911,24 @@
     "openApp": "Open {name}",
     "getHelp": "Get help with this app",
     "viewAppTickets": "Tickets for this app"
+  },
+  "registrationSettings": {
+    "title": "Registration",
+    "subtitle": "People joining by themselves",
+    "linkTitle": "Registration link",
+    "linkDescription": "Share this link so people can join your organization themselves. It works while at least one app below gives access through it.",
+    "closed": "No app gives access through the link right now, so anyone who opens it is told registration is closed.",
+    "appsTitle": "What the link gives access to",
+    "appsDescription": "Each app decides for itself whether the link gives access to it. Change that on the app's own page.",
+    "appsEmpty": "No app can give access through the link. An app needs a plan that allows it and a default role for users.",
+    "included": "Included",
+    "notIncluded": "Not included",
+    "change": "Change",
+    "signupsTitle": "Signups",
+    "signupsDescription": "What happens when someone registers.",
+    "notifyLabel": "Tell administrators about new signups",
+    "notifyDescription": "Each administrator gets an email and a notification when someone joins using the link.",
+    "approvalLabel": "Ask an administrator to approve each signup",
+    "approvalDescription": "Someone who registers waits until an administrator approves them, and has no account before that."
   }
 }
