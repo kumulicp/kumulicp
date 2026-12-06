@@ -1,6 +1,8 @@
 <?php
 
 use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
+use App\Integrations\ServerManagers\Rancher\Support\RancherApiClient;
+use App\Integrations\ServerManagers\Rancher\Support\RancherCredentialContext;
 use App\OrgServer;
 use App\Server;
 use App\Updates\Aspects\ReleaseAspect;
@@ -57,6 +59,54 @@ it('asks for more when the volume should be bigger than its claim', function () 
         && $request['spec']['resources']['requests']['storage'] === '30Gi');
     expect($app_instance->fresh()->setting('volumes.data.claim_capacity'))->toBe(20)
         ->and($app_instance->fresh()->setting('volumes.data.claim_problem'))->toBeNull();
+});
+
+// A pre-made claim: bound to a volume of its own, so the API refuses to change anything but its size
+function boundClaim(string $requested): array
+{
+    return [
+        'kind' => 'PersistentVolumeClaim',
+        'metadata' => ['name' => 'restored-data', 'namespace' => 'acme', 'resourceVersion' => '7'],
+        'spec' => [
+            'accessModes' => ['ReadWriteOnce'],
+            'resources' => ['requests' => ['storage' => $requested]],
+            'storageClassName' => 'longhorn-static',
+            'volumeName' => 'restored-data',
+            'volumeMode' => 'Filesystem',
+        ],
+        'status' => ['capacity' => ['storage' => $requested]],
+    ];
+}
+
+it('keeps what a claim was made with when it asks for more', function () {
+    [$app_instance, $growth] = claimedApp();
+    Http::fake(fn (Request $request) => $request->method() === 'GET' ? Http::response(boundClaim('20Gi')) : Http::response(boundClaim('30Gi')));
+
+    $growth->grow($app_instance, 'acme');
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'PATCH'
+        && $request['spec']['accessModes'] === ['ReadWriteOnce']
+        && $request['spec']['volumeName'] === 'restored-data'
+        && $request['spec']['storageClassName'] === 'longhorn-static'
+        && $request['spec']['resources']['requests']['storage'] === '30Gi');
+});
+
+it('does not clear what a claim was made with when Rancher replaces the whole object', function () {
+    [$app_instance, $growth] = claimedApp();
+    $server = $growth->server();
+    $rancher = new RancherApiClient($server, new RancherCredentialContext($server));
+    $growth = new ClaimGrowth($app_instance->organization, $growth->org_server, $rancher);
+    Http::fake(fn (Request $request) => $request->method() === 'GET' ? Http::response(boundClaim('20Gi')) : Http::response(boundClaim('30Gi')));
+
+    $growth->grow($app_instance, 'acme');
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'PUT'
+        && $request['metadata']['resourceVersion'] === '7'
+        && $request['spec']['accessModes'] === ['ReadWriteOnce']
+        && $request['spec']['volumeName'] === 'restored-data'
+        && $request['spec']['storageClassName'] === 'longhorn-static'
+        && $request['spec']['resources']['requests']['storage'] === '30Gi');
+    expect($app_instance->fresh()->setting('volumes.data.claim_problem'))->toBeNull();
 });
 
 it('never asks for less, and only says what the claim is', function () {
