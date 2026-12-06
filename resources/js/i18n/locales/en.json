@@ -1712,7 +1712,12 @@
       "trialPlans": "Once you're done trialling our apps, upgrade your plan to gain the full range of benefits and features",
       "trialWelcome": "Welcome to the Control Panel<br /> You are currently on our 1 month trial",
       "upgradePlan": "Upgrade plan",
-      "noAnnouncements": "No announcements right now."
+      "noAnnouncements": "No announcements right now.",
+      "pendingRegistrations": "Registrations waiting for approval",
+      "pendingRegistrationsDescription": "These people verified their email address and are waiting for you to let them in.",
+      "pendingRegistrationsAsked": "Registered {when}",
+      "approve": "Approve",
+      "reject": "Turn down"
     },
     "discover": {
       "activate": "Activate",

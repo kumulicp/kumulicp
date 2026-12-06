@@ -39,7 +39,7 @@ class OrgRegistrationNeedsApproval extends Notification implements ShouldQueue
             $mail->line(__('messages.notification.org_registration_approval.apps', ['app_list' => $this->apps]));
         }
 
-        return $mail->action(__('messages.notification.org_registration_approval.action'), url('/settings/registration'))
+        return $mail->action(__('messages.notification.org_registration_approval.action'), url('/'))
             ->line(__('messages.notification.org_registration_approval.expiry', ['days' => (int) config('registration.approval_days')]));
     }
 

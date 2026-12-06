@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Announcement;
 use App\Enums\AccessType;
 use App\Integrations\Applications\Nextcloud\API\GroupFolders;
+use App\OrgUserRegistration;
 use App\Support\ByteConversion;
 use App\Support\Facades\Organization;
 use App\Support\Facades\Settings;
@@ -97,6 +98,7 @@ class HomeController extends Controller
             'getting_started' => $getting_started && ! $getting_started->isComplete() ? $getting_started->steps() : null,
             'trial_plan' => Tenancy::isMulti() && $plan ? $plan->type == 'trial' : false,
             'info_blocks' => $info_blocks,
+            'pending_registrations' => $this->pendingRegistrations(),
             'nextcloud_folders' => $folder_groups,
             'announcements' => $announcements->map(function ($announcement) {
                 return [
@@ -120,5 +122,31 @@ class HomeController extends Controller
         return inertia('Organization/Dashboard/WelcomeDashboard', [
             'page_content' => $welcome_page,
         ]);
+    }
+
+    /**
+     * The people who registered and wait for an administrator to approve them, for the administrators
+     * of an organization that asks for it. Nothing for anyone else, and nothing while there is none.
+     *
+     * @return array<int, array{id: int, name: string, email: string, username: string, submitted_at: string, approve_url: string, reject_url: string}>
+     */
+    private function pendingRegistrations(): array
+    {
+        if (! Tenancy::isMulti() || ! Gate::allows('admin')) {
+            return [];
+        }
+
+        return OrgUserRegistration::awaitingApproval(Organization::account())
+            ->get()
+            ->map(fn (OrgUserRegistration $registration) => [
+                'id' => $registration->id,
+                'name' => trim($registration->details['first_name'].' '.$registration->details['last_name']),
+                'email' => $registration->email,
+                'username' => $registration->details['username'],
+                'submitted_at' => $registration->submitted_at->diffForHumans(),
+                'approve_url' => route('organization.registration.approve', ['registration' => $registration->id]),
+                'reject_url' => route('organization.registration.reject', ['registration' => $registration->id]),
+            ])
+            ->all();
     }
 }

@@ -464,6 +464,8 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
         Route::prefix('registration')->middleware('tenancy:multi')->group(function () {
             Route::get('', 'Account\RegistrationSettings@show')->name('organization.settings.registration');
             Route::put('', 'Account\RegistrationSettings@update')->name('organization.settings.registration.update');
+            Route::post('approvals/{registration}/approve', 'Account\RegistrationApprovals@approve')->name('organization.registration.approve');
+            Route::post('approvals/{registration}/reject', 'Account\RegistrationApprovals@reject')->name('organization.registration.reject');
         });
         Route::prefix('suborganizations')->middleware(['toggle:sub-organizations', 'tenancy:multi'])->group(function () {
             Route::get('', 'Account\Organization\Suborganization@index')->name('settings.suborganizations');

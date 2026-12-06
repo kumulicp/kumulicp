@@ -5,6 +5,7 @@ import DashboardGettingStarted from './components/DashboardGettingStarted.vue'
 import DashboardInfoBlock from './components/DashboardInfoBlock.vue'
 import DashboardFoldersOverview from './components/DashboardFoldersOverview.vue'
 import DashboardAnnouncements from './components/DashboardAnnouncements.vue'
+import DashboardPendingRegistrations from './components/DashboardPendingRegistrations.vue'
 
 </script>
 <template>
@@ -15,6 +16,7 @@ import DashboardAnnouncements from './components/DashboardAnnouncements.vue'
     <DashboardTrialInfo v-if="trial_plan" />
     <DashboardGettingStarted v-if="getting_started" :steps="getting_started" />
     <DashboardInfoBlock :blocks="info_blocks" />
+    <DashboardPendingRegistrations v-if="pending_registrations?.length" :registrations="pending_registrations" />
     <div class="dashboard__grid">
       <DashboardFoldersOverview v-if="nextcloud_folders" :folders="nextcloud_folders" />
       <DashboardAnnouncements v-if="!$page.props.tenancy.single" :class="{ 'dashboard__wide': !nextcloud_folders }" :announcements="announcements" />
@@ -29,6 +31,7 @@ export default {
     getting_started: Array,
     announcements: Object,
     info_blocks: Object,
+    pending_registrations: Array,
     nextcloud_folders: Object,
     trial_plan: Object
   }

@@ -1714,7 +1714,12 @@
       "trialPlans": "Una vez que termines de probar nuestras aplicaciones, actualiza tu plan para obtener toda la gama de beneficios y funciones",
       "trialWelcome": "Bienvenido al Panel de Control<br /> Actualmente estás en nuestra prueba de 1 mes",
       "upgradePlan": "Mejorar plan",
-      "noAnnouncements": "No hay anuncios por ahora."
+      "noAnnouncements": "No hay anuncios por ahora.",
+      "pendingRegistrations": "Registros en espera de aprobación",
+      "pendingRegistrationsDescription": "Estas personas verificaron su correo y esperan que las dejes entrar.",
+      "pendingRegistrationsAsked": "Se registró {when}",
+      "approve": "Aprobar",
+      "reject": "Rechazar"
     },
     "discover": {
       "activate": "Activar",
