@@ -38,6 +38,20 @@ class AppStorageService
     }
 
     /**
+     * What the app is guaranteed, which its volume always has: the base storage of its own plan. Everything
+     * above it (what was added, its users', its children's) is the volume's to grow into as it is used, up to
+     * calculateTotalAppStorage() (docs/volume-sizing-plan.md). An app that lives in its parent's volume has none.
+     */
+    public function guaranteedStorage(): int
+    {
+        if ($this->app_instance->livesInParentVolume()) {
+            return 0;
+        }
+
+        return (int) Subscription::app_instance($this->app_instance)->setting('base.storage');
+    }
+
+    /**
      * What the app's volume has to hold: its own subscription's storage, and that of the apps that keep their data
      * in it (a shared app's children, and the addons installed into it), and theirs in turn.
      */

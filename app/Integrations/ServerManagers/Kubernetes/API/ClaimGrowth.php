@@ -79,24 +79,29 @@ class ClaimGrowth extends Kubernetes
             }
 
             try {
-                $this->growOne($app_instance, $name, $claim, $volume->size(), $namespace);
+                $this->resize($app_instance, $name, $claim, $volume->size(), $namespace);
             } catch (Throwable $exception) {
                 $this->record($app_instance, $name, null, $exception->getMessage());
             }
         }
     }
 
-    private function growOne(AppInstance $app_instance, string $name, string $claim, int $size, string $namespace): void
+    /**
+     * Asks for the claim to be at least this big, never smaller, and notes what it found on the volume.
+     *
+     * @return bool whether the claim now asks for at least $size: false when it is not there, is refused, or says nothing of its size
+     */
+    public function resize(AppInstance $app_instance, string $name, string $claim, int $size, string $namespace): bool
     {
         $found = $this->find($claim, $namespace);
 
         if ($found === null) {
             $this->record($app_instance, $name, null, __('admin.volumes.claim_missing', ['claim' => $claim, 'namespace' => $namespace]));
 
-            return;
+            return false;
         }
 
-        $requested = self::gibibytes(Arr::get($found, 'spec.resources.requests.storage'));
+        $requested = self::requested($found);
         $capacity = self::gibibytes(Arr::get($found, 'status.capacity.storage')) ?? $requested;
 
         if ($requested !== null && $size > $requested) {
@@ -111,11 +116,19 @@ class ClaimGrowth extends Kubernetes
                 Log::warning("Could not grow the claim {$claim} of app instance {$app_instance->id} to {$size}Gi", ['error' => $result['error'] ?? null]);
                 $this->record($app_instance, $name, $capacity, __('admin.volumes.claim_not_grown', ['claim' => $claim, 'size' => $size]));
 
-                return;
+                return false;
             }
         }
 
         $this->record($app_instance, $name, $capacity, null);
+
+        return $requested !== null;
+    }
+
+    /** What the claim asks for, in Gi, as the cluster has it */
+    public static function requested(array $claim): ?int
+    {
+        return self::gibibytes(Arr::get($claim, 'spec.resources.requests.storage'));
     }
 
     private function record(AppInstance $app_instance, string $name, ?int $capacity, ?string $problem): void
