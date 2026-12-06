@@ -132,7 +132,7 @@ export default {
       const pins = {}
 
       this.groups.forEach(group => group.items.forEach(field => {
-        if (field.pinned && !field.ignored_pin) {
+        if (field.pinned) {
           if (field.type === 'password') {
             pins[field.name] = ''
           } else {
