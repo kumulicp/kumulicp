@@ -654,10 +654,96 @@ return [
             'general' => 'General',
             'install' => 'Install-time',
             'customer' => 'Customer-editable',
+            'scaling' => 'Scaling',
+            'resources' => 'Resources',
+            'ingress' => 'Ingress',
+            'signin' => 'Sign-in',
+            'mail' => 'Mail',
+            'cronjob' => 'Scheduled jobs',
+            'probes' => 'Health checks',
+            'storage' => 'Storage',
+            'image' => 'Image',
+            'services' => 'Services',
         ],
         'blurbs' => [
             'install' => 'Fixed when the app was activated. The plan no longer changes them.',
             'customer' => 'The customer can change these from their own page. An override here wins over theirs.',
+        ],
+    ],
+    'standard_settings' => [
+        'names' => [
+            'replicaCount' => [
+                'label' => 'Replicas',
+                'description' => 'How many copies of the app run at the same time.',
+            ],
+            'updateStrategy-type' => [
+                'label' => 'Update strategy',
+                'description' => 'How a new release replaces the running one: Recreate stops the old copies first, RollingUpdate replaces them one by one.',
+            ],
+            'hpa-enabled' => [
+                'label' => 'Autoscaling',
+                'description' => 'Whether the number of replicas follows the load.',
+            ],
+            'hpa-minPods' => [
+                'label' => 'Minimum replicas',
+                'description' => 'The fewest copies autoscaling keeps running.',
+            ],
+            'hpa-maxPods' => [
+                'label' => 'Maximum replicas',
+                'description' => 'The most copies autoscaling may start.',
+            ],
+            'hpa-cputhreshold' => [
+                'label' => 'CPU threshold',
+                'description' => 'The CPU use above which autoscaling adds a copy.',
+            ],
+            'resources-requests-cpu' => [
+                'label' => 'CPU request',
+                'description' => 'The CPU the app is guaranteed. For example, 250m is a quarter of a core.',
+            ],
+            'resources-requests-memory' => [
+                'label' => 'Memory request',
+                'description' => 'The memory the app is guaranteed. For example, 256Mi.',
+            ],
+            'resources-limits-cpu' => [
+                'label' => 'CPU limit',
+                'description' => 'The most CPU the app may use before it is slowed down.',
+            ],
+            'resources-limits-memory' => [
+                'label' => 'Memory limit',
+                'description' => 'The most memory the app may use before it is restarted.',
+            ],
+            'ingress-enabled' => [
+                'label' => 'Ingress',
+                'description' => 'Whether the app can be reached from outside the cluster at its domain.',
+            ],
+            'ingress-tls' => [
+                'label' => 'HTTPS',
+                'description' => 'Whether the app is served over TLS at its domain.',
+            ],
+            'ingress-annotation-cluster_issuer' => [
+                'label' => 'Certificate issuer',
+                'description' => 'The cert-manager issuer that signs the certificate of the domain.',
+            ],
+            'ingress-annotation-traefik_middlewares' => [
+                'label' => 'Traefik middlewares',
+                'description' => 'The middlewares Traefik applies to requests, for example the redirect to HTTPS.',
+            ],
+            'image-pullPolicy' => [
+                'label' => 'Image pull policy',
+                'description' => 'When the cluster fetches the image again: IfNotPresent, Always or Never.',
+            ],
+            'enable-sso' => [
+                'label' => 'Single sign-on',
+                'description' => 'Whether people sign in to the app with their control panel account.',
+            ],
+            'mariadb' => [
+                'label' => 'Database (MariaDB)',
+                'description' => 'The settings of the MariaDB that is installed with the app. Fixed when the app is activated.',
+            ],
+            'redis' => [
+                'label' => 'Cache (Redis)',
+                'description' => 'The settings of the Redis that is installed with the app. Fixed when the app is activated.',
+            ],
         ],
     ],
 ];
