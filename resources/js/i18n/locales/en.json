@@ -166,6 +166,46 @@
       "system": "System",
       "systemNote": "What the system keeps for this app. It is shown to read, and is not changed here. Secrets are hidden.",
       "systemEmpty": "The system keeps nothing here.",
+      "yes": "Yes",
+      "no": "No",
+      "isSet": "Set",
+      "notSet": "Not set",
+      "systemOther": "Other keys",
+      "systemSections": {
+        "sso": "Single sign-on",
+        "availability": "Availability",
+        "maintenance": "Maintenance",
+        "pending": "Waiting for the app to answer",
+        "other": "Other"
+      },
+      "systemRows": {
+        "sso": {
+          "slug": "Slug",
+          "provider": "Provider",
+          "client": "Client ID",
+          "secret": "Client secret"
+        },
+        "availability": {
+          "since": "Unavailable since",
+          "previousStatus": "Status before",
+          "blockedAt": "API calls blocked since"
+        },
+        "maintenance": {
+          "enabled": "Maintenance page on"
+        },
+        "pending": {
+          "ldap": "Update the LDAP groups",
+          "storage": "Process every user's storage",
+          "plan_change": "Apply the plan change"
+        },
+        "other": {
+          "quiesced": "Stopped for a move",
+          "managedExternally": "Managed outside the control panel",
+          "storageQuota": "Storage quota",
+          "expandStorage": "Storage may be expanded",
+          "siteApiKey": "Site API key"
+        }
+      },
       "raw": "All of it as JSON, secrets removed",
       "undeclaredPins": "Overridden, and not declared by the app",
       "undeclaredPinsNote": "The app still reads these. They cannot be edited here until the app declares them.",
