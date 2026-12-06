@@ -5,6 +5,10 @@ return [
     // How long a verification link works, in minutes. The email and the page that follows say so from this
     'link_minutes' => 60,
 
+    // How long an administrator has to answer a registration that waits for approval, in days. After it the
+    // registration is dropped, and the person registers again if they still want to
+    'approval_days' => 14,
+
     // How long after a verification link has run out its registration is kept, in hours
     'prune_after_hours' => 24,
 

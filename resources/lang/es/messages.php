@@ -347,6 +347,16 @@ return [
             'welcome_line1' => 'Tu registro con :org está completo. Establece tu contraseña a continuación para terminar de activar tu cuenta.',
             'welcome_app_access' => 'Se te ha dado acceso a estas aplicaciones: **:app_list**',
             'welcome_username' => 'Tu nombre de usuario es: :username',
+            'rejected_subject' => 'Tu registro con :org',
+            'rejected_line1' => 'Tu registro con :org no fue aprobado.',
+            'rejected_line2' => 'Si crees que es un error, ponte en contacto con la organización.',
+        ],
+        'org_registration_approval' => [
+            'subject' => ':name espera tu aprobación',
+            'line1' => ':name (:email) se registró en :org y espera que un administrador lo apruebe.',
+            'apps' => 'Al aprobarlo tendrá acceso a: **:app_list**',
+            'action' => 'Revisar registros',
+            'expiry' => 'El registro se descarta si nadie responde en :days días.',
         ],
         'org_user_registered' => [
             'subject' => ':name se registró en tu organización',
@@ -442,6 +452,10 @@ return [
         'captcha_failed' => 'La verificación CAPTCHA falló. Por favor, inténtalo de nuevo.',
         'full' => 'Esta organización no acepta nuevos registros en este momento. Por favor, contacta a su administrador.',
         'failed' => "No pudimos terminar de crear tu cuenta. Inténtalo de nuevo en un momento.",
+        'full_admin' => 'No hay lugar en el plan para otro usuario como este. Libera un lugar o mejora el plan, o rechaza el registro.',
+        'approval_gone' => 'Este registro ya fue respondido o ha caducado.',
+        'approval_username_taken' => 'El nombre de usuario :username ya está en uso. Rechaza el registro para que pueda registrarse de nuevo.',
+        'approval_email_taken' => 'Otra persona tiene ahora una cuenta con :email. Rechaza el registro.',
     ],
     'extensions' => [
         'nextcloud' => [

@@ -3,6 +3,7 @@
 namespace App;
 
 use Carbon\CarbonInterval;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -11,8 +12,16 @@ class OrgUserRegistration extends Model
 {
     protected $table = 'org_user_registrations';
 
+    /** The link was sent, and has not been used yet */
+    public const PENDING = 'pending';
+
+    /** The address is verified and the details are typed in; an administrator has yet to say yes */
+    public const AWAITING_APPROVAL = 'awaiting_approval';
+
     protected $casts = [
         'expires_at' => 'datetime',
+        'submitted_at' => 'datetime',
+        'details' => 'array',
     ];
 
     /**
@@ -47,7 +56,8 @@ class OrgUserRegistration extends Model
 
     public static function generate(Organization $organization, string $email): self
     {
-        self::where('organization_id', $organization->id)->where('email', $email)->delete();
+        // Only the link that was sent before: someone who has been waiting for approval keeps their place
+        self::where('organization_id', $organization->id)->where('email', $email)->where('status', self::PENDING)->delete();
 
         $plain_token = Str::random(64);
 
@@ -86,5 +96,25 @@ class OrgUserRegistration extends Model
     public function isExpired(): bool
     {
         return $this->expires_at->isPast();
+    }
+
+    public function isAwaitingApproval(): bool
+    {
+        return $this->status === self::AWAITING_APPROVAL;
+    }
+
+    /**
+     * The registrations of an organization that wait for an administrator and have not run out, the
+     * oldest first.
+     *
+     * @param  Builder<OrgUserRegistration>  $query
+     * @return Builder<OrgUserRegistration>
+     */
+    public function scopeAwaitingApproval(Builder $query, Organization $organization): Builder
+    {
+        return $query->where('organization_id', $organization->id)
+            ->where('status', self::AWAITING_APPROVAL)
+            ->where('expires_at', '>', now())
+            ->orderBy('submitted_at');
     }
 }
