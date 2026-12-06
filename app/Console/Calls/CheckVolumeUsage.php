@@ -11,6 +11,7 @@ use App\Support\Facades\Application;
 use App\Support\SettingsSnapshot;
 use App\Support\Volumes\VolumeSizing;
 use App\Support\Volumes\Volumes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -103,6 +104,8 @@ class CheckVolumeUsage
             $this->grow($app_instance, $reader, $volumes, $claims, $namespace, $writes);
         }
 
+        $this->unmeasured($app_instance, $reader, $volumes, $claims, $namespace);
+
         return intdiv(count($writes), 2);
     }
 
@@ -140,6 +143,46 @@ class CheckVolumeUsage
             if (! $growth->resize($app_instance, $name, $claim, $target, $namespace)) {
                 SettingsSnapshot::restore($app_instance, $before);
             }
+        }
+    }
+
+    /**
+     * A volume that is sized by what it holds, and has been running a while with nothing read of it (its storage
+     * class does not report it), would never be grown: it is given what the subscription allows, as it would have
+     * been, and says so.
+     *
+     * @param  array<string, string|null>  $claims  by volume
+     */
+    private function unmeasured(AppInstance $app_instance, VolumeUsage $reader, Volumes $volumes, array $claims, string $namespace): void
+    {
+        $after = now()->subMinutes((int) config('volumes.unmeasured_after_minutes', 120));
+        $problem = __('admin.volumes.usage_unmeasured');
+        $ceiling = null;
+
+        foreach ($volumes->all() as $name => $volume) {
+            $made = $volume->madeAt();
+
+            if (! $volume->enabled() || ! $volume->sizedByUsage() || $volume->measuredAt() !== null || ! $made || Carbon::parse($made)->gt($after)) {
+                continue;
+            }
+
+            $ceiling ??= Application::instance($app_instance)->storage()->calculateTotalAppStorage();
+            // Never less than it was grown to: a claim can't be made smaller
+            $size = max($ceiling, (int) $app_instance->setting("volumes.{$name}.size"));
+
+            // Done: it has what is allowed, and has said so
+            if ((int) $app_instance->setting("volumes.{$name}.size") >= $size && $app_instance->setting("volumes.{$name}.claim_problem") === $problem) {
+                continue;
+            }
+
+            $before = SettingsSnapshot::apply($app_instance, ["volumes.{$name}.size" => $size]);
+            $claim = $claims[$name] ?? null;
+
+            if ($claim === null || ! (new ClaimGrowth($app_instance->organization, $app_instance->web_server, $reader->api()))->resize($app_instance, $name, $claim, $size, $namespace)) {
+                SettingsSnapshot::restore($app_instance, $before);
+            }
+
+            SettingsSnapshot::apply($app_instance, ["volumes.{$name}.claim_problem" => $problem]);
         }
     }
 }

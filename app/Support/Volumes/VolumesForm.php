@@ -80,6 +80,8 @@ final class VolumesForm
             'label' => $volume->label(),
             'optional' => $volume->optional(),
             'follows_quota' => $volume->followsQuota(),
+            // Made with what the app is guaranteed and grown as it is used, not made as big as the quota
+            'sized_by_usage' => $volume->sizedByUsage(),
             'takes_claim' => $volume->takesClaim(),
             'locked' => self::locked($volume),
             'can_change_claim' => self::canChangeClaim($app_instance, $volume),

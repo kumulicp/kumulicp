@@ -909,6 +909,7 @@
       "used_label": "Used",
       "measured_at": "measured {time}",
       "quota_value": "{size} Gi, from the plan's storage",
+      "usage_value": "{size} Gi now, grown as it is used up to the plan's storage",
       "edit_defaults": "Edit defaults",
       "plan_note": "What an app on this plan gets when it says nothing itself. An app already using a volume keeps the settings it has.",
       "plan_quota": "Size follows the plan's storage",

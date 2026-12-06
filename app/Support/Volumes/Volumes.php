@@ -98,6 +98,27 @@ class Volumes
     }
 
     /**
+     * What a volume that is sized by what it holds is made with, in Gi: what the app is guaranteed, and at least
+     * `volumes.initial_gi`, so that a small plan is not made with a claim too small to start on.
+     */
+    public function floor(): int
+    {
+        return max((int) Application::instance($this->app_instance)->storage()->guaranteedStorage(), (int) config('volumes.initial_gi', 10));
+    }
+
+    /**
+     * Whether every volume that follows the quota, and is on, is sized by what it holds, and there is one: an
+     * upgrade that raises the quota then has nothing to expand with the app stopped, as CheckVolumeUsage grows
+     * the claims while it runs.
+     */
+    public function sizedByUsage(): bool
+    {
+        $following = array_filter($this->volumes, fn (Volume $volume) => $volume->enabled() && $volume->followsQuota());
+
+        return $following !== [] && array_filter($following, fn (Volume $volume) => ! $volume->sizedByUsage()) === [];
+    }
+
+    /**
      * What the release the chart belongs to was given, when that is not the instance's own.
      */
     public function releaseStorage(): ?int

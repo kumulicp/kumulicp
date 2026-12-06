@@ -6,6 +6,7 @@ return [
         'claim_unchecked' => 'The claim :claim could not be checked: the cluster did not answer',
         'claim_missing' => 'The claim :claim was not found in :namespace',
         'claim_not_grown' => 'The claim :claim could not be grown to :size Gi: its storage class may not allow it',
+        'usage_unmeasured' => 'Its use can not be read, so it was given what the subscription allows',
         'updated' => ':app volumes updated',
         'locked' => 'The settings of a volume in use can\'t be changed',
         'claim_not_allowed' => 'The claim can only be changed while the app is active',

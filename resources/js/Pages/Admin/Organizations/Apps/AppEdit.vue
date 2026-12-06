@@ -161,7 +161,7 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
       <settings-section v-if="volumes.length" id="volumes" stacked icon="storage" :title="$t('admin.volumes.title')">
         <div class="volume-grid">
           <div v-for="volume in volumes" :key="volume.name">
-            <VolumeCard :volume="volume" id-prefix="volume-" :quota-text="$t('admin.volumes.quota_value', { size: volume.effective.size })">
+            <VolumeCard :volume="volume" id-prefix="volume-" :quota-text="$t(volume.sized_by_usage ? 'admin.volumes.usage_value' : 'admin.volumes.quota_value', { size: volume.effective.size })">
               <template v-if="volume.locked" #notice>{{ $t('admin.volumes.locked') }}</template>
               <template v-if="!volume.locked || volume.can_change_claim" #actions>
                 <va-button v-if="!volume.locked" :id="'set-up-' + volume.name" size="small" @click="openVolume(volume)">{{ $t('admin.volumes.set_up') }}</va-button>

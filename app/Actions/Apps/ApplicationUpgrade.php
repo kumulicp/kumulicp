@@ -12,6 +12,7 @@ use App\Notifications\ApplicationUpgraded;
 use App\Services\AppInstance\AppStorageService;
 use App\Support\Facades\Action as ActionFacade;
 use App\Support\Facades\Application;
+use App\Support\Volumes\Volumes;
 use App\Task;
 use App\Updates\UpdateDrift;
 use App\Updates\UpdateSteps;
@@ -102,8 +103,12 @@ class ApplicationUpgrade extends NativeAction
         $app_storage_quota = $app_instance->setting('storage_quota');
 
         if (! $task->app_instance->livesInParentVolume() && $calculated_storage > $app_storage_quota) {
-            // Setting expand_storage to true triggers protocol to expand storage in kubernetes
-            $app_instance->updateSetting('expand_storage', true);
+            // Setting expand_storage to true triggers protocol to expand storage in kubernetes, with the app stopped.
+            // Not for an app whose volumes are sized by what they hold: CheckVolumeUsage grows their claims while it runs
+            if (! Volumes::for($app_instance)->sizedByUsage()) {
+                $app_instance->updateSetting('expand_storage', true);
+            }
+
             $app_instance->updateSetting('storage_quota', $calculated_storage);
         }
 
