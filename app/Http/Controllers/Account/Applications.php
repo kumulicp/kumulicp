@@ -7,12 +7,10 @@ use App\Actions\Organizations\SubscriptionUpdate;
 use App\AppInstance;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
-use App\Jobs\Applications\UpdateLDAPGroups;
 use App\OrgDomain;
 use App\OrgSubdomain;
 use App\Rules\HostLabel;
 use App\Rules\OrgSubdomainAvailable;
-use App\Support\Facades\AccountManager;
 use App\Support\Facades\Action;
 use App\Support\Facades\Application;
 use App\Support\Facades\Billing;
@@ -21,6 +19,7 @@ use App\Support\Facades\Organization;
 use App\Support\Facades\Subscription;
 use App\Support\Facades\Tenancy;
 use App\Support\InstanceSettings\CustomerSettings;
+use App\Support\FeatureChanges;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
@@ -296,15 +295,7 @@ class Applications extends Controller
 
         if (is_array($customizations) && count($customizations) > 0) {
             $application->features()->update($customizations);
-            $application->updateCustomizations();
-            Action::execute(new SubscriptionUpdate($application->organization, Subscription::all()), background: true); // TODO Check that customization change affects invoice
-
-            UpdateLDAPGroups::dispatch($application->get());
-            // Update all users access types if feature affects permissions
-            if ($application->features()->hasRolesDependentOnUpdatedFeatures()) {
-                AccountManager::users()->updateAllUsersAccessType();
-            }
-
+            FeatureChanges::apply($application);
         }
 
         $application->updatePrimaryDomain($subdomain);

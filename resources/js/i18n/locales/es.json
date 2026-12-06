@@ -76,11 +76,31 @@
     "orgRegisterClosedLine1": "Registrarse con este enlace no está disponible en este momento.",
     "orgRegisterClosedLine2": "Si alguien te envió este enlace, pregúntale si todavía debería funcionar.",
     "orgRegisterPendingLine1": "Hemos enviado un enlace de verificación a tu correo electrónico. Haz clic en el enlace para completar tu registro con {org}.",
-    "orgRegisterPendingLine2": "El enlace caducará en 1 hora. Si no ves el correo, revisa tu carpeta de spam.",
+    "orgRegisterPendingLine2": "El enlace caducará en {time}. Si no ves el correo, revisa tu carpeta de spam.",
+    "orgRegisterPendingSentTo": "Lo enviamos a {email}. Si esa no es tu dirección, prueba con otro correo.",
+    "orgRegisterPendingResend": "Enviarlo de nuevo",
+    "orgRegisterPendingResendIn": "Enviarlo de nuevo en {seconds}s",
     "orgRegisterPendingTryAgain": "Probar con otro correo electrónico",
+    "orgRegisterExpiredTitle": "Enlace caducado",
+    "orgRegisterExpiredHeading": "Tu enlace para unirte a {org} ha caducado",
+    "orgRegisterExpiredLine1": "El enlace de tu correo electrónico solo es válido durante una hora, y este ya ha caducado.",
+    "orgRegisterExpiredLine2": "Podemos enviar uno nuevo a {email}.",
+    "orgRegisterExpiredAction": "Envíame un enlace nuevo",
     "orgRegisterCompleteTitle": "Completar Registro - {org}",
     "orgRegisterCompleteHeading": "Completa Tu Registro con {org}",
-    "orgRegisterCompleteSubmit": "Crear Cuenta"
+    "orgRegisterCompleteSubmit": "Crear Cuenta",
+    "loginHeading": "Inicia sesión en tu cuenta",
+    "loginSubheading": "Introduce tu correo electrónico y contraseña para continuar.",
+    "noAccount": "¿No tienes una cuenta?",
+    "haveAccount": "¿Ya tienes una cuenta?",
+    "backToLogin": "Volver a iniciar sesión",
+    "recoverPasswordSubheading": "Introduce el correo electrónico de tu cuenta y te enviaremos un enlace para restablecer tu contraseña.",
+    "resetPasswordSubheading": "Elige una nueva contraseña para tu cuenta.",
+    "signupHeading": "Crea tu cuenta",
+    "signupSubheading": "Configura tu acceso y tu cuenta para empezar.",
+    "accountSection": "Cuenta",
+    "verifyEmailHeading": "Verifica tu correo electrónico, {name}",
+    "welcomeUser": "¡Bienvenido, {name}!"
   },
   "common": {
     "cancel": "Cancelar",
@@ -114,6 +134,25 @@
   "admin": {
     "instanceSettings": {
       "layersHelp": "Cómo se elige el valor",
+      "features": {
+        "title": "Funciones",
+        "note": "Lo que dice el plan de cada función y lo que tiene esta aplicación. Una sustitución le da a esta aplicación algo distinto de lo que dice su plan, y se mantiene cuando cambia el plan.",
+        "planSays": "El plan dice",
+        "thisApp": "Esta aplicación",
+        "apply": "Aplicar",
+        "billed": "Se cobra al precio del plan, {price}, mientras la aplicación la tenga. Una sustitución no lo exime.",
+        "customerNote": "El cliente la ve de solo lectura: fijada por su administrador. Restablecer le devuelve su elección ({choice}).",
+        "plan": {
+          "enabled": "Activada en todas las aplicaciones",
+          "optional": "Opcional",
+          "disabled": "Desactivada"
+        },
+        "sources": {
+          "override": "Sustituida",
+          "plan": "Plan",
+          "customer": "Elección del cliente"
+        }
+      },
       "configuration": "Configuración",
       "layersTitle": "Qué valor usa una aplicación",
       "layersNote": "Se usa el primero que tenga un valor. Restablecer quita una sustitución para que vuelva a verse el siguiente. Una sustitución se mantiene cuando cambia el plan, aunque hoy sea igual al valor del plan.",
@@ -127,6 +166,46 @@
       "system": "Sistema",
       "systemNote": "Lo que el sistema guarda de esta aplicación. Se muestra para leerlo y no se cambia aquí. Los secretos están ocultos.",
       "systemEmpty": "El sistema no guarda nada aquí.",
+      "yes": "Sí",
+      "no": "No",
+      "isSet": "Definido",
+      "notSet": "Sin definir",
+      "systemOther": "Otras claves",
+      "systemSections": {
+        "sso": "Inicio de sesión único",
+        "availability": "Disponibilidad",
+        "maintenance": "Mantenimiento",
+        "pending": "En espera de que la aplicación responda",
+        "other": "Otros"
+      },
+      "systemRows": {
+        "sso": {
+          "slug": "Identificador",
+          "provider": "Proveedor",
+          "client": "ID de cliente",
+          "secret": "Secreto de cliente"
+        },
+        "availability": {
+          "since": "No disponible desde",
+          "previousStatus": "Estado anterior",
+          "blockedAt": "Llamadas a la API bloqueadas desde"
+        },
+        "maintenance": {
+          "enabled": "Página de mantenimiento activa"
+        },
+        "pending": {
+          "ldap": "Actualizar los grupos LDAP",
+          "storage": "Procesar el almacenamiento de cada usuario",
+          "plan_change": "Aplicar el cambio de plan"
+        },
+        "other": {
+          "quiesced": "Detenida por una mudanza",
+          "managedExternally": "Gestionada fuera del panel de control",
+          "storageQuota": "Cuota de almacenamiento",
+          "expandStorage": "Se puede ampliar el almacenamiento",
+          "siteApiKey": "Clave de API del sitio"
+        }
+      },
       "raw": "Todo como JSON, sin secretos",
       "undeclaredPins": "Sustituidos, y no declarados por la aplicación",
       "undeclaredPinsNote": "La aplicación todavía los lee. No se pueden editar aquí hasta que los declare.",
@@ -2348,7 +2427,9 @@
     "settingsHeader": "Configuración de la Cuenta",
     "slugMessage": "Nombre del sistema para identificar tu cuenta. Debe ser en minúsculas y solo guiones",
     "systemCheckFailed": "Falló la Verificación del Sistema",
-    "checkName": "Nombre de la Verificación"
+    "checkName": "Nombre de la Verificación",
+    "systemCheckFailedHelp": "Corrige las comprobaciones fallidas y vuelve a cargar esta página para continuar.",
+    "initialSetupSubheading": "Crea la primera cuenta de administrador para terminar de instalar el panel de control."
   },
   "components": {
     "adminSettings": {
@@ -2872,5 +2953,24 @@
     "openApp": "Abrir {name}",
     "getHelp": "Obtener ayuda con esta aplicación",
     "viewAppTickets": "Tickets de esta aplicación"
+  },
+  "registrationSettings": {
+    "title": "Registro",
+    "subtitle": "Personas que se unen por sí mismas",
+    "linkTitle": "Enlace de registro",
+    "linkDescription": "Comparte este enlace para que las personas se unan a tu organización por sí mismas. Funciona mientras al menos una aplicación de abajo dé acceso con él.",
+    "closed": "Ninguna aplicación da acceso con el enlace en este momento, así que quien lo abra verá que el registro está cerrado.",
+    "appsTitle": "A qué da acceso el enlace",
+    "appsDescription": "Cada aplicación decide por sí misma si el enlace da acceso a ella. Cámbialo en la página de la propia aplicación.",
+    "appsEmpty": "Ninguna aplicación puede dar acceso con el enlace. Una aplicación necesita un plan que lo permita y un rol predeterminado para usuarios.",
+    "included": "Incluida",
+    "notIncluded": "No incluida",
+    "change": "Cambiar",
+    "signupsTitle": "Registros",
+    "signupsDescription": "Qué ocurre cuando alguien se registra.",
+    "notifyLabel": "Avisar a los administradores de los nuevos registros",
+    "notifyDescription": "Cada administrador recibe un correo y una notificación cuando alguien se une con el enlace.",
+    "approvalLabel": "Pedir a un administrador que apruebe cada registro",
+    "approvalDescription": "Quien se registra espera a que un administrador lo apruebe, y no tiene cuenta antes de eso."
   }
 }

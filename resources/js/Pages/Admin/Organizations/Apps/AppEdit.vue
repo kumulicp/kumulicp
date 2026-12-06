@@ -6,6 +6,7 @@ import AppDomainFields from '@/components/AppDomainFields.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
 import VolumeCard from '@/components/VolumeCard.vue'
+import FeaturesSettings from '@/components/Settings/FeaturesSettings.vue'
 import InstanceSettings from '@/components/Settings/InstanceSettings.vue'
 import SystemSettings from '@/components/Settings/SystemSettings.vue'
 
@@ -154,6 +155,7 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
 
       <settings-section v-if="instance_settings" stacked icon="tune" :title="$t('admin.instanceSettings.configuration')">
         <InstanceSettings :groups="instance_settings.groups" :url="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/settings'" />
+        <FeaturesSettings :features="instance_settings.features" :url="'/admin/organizations/'+organization.id+'/apps/'+app.id+'/features/'" />
       </settings-section>
 
       <settings-section v-if="volumes.length" id="volumes" stacked icon="storage" :title="$t('admin.volumes.title')">

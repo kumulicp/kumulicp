@@ -19,7 +19,7 @@ describe('Plan Order', function () {
 
         visit('/admin/service/plans')
             ->assertSee('Order Plan A')
-            ->drag('tr:has-text("Order Plan C")', 'tr:has-text("Order Plan A")')
+            ->drag('tr:has-text("Order Plan C") .plan-handle', 'tr:has-text("Order Plan A")')
             ->click('button:has-text("Update Order")')
             ->assertSee('Plan order updated');
 

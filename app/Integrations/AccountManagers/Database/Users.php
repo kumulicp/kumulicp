@@ -3,14 +3,13 @@
 namespace App\Integrations\AccountManagers\Database;
 
 use App\AppInstance;
-use App\Mail\CustomInvoice;
-use App\Mail\SubscriptionBilling;
+use App\Support\Billing\InvoiceDelivery;
+use App\Support\Billing\InvoiceNotifier;
 use App\Support\Facades\Organization;
 use App\Support\Facades\Settings;
 use App\User as UserModel;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 
 class Users
 {
@@ -129,19 +128,11 @@ class Users
         return collect();
     }
 
-    public function notifyBillingManagers($invoice, string $type = 'subscription', ?string $description = '', ?string $price = '')
+    public function notifyBillingManagers($invoice, string $type = 'subscription', ?string $description = '', ?string $price = ''): InvoiceDelivery
     {
-        $billing_managers = UserModel::role('billing_manager')->get();
+        $addresses = UserModel::role('billing_manager')->get()->pluck('email')->all();
 
-        foreach ($billing_managers as $manager) {
-            if ($manager->email) {
-                if ($type === 'subscription') {
-                    Mail::to($manager->email)->send(new SubscriptionBilling($invoice));
-                } elseif ($type === 'connection') {
-                    Mail::to($manager->email)->send(new CustomInvoice($invoice, $description, $price));
-                }
-            }
-        }
+        return app(InvoiceNotifier::class)->notify($addresses, $type, $invoice, $description, $price);
     }
 
     public function updateAllUsersAccessType()

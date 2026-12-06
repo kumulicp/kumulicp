@@ -337,7 +337,7 @@ return [
             'action' => 'Verificar correo y continuar',
             'verify_apps' => 'Al registrarte tendrás acceso a: **:app_list**',
             'line2' => 'Si no solicitaste esto, puedes ignorar este correo con confianza.',
-            'expiry' => 'Este enlace expirará en 1 hora.',
+            'expiry' => 'Este enlace expirará en :time.',
             'exists_subject' => 'Ya tienes una cuenta con :org',
             'exists_line1' => 'Alguien pidió registrarse en :org con esta dirección de correo electrónico, pero ya tiene una cuenta.',
             'exists_action' => 'Iniciar sesión',
@@ -347,6 +347,14 @@ return [
             'welcome_line1' => 'Tu registro con :org está completo. Establece tu contraseña a continuación para terminar de activar tu cuenta.',
             'welcome_app_access' => 'Se te ha dado acceso a estas aplicaciones: **:app_list**',
             'welcome_username' => 'Tu nombre de usuario es: :username',
+        ],
+        'org_user_registered' => [
+            'subject' => ':name se registró en tu organización',
+            'line1' => ':name (:email) ha creado una cuenta en :org mediante el enlace de registro.',
+            'username' => 'Su nombre de usuario es: :username',
+            'apps' => 'Se le ha dado acceso a: **:app_list**',
+            'action' => 'Ver usuario',
+            'turn_off' => 'Puedes dejar de recibir estos correos en Configuración > Registro.',
         ],
     ],
     'api' => [

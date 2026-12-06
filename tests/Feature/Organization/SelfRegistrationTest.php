@@ -118,6 +118,7 @@ it('is closed on every step unless an app opts in', function (array $switches) {
     $this->get($this->base.'/pending')->assertNotFound();
     $this->get($this->base.'/verify/'.$token)->assertNotFound();
     $this->post($this->base.'/verify/'.$token, registrationDetails())->assertRedirect($this->base);
+    $this->post($this->base.'/verify/'.$token.'/renew')->assertRedirect($this->base);
 
     Notification::assertNothingSent();
     expect(User::where('username', 'newperson')->exists())->toBeFalse();
@@ -290,14 +291,8 @@ it('opens the details form for a valid link and shows the address it was sent to
             ->where('token', $registration->plainToken));
 });
 
-it('sends an expired or unknown link back to the first step with an error', function (string $which) {
+it('sends a link we know nothing about back to the first step with an error', function () {
     $token = 'not-a-real-token';
-    if ($which === 'expired') {
-        $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
-        $registration->expires_at = now()->subMinute();
-        $registration->save();
-        $token = $registration->plainToken;
-    }
 
     $this->get($this->base.'/verify/'.$token)
         ->assertRedirect($this->base)
@@ -308,7 +303,7 @@ it('sends an expired or unknown link back to the first step with an error', func
         ->assertSessionHasErrors('email');
 
     expect(User::where('username', 'newperson')->exists())->toBeFalse();
-})->with(['expired', 'unknown']);
+});
 
 it('does not accept another organization\'s link', function () {
     $other = Organization::factory()->create(['slug' => 'other']);
@@ -779,9 +774,138 @@ it('does not make a second account for an address that got one while the link wa
         ->and(OrgUserRegistration::where('id', $registration->id)->exists())->toBeFalse();
 });
 
-// Finding 7: needs the page and the resend route from phase 1.
-it('says the link expired and offers a new one for the same address (finding 7)')
-    ->todo();
+// -- A link that ran out ------------------------------------------------------------------------------
+
+/** A registration whose link ran out a minute ago, as one that was just opened late. */
+function expiredRegistration(Organization $organization, string $email = 'new@example.com'): OrgUserRegistration
+{
+    $registration = OrgUserRegistration::generate($organization, $email);
+    OrgUserRegistration::whereKey($registration->id)->update(['expires_at' => now()->subMinute()]);
+
+    return $registration;
+}
+
+it('says so when the link ran out, and offers a new one to the same address', function () {
+    $registration = expiredRegistration($this->organization);
+
+    $this->get($this->base.'/verify/'.$registration->plainToken)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Auth/OrgRegisterExpired')
+            ->where('organization.slug', 'demo')
+            ->where('token', $registration->plainToken)
+            // Enough to know it, not to learn it
+            ->where('email', 'n***@example.com'));
+});
+
+it('sends someone whose link ran out while they filled the form in to the page that says so', function () {
+    $registration = expiredRegistration($this->organization);
+
+    $this->post($this->base.'/verify/'.$registration->plainToken, registrationDetails())
+        ->assertRedirect(route('public.org.register.verify', ['organization' => 'demo', 'token' => $registration->plainToken]));
+
+    expect(User::where('username', 'newperson')->exists())->toBeFalse();
+});
+
+it('sends a new link to the address the old one was for', function () {
+    $expired = expiredRegistration($this->organization);
+
+    $this->post($this->base.'/verify/'.$expired->plainToken.'/renew')
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('public.org.register.pending', ['organization' => 'demo']));
+
+    $new_token = null;
+    Notification::assertSentOnDemand(OrgRegistrationVerification::class, function ($notification, $channels, $notifiable) use (&$new_token) {
+        $new_token = $notification->token;
+
+        return $notifiable->routes['mail'] === 'new@example.com';
+    });
+
+    // The new link opens the form; the old one is gone, replaced by it
+    expect($new_token)->not->toBe($expired->plainToken)
+        ->and(OrgUserRegistration::where('email', 'new@example.com')->count())->toBe(1)
+        ->and(OrgUserRegistration::findByToken($this->organization, $expired->plainToken))->toBeNull();
+
+    $this->get($this->base.'/verify/'.$new_token)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Auth/OrgRegisterComplete')->where('email', 'new@example.com'));
+});
+
+it('tells the owner of an address that got an account meanwhile, in place of a new link', function () {
+    $expired = expiredRegistration($this->organization);
+    AccountManager::users($this->organization)->add([
+        'username' => 'someoneelse',
+        'first_name' => 'Someone',
+        'last_name' => 'Else',
+        'email' => 'new@example.com',
+        'password' => 'password',
+    ]);
+
+    $this->post($this->base.'/verify/'.$expired->plainToken.'/renew')
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('public.org.register.pending', ['organization' => 'demo']));
+
+    Notification::assertSentOnDemandTimes(OrgRegistrationExists::class, 1);
+    Notification::assertSentOnDemandTimes(OrgRegistrationVerification::class, 0);
+});
+
+it('does not renew a link that is still good', function () {
+    $registration = OrgUserRegistration::generate($this->organization, 'new@example.com');
+
+    $this->post($this->base.'/verify/'.$registration->plainToken.'/renew')
+        ->assertRedirect(route('public.org.register.verify', ['organization' => 'demo', 'token' => $registration->plainToken]));
+
+    Notification::assertNothingSent();
+});
+
+it('does not renew a link we know nothing about', function () {
+    $this->post($this->base.'/verify/not-a-real-token/renew')
+        ->assertRedirect($this->base)
+        ->assertSessionHasErrors(['email' => __('messages.org_registration.token_invalid')]);
+
+    Notification::assertNothingSent();
+});
+
+it('limits renewing in the same way as asking for a link', function () {
+    // Three emails an hour to one address, and the fourth asked for gets the usual answer and nothing
+    foreach (range(1, 4) as $i) {
+        $registration = expiredRegistration($this->organization);
+
+        $this->withServerVariables(['REMOTE_ADDR' => "10.0.3.{$i}"])
+            ->post($this->base.'/verify/'.$registration->plainToken.'/renew')
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('public.org.register.pending', ['organization' => 'demo']));
+    }
+
+    Notification::assertSentOnDemandTimes(OrgRegistrationVerification::class, 3);
+});
+
+it('counts renewing against the attempts from one IP address', function () {
+    foreach (range(1, 5) as $i) {
+        $registration = expiredRegistration($this->organization, "person{$i}@example.com");
+        $this->post($this->base.'/verify/'.$registration->plainToken.'/renew')->assertSessionHasNoErrors();
+    }
+
+    $registration = expiredRegistration($this->organization, 'person6@example.com');
+    $this->post($this->base.'/verify/'.$registration->plainToken.'/renew')->assertSessionHasErrors('email');
+
+    Notification::assertSentOnDemandTimes(OrgRegistrationVerification::class, 5);
+});
+
+it('does not send a new link to a full organization', function () {
+    AppRole::query()->update(['access_type' => 'standard']);
+    $this->app_instance->plan->updateSettings(['standard.max' => null]);
+    $this->app_instance->plan->save();
+    $this->organization->plan->updateSettings(['standard.max' => 1]);
+    $this->organization->plan->save();
+    User::where('username', 'demo')->update(['access_type' => 'standard']);
+    $registration = expiredRegistration($this->organization);
+
+    $this->post($this->base.'/verify/'.$registration->plainToken.'/renew')
+        ->assertSessionHasErrors(['email' => __('messages.org_registration.full')]);
+
+    Notification::assertNothingSent();
+});
 
 // Finding 7: registrations whose link ran out are removed, after a while.
 it('removes registrations that ran out more than a day ago and keeps the rest', function () {

@@ -2,8 +2,14 @@
 
 // Self-registration (/public/org/{slug}/register). How often the first step may be used.
 return [
+    // How long a verification link works, in minutes. The email and the page that follows say so from this
+    'link_minutes' => 60,
+
     // How long after a verification link has run out its registration is kept, in hours
     'prune_after_hours' => 24,
+
+    // How soon someone can ask for the same email again from the page that says it was sent, in seconds
+    'resend_cooldown_seconds' => 60,
 
     'throttle' => [
         // Per organization and IP address. Counted once an email is going to be sent, not for a

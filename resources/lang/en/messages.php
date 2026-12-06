@@ -347,7 +347,7 @@ return [
             'action' => 'Verify Email & Continue',
             'verify_apps' => 'Registering gives you access to: **:app_list**',
             'line2' => 'If you did not request this, you can safely ignore this email.',
-            'expiry' => 'This link will expire in 1 hour.',
+            'expiry' => 'This link will expire in :time.',
             'exists_subject' => 'You already have an account with :org',
             'exists_line1' => 'Someone asked to register with :org using this email address, but it already has an account.',
             'exists_action' => 'Sign in',
@@ -357,6 +357,14 @@ return [
             'welcome_line1' => 'Your registration with :org is complete. Set your password below to finish activating your account.',
             'welcome_app_access' => 'You have been given access to these apps: **:app_list**',
             'welcome_username' => 'Your username is: :username',
+        ],
+        'org_user_registered' => [
+            'subject' => ':name registered with your organization',
+            'line1' => ':name (:email) has made an account with :org through the registration link.',
+            'username' => 'Their username is: :username',
+            'apps' => 'They have been given access to: **:app_list**',
+            'action' => 'View user',
+            'turn_off' => 'You can stop these emails under Settings > Registration.',
         ],
     ],
     'api' => [

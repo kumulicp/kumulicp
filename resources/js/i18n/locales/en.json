@@ -76,11 +76,31 @@
     "orgRegisterClosedLine1": "Registering with this link is not open right now.",
     "orgRegisterClosedLine2": "If someone sent you this link, ask them whether it is still meant to work.",
     "orgRegisterPendingLine1": "We've sent a verification link to your email address. Click the link to complete your registration with {org}.",
-    "orgRegisterPendingLine2": "The link will expire in 1 hour. If you don't see the email, check your spam folder.",
+    "orgRegisterPendingLine2": "The link will expire in {time}. If you don't see the email, check your spam folder.",
+    "orgRegisterPendingSentTo": "We sent it to {email}. If that is not your address, try a different email.",
+    "orgRegisterPendingResend": "Send it again",
+    "orgRegisterPendingResendIn": "Send it again in {seconds}s",
     "orgRegisterPendingTryAgain": "Try a different email",
+    "orgRegisterExpiredTitle": "Link expired",
+    "orgRegisterExpiredHeading": "Your link to join {org} has expired",
+    "orgRegisterExpiredLine1": "The link in your email is only valid for an hour, and this one has run out.",
+    "orgRegisterExpiredLine2": "We can send a new one to {email}.",
+    "orgRegisterExpiredAction": "Send me a new link",
     "orgRegisterCompleteTitle": "Complete Registration - {org}",
     "orgRegisterCompleteHeading": "Complete Your Registration with {org}",
-    "orgRegisterCompleteSubmit": "Create Account"
+    "orgRegisterCompleteSubmit": "Create Account",
+    "loginHeading": "Log in to your account",
+    "loginSubheading": "Enter your email and password to continue.",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "backToLogin": "Back to login",
+    "recoverPasswordSubheading": "Enter the email address for your account and we'll send you a link to reset your password.",
+    "resetPasswordSubheading": "Choose a new password for your account.",
+    "signupHeading": "Create your account",
+    "signupSubheading": "Set up your login and account to get started.",
+    "accountSection": "Account",
+    "verifyEmailHeading": "Verify your email, {name}",
+    "welcomeUser": "Welcome, {name}!"
   },
   "common": {
     "cancel": "Cancel",
@@ -114,6 +134,25 @@
   "admin": {
     "instanceSettings": {
       "layersHelp": "How the value is chosen",
+      "features": {
+        "title": "Features",
+        "note": "What the plan says of each feature, and what this app has. An override gives this app something other than its plan says, and stays when the plan changes.",
+        "planSays": "The plan says",
+        "thisApp": "This app",
+        "apply": "Apply",
+        "billed": "Charged at the plan's price, {price}, while the app has it. An override does not waive it.",
+        "customerNote": "The customer sees it as read-only: set by your administrator. Reset gives their choice back ({choice}).",
+        "plan": {
+          "enabled": "On for every app",
+          "optional": "Optional",
+          "disabled": "Off"
+        },
+        "sources": {
+          "override": "Overridden",
+          "plan": "Plan",
+          "customer": "Customer's choice"
+        }
+      },
       "configuration": "Configuration",
       "layersTitle": "Which value an app uses",
       "layersNote": "The first one that has a value is used. Reset removes an override, so that the next one shows again. An override stays when the plan changes, even if it equals the plan's value today.",
@@ -127,6 +166,46 @@
       "system": "System",
       "systemNote": "What the system keeps for this app. It is shown to read, and is not changed here. Secrets are hidden.",
       "systemEmpty": "The system keeps nothing here.",
+      "yes": "Yes",
+      "no": "No",
+      "isSet": "Set",
+      "notSet": "Not set",
+      "systemOther": "Other keys",
+      "systemSections": {
+        "sso": "Single sign-on",
+        "availability": "Availability",
+        "maintenance": "Maintenance",
+        "pending": "Waiting for the app to answer",
+        "other": "Other"
+      },
+      "systemRows": {
+        "sso": {
+          "slug": "Slug",
+          "provider": "Provider",
+          "client": "Client ID",
+          "secret": "Client secret"
+        },
+        "availability": {
+          "since": "Unavailable since",
+          "previousStatus": "Status before",
+          "blockedAt": "API calls blocked since"
+        },
+        "maintenance": {
+          "enabled": "Maintenance page on"
+        },
+        "pending": {
+          "ldap": "Update the LDAP groups",
+          "storage": "Process every user's storage",
+          "plan_change": "Apply the plan change"
+        },
+        "other": {
+          "quiesced": "Stopped for a move",
+          "managedExternally": "Managed outside the control panel",
+          "storageQuota": "Storage quota",
+          "expandStorage": "Storage may be expanded",
+          "siteApiKey": "Site API key"
+        }
+      },
       "raw": "All of it as JSON, secrets removed",
       "undeclaredPins": "Overridden, and not declared by the app",
       "undeclaredPinsNote": "The app still reads these. They cannot be edited here until the app declares them.",
@@ -2346,7 +2425,9 @@
     "settingsHeader": "Account Settings",
     "slugMessage": "System name to identify your account. Must be lowercase and dashes only",
     "systemCheckFailed": "System Check Failed",
-    "checkName": "Check Name"
+    "checkName": "Check Name",
+    "systemCheckFailedHelp": "Fix the failed checks below, then reload this page to continue.",
+    "initialSetupSubheading": "Create the first administrator account to finish installing the control panel."
   },
   "components": {
     "adminSettings": {
@@ -2870,5 +2951,24 @@
     "openApp": "Open {name}",
     "getHelp": "Get help with this app",
     "viewAppTickets": "Tickets for this app"
+  },
+  "registrationSettings": {
+    "title": "Registration",
+    "subtitle": "People joining by themselves",
+    "linkTitle": "Registration link",
+    "linkDescription": "Share this link so people can join your organization themselves. It works while at least one app below gives access through it.",
+    "closed": "No app gives access through the link right now, so anyone who opens it is told registration is closed.",
+    "appsTitle": "What the link gives access to",
+    "appsDescription": "Each app decides for itself whether the link gives access to it. Change that on the app's own page.",
+    "appsEmpty": "No app can give access through the link. An app needs a plan that allows it and a default role for users.",
+    "included": "Included",
+    "notIncluded": "Not included",
+    "change": "Change",
+    "signupsTitle": "Signups",
+    "signupsDescription": "What happens when someone registers.",
+    "notifyLabel": "Tell administrators about new signups",
+    "notifyDescription": "Each administrator gets an email and a notification when someone joins using the link.",
+    "approvalLabel": "Ask an administrator to approve each signup",
+    "approvalDescription": "Someone who registers waits until an administrator approves them, and has no account before that."
   }
 }

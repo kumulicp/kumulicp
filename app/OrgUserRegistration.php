@@ -2,6 +2,7 @@
 
 namespace App;
 
+use Carbon\CarbonInterval;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -54,7 +55,7 @@ class OrgUserRegistration extends Model
         $record->organization_id = $organization->id;
         $record->email = $email;
         $record->token = self::hashToken($plain_token);
-        $record->expires_at = now()->addHour();
+        $record->expires_at = now()->addMinutes((int) config('registration.link_minutes'));
         $record->save();
         $record->plainToken = $plain_token;
 
@@ -69,6 +70,17 @@ class OrgUserRegistration extends Model
     public static function pruneExpired(int $grace_hours): int
     {
         return self::where('expires_at', '<', now()->subHours($grace_hours))->delete();
+    }
+
+    /**
+     * How long a link works, as the people it is for would say it ("1 hour"), in the language in use.
+     */
+    public static function lifetimeForHumans(): string
+    {
+        return CarbonInterval::minutes((int) config('registration.link_minutes'))
+            ->cascade()
+            ->locale(app()->getLocale())
+            ->forHumans();
     }
 
     public function isExpired(): bool

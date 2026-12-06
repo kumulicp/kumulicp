@@ -1,28 +1,18 @@
 <script setup>
 import BlankLayout from '@/layouts/BlankLayout.vue'
-import { Link } from '@inertiajs/vue3'
+import AuthCard from '@/components/AuthCard.vue'
+import { Head } from '@inertiajs/vue3'
 
 </script>
 <template>
   <Head>
     <title>{{ title }} - Control Panel</title>
   </Head>
-  <div class="row justify-center pt-5">
-    <va-card class="flex flex-col lg8">
-      <va-card-content class="py-5">
-        <div class="va-text-center justify-center">
-          <h1 class="va-h1">{{ title }}</h1>
-          <p v-if="message && status !== 500" class="mb-3">{{ message }}</p>
-          <p v-else>{{ description }}</p>
-          <Link href="/">
-            <va-button>
-                {{ $t('errors.goHome') }}
-            </va-button>
-          </Link>
-        </div>
-      </va-card-content>
-    </va-card>
-  </div>
+  <auth-card :icon="look.icon" :color="look.color" :title="title" :subtitle="message && status !== 500 ? message : description">
+    <va-button size="large" class="full-width" href="/">
+      {{ $t('errors.goHome') }}
+    </va-button>
+  </auth-card>
 </template>
 
 <script>
@@ -33,6 +23,14 @@ export default {
     message: String
   },
   computed: {
+    look () {
+      return {
+        503: { icon: 'construction', color: 'warning' },
+        500: { icon: 'error_outline', color: 'danger' },
+        404: { icon: 'travel_explore', color: 'primary' },
+        403: { icon: 'block', color: 'danger' }
+      }[this.status] || { icon: 'error_outline', color: 'danger' }
+    },
     title () {
       return {
         503: this.$t('errors.503title'),
