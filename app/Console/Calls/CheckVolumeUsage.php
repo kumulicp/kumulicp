@@ -7,15 +7,19 @@ use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
 use App\Integrations\ServerManagers\Kubernetes\API\VolumeClaims;
 use App\Integrations\ServerManagers\Kubernetes\API\VolumeUsage;
 use App\Server;
+use App\Support\Facades\Application;
 use App\Support\SettingsSnapshot;
+use App\Support\Volumes\VolumeSizing;
 use App\Support\Volumes\Volumes;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Notes how full each app's volumes are (docs/volume-sizing-plan.md, phase 1). It changes nothing about how a
- * volume is sized: it reads what the kubelets say, and keeps it on the volume (`used_gi`, and `measured_at`)
- * for the admin's page, so that what a week of it shows can set the sizing's numbers.
+ * Notes how full each app's volumes are, and grows the ones that are filling up (docs/volume-sizing-plan.md,
+ * phases 1 and 2). It reads what the kubelets say and keeps it on the volume (`used_gi`, and `measured_at`)
+ * for the admin's page. A volume that follows the quota whose claim is running short of free space, or is
+ * below what the app is guaranteed, is asked to be bigger while the app runs (VolumeSizing), never past what
+ * the subscription allows. Nothing here makes a volume smaller or changes what a release is given.
  *
  * A server that does not answer, or does not allow the read, is logged and left: the others go on. A volume
  * that is not found among what the nodes report (the app is stopped, or its storage class is not measured)
@@ -81,7 +85,8 @@ class CheckVolumeUsage
         }
 
         $namespace = $chart->namespace();
-        $claims = (new VolumeClaims($reader->api()))->resolve(Volumes::for($app_instance), $namespace, (string) $chart->chartName());
+        $volumes = Volumes::for($app_instance);
+        $claims = (new VolumeClaims($reader->api()))->resolve($volumes, $namespace, (string) $chart->chartName());
         $writes = [];
 
         foreach ($claims as $name => $claim) {
@@ -95,8 +100,46 @@ class CheckVolumeUsage
 
         if ($writes) {
             SettingsSnapshot::apply($app_instance, $writes);
+            $this->grow($app_instance, $reader, $volumes, $claims, $namespace, $writes);
         }
 
         return intdiv(count($writes), 2);
+    }
+
+    /**
+     * @param  array<string, string|null>  $claims  by volume
+     * @param  array<string, mixed>  $writes  what was just kept: `volumes.<name>.used_gi` is how full each is
+     */
+    private function grow(AppInstance $app_instance, VolumeUsage $reader, Volumes $volumes, array $claims, string $namespace, array $writes): void
+    {
+        $storage = Application::instance($app_instance)->storage();
+        $floor = $storage->guaranteedStorage();
+        $ceiling = $storage->calculateTotalAppStorage();
+        $growth = new ClaimGrowth($app_instance->organization, $app_instance->web_server, $reader->api());
+        $sizing = VolumeSizing::fromConfig();
+
+        foreach ($claims as $name => $claim) {
+            $used = $writes["volumes.{$name}.".ClaimGrowth::USED] ?? null;
+
+            // Only a volume that follows the quota: the others have the size they were given
+            if ($claim === null || $used === null || ! $volumes->get($name)->followsQuota()) {
+                continue;
+            }
+
+            $found = $growth->find($claim, $namespace);
+            $target = $found === null ? null : $sizing->target($used, (int) ClaimGrowth::requested($found), $floor, $ceiling);
+
+            if ($target === null) {
+                continue;
+            }
+
+            // What a release is given is kept first, so that one that comes before the claim is grown is not asked
+            // to make it smaller, which a claim can't be; and put back when the cluster does not take the size
+            $before = SettingsSnapshot::apply($app_instance, ["volumes.{$name}.size" => $target]);
+
+            if (! $growth->resize($app_instance, $name, $claim, $target, $namespace)) {
+                SettingsSnapshot::restore($app_instance, $before);
+            }
+        }
     }
 }
