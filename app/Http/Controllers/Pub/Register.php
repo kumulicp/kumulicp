@@ -6,6 +6,7 @@ use App\Exceptions\RegisteredUserNotCreated;
 use App\Http\Controllers\Controller;
 use App\Notifications\OrgRegistrationExists;
 use App\Notifications\OrgRegistrationVerification;
+use App\Notifications\OrgUserSelfRegistered;
 use App\Organization;
 use App\OrgUserRegistration;
 use App\Rules\UserNotExists;
@@ -347,7 +348,80 @@ class Register extends Controller
             return back()->withErrors(['registration' => __('messages.org_registration.failed')]);
         }
 
+        $this->tellAdmins($organization, $user);
+
         return redirect()->route('public.password.set', ['code' => $code->code]);
+    }
+
+    /**
+     * Tells the administrators about the new account, when the organization asked to be told. This
+     * is after everything that can fail has worked: the account exists whether or not anyone can be
+     * told, so a problem here is reported but never undoes the registration.
+     */
+    private function tellAdmins(Organization $organization, UserManager $user): void
+    {
+        if (! $organization->setting('registration.notify_admins')) {
+            return;
+        }
+
+        try {
+            $organization->notifyAdmins(new OrgUserSelfRegistered(
+                $organization->name,
+                (string) $user->attribute('username'),
+                trim($user->attribute('first_name').' '.$user->attribute('last_name')),
+                (string) $user->attribute('email'),
+                collect($user->allUserApps())->map(fn ($app) => $app->label)->implode(', '),
+            ));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * Takes away what createUser made before it failed. Each part is tried whatever happens to the
+     * others, and what goes wrong is reported, since there is nobody to show it to.
+     */
+    private function undoUser(Organization $organization, string $username, Carbon $started, ?UserManager $user, ?NewUserCode $code, ?SuborgUser $suborg_user, bool $announced): void
+    {
+        $attempt = function (callable $step): void {
+            try {
+                $step();
+            } catch (Throwable $e) {
+                report($e);
+            }
+        };
+
+        $attempt(fn () => $suborg_user?->delete());
+        $attempt(fn () => $code?->delete());
+
+        // add() can fail after the user exists. Nobody had this username a moment ago (it was checked
+        // under the lock), so one that is there now is the one that was being made
+        $attempt(function () use (&$user, $organization, $username) {
+            $found = $user ?? AccountManager::users($organization)->find($username);
+
+            if ($found instanceof UserManager) {
+                $user = $found;
+            }
+        });
+
+        if ($user) {
+            // Whatever listened to the user being created is told they are gone, as when an administrator
+            // removes someone
+            if ($announced) {
+                $attempt(fn () => event(new DeletingUser($user)));
+            }
+            $attempt(fn () => $user->delete());
+            if ($announced) {
+                $attempt(fn () => event(new UserDeleted($organization)));
+            }
+        }
+
+        // The database account manager only soft-deletes, which would keep the username and address taken
+        $attempt(fn () => User::withTrashed()
+            ->where('username', $username)
+            ->where('organization_id', $organization->id)
+            ->where('deleted_at', '>=', $started)
+            ->forceDelete());
     }
 
     /**

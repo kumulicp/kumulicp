@@ -348,6 +348,14 @@ return [
             'welcome_app_access' => 'Se te ha dado acceso a estas aplicaciones: **:app_list**',
             'welcome_username' => 'Tu nombre de usuario es: :username',
         ],
+        'org_user_registered' => [
+            'subject' => ':name se registró en tu organización',
+            'line1' => ':name (:email) ha creado una cuenta en :org mediante el enlace de registro.',
+            'username' => 'Su nombre de usuario es: :username',
+            'apps' => 'Se le ha dado acceso a: **:app_list**',
+            'action' => 'Ver usuario',
+            'turn_off' => 'Puedes dejar de recibir estos correos en Configuración > Registro.',
+        ],
     ],
     'api' => [
         'nextcloud' => [
