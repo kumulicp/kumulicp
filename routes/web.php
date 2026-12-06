@@ -460,6 +460,11 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
             Route::get('', 'Account\Organization@index')->name('settings.organization');
             Route::put('', 'Account\Organization@update')->name('settings.organization.update');
         });
+        // Registering oneself is for a hosting provider's organizations, like the plans it is part of
+        Route::prefix('registration')->middleware('tenancy:multi')->group(function () {
+            Route::get('', 'Account\RegistrationSettings@show')->name('organization.settings.registration');
+            Route::put('', 'Account\RegistrationSettings@update')->name('organization.settings.registration.update');
+        });
         Route::prefix('suborganizations')->middleware(['toggle:sub-organizations', 'tenancy:multi'])->group(function () {
             Route::get('', 'Account\Organization\Suborganization@index')->name('settings.suborganizations');
             Route::post('', 'Account\Organization\Suborganization@store')->name('settings.suborganizations.store');

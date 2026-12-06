@@ -2913,5 +2913,24 @@
     "openApp": "Abrir {name}",
     "getHelp": "Obtener ayuda con esta aplicación",
     "viewAppTickets": "Tickets de esta aplicación"
+  },
+  "registrationSettings": {
+    "title": "Registro",
+    "subtitle": "Personas que se unen por sí mismas",
+    "linkTitle": "Enlace de registro",
+    "linkDescription": "Comparte este enlace para que las personas se unan a tu organización por sí mismas. Funciona mientras al menos una aplicación de abajo dé acceso con él.",
+    "closed": "Ninguna aplicación da acceso con el enlace en este momento, así que quien lo abra verá que el registro está cerrado.",
+    "appsTitle": "A qué da acceso el enlace",
+    "appsDescription": "Cada aplicación decide por sí misma si el enlace da acceso a ella. Cámbialo en la página de la propia aplicación.",
+    "appsEmpty": "Ninguna aplicación puede dar acceso con el enlace. Una aplicación necesita un plan que lo permita y un rol predeterminado para usuarios.",
+    "included": "Incluida",
+    "notIncluded": "No incluida",
+    "change": "Cambiar",
+    "signupsTitle": "Registros",
+    "signupsDescription": "Qué ocurre cuando alguien se registra.",
+    "notifyLabel": "Avisar a los administradores de los nuevos registros",
+    "notifyDescription": "Cada administrador recibe un correo y una notificación cuando alguien se une con el enlace.",
+    "approvalLabel": "Pedir a un administrador que apruebe cada registro",
+    "approvalDescription": "Quien se registra espera a que un administrador lo apruebe, y no tiene cuenta antes de eso."
   }
 }
