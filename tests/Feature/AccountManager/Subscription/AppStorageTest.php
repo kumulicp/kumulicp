@@ -7,9 +7,8 @@ use App\User;
 use Illuminate\Support\Facades\Event;
 use Tests\Support\TestSupports;
 
-it('calculates total app instance storage', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('calculates total app instance storage', function (string $plan_type) {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -32,12 +31,11 @@ it('calculates total app instance storage', function (string $driver, string $pl
 
     expect(Application::instance($demoApp)->storage()->calculateTotalAppStorage())->toBe(8);
     expect(Application::instance($demoApp)->storage()->totalAppStorage())->toBe(8);
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('calculates standard and basic user storage', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
+it('calculates standard and basic user storage', function (string $plan_type) {
     $this->withoutExceptionHandling();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -63,11 +61,10 @@ it('calculates standard and basic user storage', function (string $driver, strin
 
     grantPermission('testing1', $demoApp->id, ['demo_role']);
     expect(AccountManager::users()->find('testing1')->appStorage($demoApp))->toBe($plan_type === 'package' ? 1 : 2);
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('updates total app storage when switching between plan types', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('updates total app storage when switching between plan types', function () {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -87,7 +84,7 @@ it('updates total app storage when switching between plan types', function (stri
     // Switch to package-type plan: base storage=2, standard user storage=2
     $support->setSubscription($admin->organization, $support->base_2, $support->demo_app_2, $demoApp);
     expect(Application::instance($demoApp)->storage()->calculateTotalAppStorage())->toBe(4); // base=2 + user=2
-})->with('account_manager_drivers');
+});
 
 it('dispatches a storage update scoped to the specific user and app when additional storage changes', function (string $driver) {
     setupAccountManagerDriver($driver);

@@ -131,16 +131,15 @@ All files under `tests/Feature/AccountManager/` automatically get `TestCase`, `R
 ```php
 use Tests\Support\TestSupports;
 
-// Runs twice: once with 'db' (skips), once with 'ldap'.
-it('creates a group', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver); // must come before seed()
+// LDAP-only: runs once, against LDAP. No driver dataset, so no skipped 'db' run.
+it('creates a group', function () {
+    setupAccountManagerDriver('ldap'); // must come before seed()
     $support = new TestSupports;
     $support->seed();
     $support->addUsers();
 
     // assertions...
-})->with('account_manager_drivers');
+});
 
 // Runs twice: once with 'db', once with 'ldap' — both iterations pass.
 it('authenticates users via login screen', function (string $driver) {
@@ -156,17 +155,16 @@ it('authenticates users via login screen', function (string $driver) {
 
 **Global helpers** (defined in `tests/Pest.php`):
 - `setupAccountManagerDriver(string $driver)` — swaps the `account_manager` singleton. Always call before `seed()` because `seed()` reads the driver env var to handle LDAP teardown.
-- `skipUnlessDriver(string $required, ?string $driver = null)` — marks the test skipped when the active driver isn't `$required`. Omit `$driver` to read from the env var (useful in non-parameterized tests); pass `$driver` explicitly when using `->with('account_manager_drivers')`.
-- Dataset `'account_manager_drivers'` — resolves to `['db', 'ldap']`.
+- `skipUnlessDriver(string $required, ?string $driver = null)` — marks the test skipped when the active driver isn't `$required`, reading the configured driver. Only for tests that don't pick a driver themselves; never pair it with `->with('account_manager_drivers')`.
+- Dataset `'account_manager_drivers'` — resolves to `['db', 'ldap']`. Use it only when the test passes on both drivers.
 
 ### Subscription tests with full setup
 
 Subscription tests that need LDAP inline their own setup so `setupAccountManagerDriver` can run before `seed()`:
 
 ```php
-it('enforces a limit', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('enforces a limit', function () {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -178,7 +176,7 @@ it('enforces a limit', function (string $driver) {
     $demoApp = $support->demo_app->instances()->first();
 
     // assertions using $support, $admin, $demoApp...
-})->with('account_manager_drivers');
+});
 ```
 
 Subscription tests that only use the db driver stay in `tests/Feature/Subscription/` and use the global `beforeEach` via `$this->support`, `$this->user`, `$this->demoApp`.
@@ -187,6 +185,6 @@ Subscription tests that only use the db driver stay in `tests/Feature/Subscripti
 
 1. **Always call `setupAccountManagerDriver()` before `seed()`** — the driver env var must be set before seeding so the correct backend is used.
 2. **LDAP is cleaned up in teardown, not setup** — `TestSupports::cleanLdap()` deletes the `demo` and `testing` LDAP orgs after each test so no traces are left behind. This happens automatically via a scoped `afterEach` in `Feature/AccountManager/`. Do not add setup-time LDAP cleanup.
-3. **LDAP-only operations** must start with `skipUnlessDriver('ldap', $driver)` and use `->with('account_manager_drivers')` — the `db` iteration emits a clean skip rather than a failure.
-4. **Do not use `beforeEach` to skip based on driver** — the old pattern of `if (env('ACCOUNTMANAGER_DRIVER') !== 'ldap') { $this->markTestSkipped(...); }` in `beforeEach` is replaced by `skipUnlessDriver('ldap', $driver)` + `->with('account_manager_drivers')`.
+3. **LDAP-only operations** call `setupAccountManagerDriver('ldap')` and take no driver dataset — a `db` run that only skips is wasted. Use `->with('account_manager_drivers')` only when the test passes on both drivers.
+4. **Do not use `beforeEach` to skip based on driver** — the old pattern of `if (env('ACCOUNTMANAGER_DRIVER') !== 'ldap') { $this->markTestSkipped(...); }` in `beforeEach` is replaced by setting the driver in the test with `setupAccountManagerDriver('ldap')`.
 5. **New account manager tests go in `tests/Feature/AccountManager/`** — picked up automatically by the `AccountManagerLdap` suite.

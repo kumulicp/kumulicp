@@ -5,9 +5,8 @@ use App\Support\Facades\AccountManager;
 use App\User;
 use Tests\Support\TestSupports;
 
-it('tracks app role access types', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('tracks app role access types', function () {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -28,4 +27,4 @@ it('tracks app role access types', function (string $driver) {
 
     expect($user->canAccessApp($demoApp))->toBeTrue();
     expect($user->appUserAccessType($demoApp))->toBe('standard');
-})->with('account_manager_drivers');
+});

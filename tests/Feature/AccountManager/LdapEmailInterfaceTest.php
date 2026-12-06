@@ -20,9 +20,9 @@ use Tests\Support\TestSupports;
  *
  * @return array{LdapEmailInterface, \App\Organization, OrgDomain, OrgDomain}
  */
-function ldapEmailFixtures(string $driver): array
+function ldapEmailFixtures(): array
 {
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->addUsers();
@@ -47,9 +47,8 @@ function ldapEmailFixtures(string $driver): array
     ];
 }
 
-it('keeps the quota unit when a mailbox is updated and hashes its password with SHA-512 crypt', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    [$interface, $organization, $domain] = ldapEmailFixtures($driver);
+it('keeps the quota unit when a mailbox is updated and hashes its password with SHA-512 crypt', function () {
+    [$interface, $organization, $domain] = ldapEmailFixtures();
     $dn = Dn::create($organization, 'emails', 'jane@example.com');
 
     $interface->addEmail($domain, 'Jane', 'jane', 'Passw0rd!');
@@ -65,22 +64,20 @@ it('keeps the quota unit when a mailbox is updated and hashes its password with 
         ->and($updated->getFirstAttribute('displayName'))->toBe('Jane Doe')
         ->and($updated->getFirstAttribute('userPassword'))->toStartWith('{CRYPT}$6$')
         ->and($updated->getFirstAttribute('userPassword'))->not->toBe($created->getFirstAttribute('userPassword'));
-})->with('account_manager_drivers');
+});
 
-it('lists only the mailboxes at exactly the domain, not ones whose domain merely ends the same', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    [$interface, , $domain, $other_domain] = ldapEmailFixtures($driver);
+it('lists only the mailboxes at exactly the domain, not ones whose domain merely ends the same', function () {
+    [$interface, , $domain, $other_domain] = ldapEmailFixtures();
 
     $interface->addEmail($domain, 'Jane', 'jane', 'Passw0rd!');
     $interface->addEmail($other_domain, 'Jo', 'jo', 'Passw0rd!');
 
     expect(array_column($interface->emailList($domain), 'email'))->toBe(['jane@example.com'])
         ->and(array_column($interface->emailList($other_domain), 'email'))->toBe(['jo@myexample.com']);
-})->with('account_manager_drivers');
+});
 
-it('makes a user\'s own entry a mailbox and turns it back into a plain user', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    [$interface, $organization, $domain] = ldapEmailFixtures($driver);
+it('makes a user\'s own entry a mailbox and turns it back into a plain user', function () {
+    [$interface, $organization, $domain] = ldapEmailFixtures();
     $user = AccountManager::users()->find('testing1');
     $dn = Dn::create($organization, 'users', 'testing1');
     $classes = fn () => array_map('strtolower', LdapUser::find($dn)->getAttribute('objectclass'));
@@ -103,20 +100,18 @@ it('makes a user\'s own entry a mailbox and turns it back into a plain user', fu
         ->and($plain->getAttribute('mailstoragedirectory') ?? [])->toBe([])
         ->and($classes())->not->toContain('postfixbookmailaccount')
         ->and($plain->getFirstAttribute('mail'))->toBe('testing1@example.com');
-})->with('account_manager_drivers');
+});
 
-it('refuses to make a mailbox of a user that is not in the directory', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    [$interface, $organization, $domain] = ldapEmailFixtures($driver);
+it('refuses to make a mailbox of a user that is not in the directory', function () {
+    [$interface, $organization, $domain] = ldapEmailFixtures();
     $user = AccountManager::users()->find('testing1');
     LdapUser::find(Dn::create($organization, 'users', 'testing1'))->delete();
 
     expect(fn () => $interface->createUserEmail($user, $domain))->toThrow(RuntimeException::class);
-})->with('account_manager_drivers');
+});
 
-it('hosts the address a user already signs in with without changing their email', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    [, $organization, $domain] = ldapEmailFixtures($driver);
+it('hosts the address a user already signs in with without changing their email', function () {
+    [, $organization, $domain] = ldapEmailFixtures();
     $user = AccountManager::users()->find('testing1');
     $dn = Dn::create($organization, 'users', 'testing1');
     $mailboxes = app(MailboxService::class);
@@ -129,11 +124,10 @@ it('hosts the address a user already signs in with without changing their email'
         ->and($mailbox->fresh()->swapped_at)->toBeNull()
         ->and($entry->getFirstAttribute('mail'))->toBe('testing1@example.com')
         ->and(array_map('strtolower', $entry->getAttribute('objectclass')))->toContain('postfixbookmailaccount');
-})->with('account_manager_drivers');
+});
 
-it('switches a user to an organization address, moving their email to the recovery email, and switches back', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    [, $organization, , $other_domain] = ldapEmailFixtures($driver);
+it('switches a user to an organization address, moving their email to the recovery email, and switches back', function () {
+    [, $organization, , $other_domain] = ldapEmailFixtures();
     $user = AccountManager::users()->find('testing1');
     $dn = Dn::create($organization, 'users', 'testing1');
     $mailboxes = app(MailboxService::class);
@@ -155,11 +149,10 @@ it('switches a user to an organization address, moving their email to the recove
     expect($back->getFirstAttribute('mail'))->toBe('testing1@example.com')
         ->and(array_map('strtolower', $back->getAttribute('objectclass')))->not->toContain('postfixbookmailaccount')
         ->and($mailbox->fresh()->status)->toBe(Mailbox::PENDING);
-})->with('account_manager_drivers');
+});
 
-it('treats a user whose access type is standard as one who may be given an organization address', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    ldapEmailFixtures($driver);
+it('treats a user whose access type is standard as one who may be given an organization address', function () {
+    ldapEmailFixtures();
     $user = AccountManager::users()->find('testing1');
 
     $user->update(['access_type' => 'standard']);
@@ -167,4 +160,4 @@ it('treats a user whose access type is standard as one who may be given an organ
 
     expect(AccountManager::users()->find('testing1')->isUserAccessType('standard'))->toBeTrue()
         ->and(AccountManager::users()->find('testing1')->isUserAccessType('basic'))->toBeFalse();
-})->with('account_manager_drivers');
+});

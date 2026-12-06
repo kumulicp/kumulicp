@@ -12,9 +12,8 @@ use App\User;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\TestSupports;
 
-it('only requests a storage update for the app whose access type actually changed', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('only requests a storage update for the app whose access type actually changed', function () {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
 
@@ -81,4 +80,4 @@ it('only requests a storage update for the app whose access type actually change
     // Permission sync itself still runs for both apps regardless of storage impact.
     $permission_dispatches = collect($dispatched)->where('action', 'process_permissions')->pluck('app_instance_id')->sort()->values();
     expect($permission_dispatches->all())->toBe(collect([$appA->id, $appB->id])->sort()->values()->all());
-})->with('account_manager_drivers');
+});

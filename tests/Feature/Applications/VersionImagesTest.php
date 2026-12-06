@@ -6,7 +6,6 @@ use App\AppVersion;
 use App\AppVersionImage;
 use App\RepoSecret;
 use App\Updates\ShadowedImages;
-use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->application = Application::factory()->create();
@@ -172,68 +171,6 @@ it('includes the digest in the reference', function () {
     expect($image->reference())->toBe('ghcr.io/element-hq/synapse:v1.2.3@sha256:abc123');
 });
 
-it('backfills a primary image for versions that existed before the table', function () {
-    $secret = RepoSecret::factory()->create();
-
-    // Written straight to the table, as versions were before any of this existed
-    $with_image = DB::table('app_versions')->insertGetId([
-        'application_id' => $this->application->id,
-        'name' => '28.0.0',
-        'status' => 'active',
-        'roles' => '[]',
-        'settings' => json_encode(['image_repo_name' => 'library/nextcloud', 'image_registry' => 'docker.io']),
-        'image_registry_id' => $secret->id,
-    ]);
-    $without_image = DB::table('app_versions')->insertGetId([
-        'application_id' => $this->application->id,
-        'name' => '1.0',
-        'status' => 'deactivated',
-        'roles' => '[]',
-        'settings' => json_encode(['chart_version' => '1.1.1']),
-    ]);
-    $blank_image = DB::table('app_versions')->insertGetId([
-        'application_id' => $this->application->id,
-        'name' => '2.0',
-        'status' => 'deactivated',
-        'roles' => '[]',
-        'settings' => json_encode(['image_repo_name' => ' ']),
-    ]);
-    $no_settings = DB::table('app_versions')->insertGetId([
-        'application_id' => $this->application->id,
-        'name' => '3.0',
-        'status' => 'deactivated',
-        'roles' => '[]',
-        'settings' => null,
-    ]);
-
-    AppVersionImage::query()->delete();
-
-    $migration = require base_path('database/migrations/2026_11_16_000000_create_app_version_images_table.php');
-    $backfill = new ReflectionMethod($migration, 'backfill');
-    $backfill->invoke($migration);
-
-    $images = AppVersionImage::all();
-
-    expect($images)->toHaveCount(1);
-
-    $image = $images->first();
-
-    expect($image->app_version_id)->toBe($with_image)
-        ->and($image->key)->toBe('primary')
-        ->and($image->role)->toBe('primary')
-        ->and($image->repository)->toBe('library/nextcloud')
-        ->and($image->registry)->toBe('docker.io')
-        ->and($image->tag)->toBe('28.0.0')
-        ->and($image->registry_secret_id)->toBe($secret->id)
-        ->and($image->tag_from_version_name)->toBeTrue()
-        ->and($image->values_path)->toBe('image')
-        ->and($image->update_policy)->toBe('track');
-
-    expect(AppVersionImage::where('app_version_id', $without_image)->exists())->toBeFalse()
-        ->and(AppVersionImage::where('app_version_id', $blank_image)->exists())->toBeFalse()
-        ->and(AppVersionImage::where('app_version_id', $no_settings)->exists())->toBeFalse();
-});
-
 // ─── What a chart is given ───────────────────────────────────────────────────
 
 it('writes only the components the version overrides, not its primary image, the chart\'s own or jobs\'', function () {
@@ -316,30 +253,6 @@ it('counts the versions that use a registry secret through one of their images',
 });
 
 // ─── Nextcloud's imaginary image ─────────────────────────────────────────────
-
-it('gives every existing Nextcloud version its imaginary image, once, and no other app', function () {
-    $nextcloud = Application::factory()->create(['slug' => 'nextcloud']);
-    $first = AppVersion::factory()->create(['application_id' => $nextcloud->id, 'name' => '33.0.1']);
-    $second = AppVersion::factory()->create(['application_id' => $nextcloud->id, 'name' => '33.0.2']);
-    $other = AppVersion::factory()->create(['application_id' => $this->application->id]);
-
-    $migration = require base_path('database/migrations/2026_11_16_000001_add_imaginary_image_to_nextcloud_versions.php');
-    $migration->up();
-    $migration->up();
-
-    $image = $first->fresh()->images->firstWhere('key', 'imaginary');
-
-    expect($image->role)->toBe('component')
-        ->and($image->source)->toBe('override')
-        ->and($image->registry)->toBe('docker.io')
-        ->and($image->repository)->toBe('nextcloud/aio-imaginary')
-        ->and($image->tag)->toBe('20261109_101109')
-        ->and($image->values_path)->toBe('imaginary.image')
-        ->and($image->tag_from_version_name)->toBeFalse()
-        ->and($second->fresh()->images->where('key', 'imaginary'))->toHaveCount(1)
-        ->and($other->fresh()->images)->toHaveCount(0)
-        ->and(AppVersionImage::where('key', 'imaginary')->count())->toBe(2);
-});
 
 it('recommends the imaginary image the migration gave existing versions', function () {
     $recommended = (new App\Integrations\Applications\Nextcloud\NextcloudProfile)->recommendations()['images'][0];

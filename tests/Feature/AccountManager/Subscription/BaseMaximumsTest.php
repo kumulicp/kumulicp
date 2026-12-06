@@ -4,11 +4,10 @@ use App\Support\Facades\AccountManager;
 use App\User;
 use Tests\Support\TestSupports;
 
-it('enforces max standard user limit', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
+it('enforces max standard user limit', function (string $plan_type) {
     $this->withoutExceptionHandling();
     $this->followingRedirects();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -34,11 +33,10 @@ it('enforces max standard user limit', function (string $driver, string $plan_ty
 
     grantPermission('testing2', $demoApp->id, ['demo_role']);
     expect(AccountManager::users()->find('testing2')->canAccessApp($demoApp))->toBeTrue();
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('enforces max additional storage limit', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('enforces max additional storage limit', function (string $plan_type) {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -64,13 +62,12 @@ it('enforces max additional storage limit', function (string $driver, string $pl
 
     setAdditionalStorage('testing2', $demoApp->id, 100);
     expect(AccountManager::users()->find('testing2')->appStorage($demoApp))->toBe($user_storage);
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('enforces max basic user limit', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
+it('enforces max basic user limit', function (string $plan_type) {
     $this->withoutExceptionHandling();
     $this->followingRedirects();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -96,13 +93,12 @@ it('enforces max basic user limit', function (string $driver, string $plan_type)
     grantPermission('testing2', $demoApp->id, ['basic_demo_role']);
     expect(AccountManager::users()->find('testing2')->canAccessApp($demoApp))->toBeTrue();
     expect(AccountManager::users()->find('testing2')->appUserAccessType($demoApp))->toBe('basic');
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('updates user maximums when switching between plan types', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
+it('updates user maximums when switching between plan types', function () {
     $this->withoutExceptionHandling();
     $this->followingRedirects();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -129,4 +125,4 @@ it('updates user maximums when switching between plan types', function (string $
     // granted by raising the limit — it must be re-requested.
     grantPermission('testing2', $demoApp->id, ['demo_role']);
     expect(AccountManager::users()->find('testing2')->canAccessApp($demoApp))->toBeTrue();
-})->with('account_manager_drivers');
+});

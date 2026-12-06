@@ -137,11 +137,10 @@ expect()->extend('toBeOne', function () {
 | Account Manager Driver Helpers
 |--------------------------------------------------------------------------
 |
-| Tests under tests/Feature/AccountManager/ run against both the 'db' and
-| 'ldap' account manager drivers using the 'account_manager_drivers' dataset.
-| Operations that are only supported by one driver should call
-| skipUnlessDriver() at the top of the test to emit a clean skip rather
-| than a failure.
+| Tests under tests/Feature/AccountManager/ that pass on both drivers use the
+| 'account_manager_drivers' dataset. Operations only one driver supports
+| call setupAccountManagerDriver('ldap') themselves and take no dataset, so
+| they don't add a skipped run for the other driver.
 |
 */
 

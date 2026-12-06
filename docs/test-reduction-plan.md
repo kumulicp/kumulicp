@@ -106,3 +106,12 @@ Work through the suite one directory per PR so each diff is reviewable.
 - The 3 CSP tests → 1 test.
 - The 4 account-creation failure tests → 1 test ("rolls back and leaves the link usable").
 - The 3 prune tests + "is scheduled" → 1 prune test with a dataset; the schedule test goes (R10).
+
+## Progress
+
+### PR 1: driver datasets and shipped migrations (done)
+- **R9:** 29 LDAP-only tests in `Feature/AccountManager` no longer take `account_manager_drivers` and call `setupAccountManagerDriver('ldap')` themselves. This removes 38 runs that only ever skipped. Coverage is unchanged. The skill and the `tests/Pest.php` notes now describe this pattern.
+- **R10:** Removed 13 tests that check data migrations already in 0.6.1: `tests/Feature/Migrations/*` (8), `Catalog/ApplicationSourceMigrationTest` (1), and the backfill tests in `ApplicationSourceTest`, `VersionImagesTest` (2) and `SelfRegistrationTest`. The `volumes:migrate` command test stays, because operators can still run that command.
+- Net: 51 fewer runs.
+
+Note: the counts in "Where we are" only include Pest `it()/test()`. Some older files use PHPUnit-style `function test_*` methods, and those count too.

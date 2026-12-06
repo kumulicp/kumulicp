@@ -30,7 +30,6 @@ use App\Support\Facades\Settings;
 use App\SuborgUser;
 use App\User;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -467,23 +466,6 @@ it('carries the token as plain text, as a queued notification is rebuilt without
     $notification = new OrgRegistrationVerification($this->organization, 'the-token');
 
     expect(unserialize(serialize($notification))->token)->toBe('the-token');
-});
-
-it('hashes the tokens that are stored already, so that the links already sent keep working', function () {
-    $migration = require base_path('database/migrations/2026_12_01_000000_hash_org_user_registration_tokens.php');
-    DB::table('org_user_registrations')->insert([
-        'organization_id' => $this->organization->id,
-        'email' => 'before@example.com',
-        'token' => str_repeat('a', 64),
-        'expires_at' => now()->addHour(),
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
-    $migration->up();
-
-    expect(OrgUserRegistration::where('token', str_repeat('a', 64))->exists())->toBeFalse()
-        ->and(OrgUserRegistration::findByToken($this->organization, str_repeat('a', 64))?->email)->toBe('before@example.com');
 });
 
 it('knows when a registration has expired', function () {

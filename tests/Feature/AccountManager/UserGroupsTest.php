@@ -5,9 +5,8 @@ use App\User;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\TestSupports;
 
-it('user groups page loads', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('user groups page loads', function () {
+    setupAccountManagerDriver('ldap');
     Queue::fake();
     $support = new TestSupports;
     $support->seed();
@@ -26,11 +25,10 @@ it('user groups page loads', function (string $driver) {
         ->has('user')
         ->has('groups')
     );
-})->with('account_manager_drivers');
+});
 
-it('user groups page includes current group memberships', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('user groups page includes current group memberships', function () {
+    setupAccountManagerDriver('ldap');
     Queue::fake();
     $support = new TestSupports;
     $support->seed();
@@ -47,11 +45,10 @@ it('user groups page includes current group memberships', function (string $driv
         ->component('Organization/Users/UserGroups')
         ->where('user.groups', fn ($groups) => collect($groups)->pluck('slug')->contains($group_name))
     );
-})->with('account_manager_drivers');
+});
 
-it('can add a user to a group', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('can add a user to a group', function () {
+    setupAccountManagerDriver('ldap');
     Queue::fake();
     $support = new TestSupports;
     $support->seed();
@@ -67,11 +64,10 @@ it('can add a user to a group', function (string $driver) {
     $response->assertRedirect('/users/demo/groups');
     expect(AccountManager::users()->find('demo')->listGroups()->pluck('slug')->all())
         ->toContain($group_name);
-})->with('account_manager_drivers');
+});
 
-it('can remove a user from a group', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('can remove a user from a group', function () {
+    setupAccountManagerDriver('ldap');
     Queue::fake();
     $support = new TestSupports;
     $support->seed();
@@ -88,11 +84,10 @@ it('can remove a user from a group', function (string $driver) {
     $response->assertRedirect('/users/demo/groups');
     expect(AccountManager::users()->find('demo')->listGroups()->pluck('slug')->all())
         ->not->toContain($group_name);
-})->with('account_manager_drivers');
+});
 
-it('add and remove do not affect other group memberships', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('add and remove do not affect other group memberships', function () {
+    setupAccountManagerDriver('ldap');
     Queue::fake();
     $support = new TestSupports;
     $support->seed();
@@ -113,4 +108,4 @@ it('add and remove do not affect other group memberships', function (string $dri
     $slugs = AccountManager::users()->find('demo')->listGroups()->pluck('slug')->all();
     expect($slugs)->not->toContain($group_name);
     expect($slugs)->toContain($other_group_name);
-})->with('account_manager_drivers');
+});

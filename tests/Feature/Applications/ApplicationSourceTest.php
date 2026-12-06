@@ -4,24 +4,7 @@ use App\Application;
 use App\Enums\ApplicationSource;
 use App\Services\ApplicationService;
 use App\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\Support\TestSupports;
-
-it('backfills the source of existing applications', function () {
-    $migration = require database_path('migrations/2026_10_30_000000_add_source_to_applications_table.php');
-    $migration->down();
-
-    foreach (['nextcloud', 'added-in-ui'] as $slug) {
-        DB::table('applications')->insert(['name' => $slug, 'slug' => $slug, 'short_description' => '', 'description' => '', 'enabled' => 0]);
-    }
-
-    $migration->up();
-
-    expect(Schema::hasColumn('applications', 'source'))->toBeTrue();
-    expect(Application::where('slug', 'nextcloud')->first()->source)->toBe(ApplicationSource::Profile);
-    expect(Application::where('slug', 'added-in-ui')->first()->source)->toBe(ApplicationSource::Generic);
-});
 
 it('defaults an application to the generic source', function () {
     expect((new Application)->source)->toBe(ApplicationSource::Generic);

@@ -8,11 +8,10 @@ use App\User;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\TestSupports;
 
-it('reflects base pricing change', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
+it('reflects base pricing change', function (string $plan_type) {
     $this->withoutExceptionHandling();
     $this->followingRedirects();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -35,12 +34,11 @@ it('reflects base pricing change', function (string $driver, string $plan_type) 
     expect($base_pricing->optionStats('standard')['total_price'])->toEqual(1.00);
     expect($base_pricing->optionStats('basic')['total_price'])->toEqual(0.00);
     expect($base_pricing->optionStats('storage')['total_price'])->toEqual(0.00);
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('recalculates pricing when adding standard users', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
+it('recalculates pricing when adding standard users', function (string $plan_type) {
     $this->withoutExceptionHandling();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -58,13 +56,12 @@ it('recalculates pricing when adding standard users', function (string $driver, 
 
     grantPermission('testing1', $demoApp->id, ['demo_role']);
     expect($base_pricing->optionStats('standard')['total_price'])->toEqual(4.00);
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('recalculates pricing when adding basic users', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
+it('recalculates pricing when adding basic users', function (string $plan_type) {
     $this->withoutExceptionHandling();
     $this->followingRedirects();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -95,15 +92,14 @@ it('recalculates pricing when adding basic users', function (string $driver, str
 
     grantPermission('testing3', $demoApp->id, ['basic_demo_role']);
     expect($base_pricing->optionStats('basic')['total_price'])->toEqual(4.00);
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('recalculates pricing when adding additional storage', function (string $driver, string $plan_type) {
-    skipUnlessDriver('ldap', $driver);
+it('recalculates pricing when adding additional storage', function (string $plan_type) {
     Http::fake([
         'https://demo-nextcloud.example.com:443/ocs/v1.php/cloud/users/testing1' => ['hey' => 'there'],
     ]);
     $this->withoutExceptionHandling();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -131,12 +127,11 @@ it('recalculates pricing when adding additional storage', function (string $driv
 
     expect(AccountManager::users()->find('testing2')->appStorage($demoApp))->toEqual($user_storage);
     expect($app_pricing->optionStats(PlanEntity::ADDITIONAL_STORAGE)['total_price'])->toEqual(4.00);
-})->with('account_manager_drivers')->with('plan_types');
+})->with('plan_types');
 
-it('updates pricing when switching between plan types', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
+it('updates pricing when switching between plan types', function () {
     $this->withoutExceptionHandling();
-    setupAccountManagerDriver($driver);
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -162,4 +157,4 @@ it('updates pricing when switching between plan types', function (string $driver
     $pricing = Subscription::refresh()->base();
     expect($pricing->optionStats('base')['total_price'])->toEqual(2.00);
     expect($pricing->optionStats('standard')['total_price'])->toEqual(2.00);
-})->with('account_manager_drivers');
+});

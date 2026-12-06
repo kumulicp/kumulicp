@@ -4,9 +4,8 @@ use App\Support\Facades\AccountManager;
 use App\User;
 use Tests\Support\TestSupports;
 
-it('creates, edits, and deletes a group', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('creates, edits, and deletes a group', function () {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->activateDemoApp();
@@ -49,11 +48,10 @@ it('creates, edits, and deletes a group', function (string $driver) {
     $this->delete('/groups/'.$new_name);
 
     expect(AccountManager::accounts($user->organization)->groups()->find($new_name))->toBeNull();
-})->with('account_manager_drivers');
+});
 
-it('renames a group to a name containing a comma without corrupting the entry', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('renames a group to a name containing a comma without corrupting the entry', function () {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
 
@@ -81,4 +79,4 @@ it('renames a group to a name containing a comma without corrupting the entry', 
     $renamed = AccountManager::accounts($user->organization)->groups()->find($new_name);
     expect($renamed)->not->toBeNull()
         ->and($renamed->name())->toBe($new_name);
-})->with('account_manager_drivers');
+});

@@ -7,9 +7,8 @@ use App\Support\Facades\AccountManager;
 use App\User;
 use Tests\Support\TestSupports;
 
-it('resolves an EmailUser back to the base User model', function (string $driver) {
-    skipUnlessDriver('ldap', $driver);
-    setupAccountManagerDriver($driver);
+it('resolves an EmailUser back to the base User model', function () {
+    setupAccountManagerDriver('ldap');
     $support = new TestSupports;
     $support->seed();
     $support->addUsers();
@@ -28,4 +27,4 @@ it('resolves an EmailUser back to the base User model', function (string $driver
     $wrapped = new LdapAccountUser($emailUser);
 
     expect(get_class($wrapped->get()))->toBe(LdapUser::class);
-})->with('account_manager_drivers');
+});
