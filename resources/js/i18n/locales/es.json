@@ -166,6 +166,46 @@
       "system": "Sistema",
       "systemNote": "Lo que el sistema guarda de esta aplicación. Se muestra para leerlo y no se cambia aquí. Los secretos están ocultos.",
       "systemEmpty": "El sistema no guarda nada aquí.",
+      "yes": "Sí",
+      "no": "No",
+      "isSet": "Definido",
+      "notSet": "Sin definir",
+      "systemOther": "Otras claves",
+      "systemSections": {
+        "sso": "Inicio de sesión único",
+        "availability": "Disponibilidad",
+        "maintenance": "Mantenimiento",
+        "pending": "En espera de que la aplicación responda",
+        "other": "Otros"
+      },
+      "systemRows": {
+        "sso": {
+          "slug": "Identificador",
+          "provider": "Proveedor",
+          "client": "ID de cliente",
+          "secret": "Secreto de cliente"
+        },
+        "availability": {
+          "since": "No disponible desde",
+          "previousStatus": "Estado anterior",
+          "blockedAt": "Llamadas a la API bloqueadas desde"
+        },
+        "maintenance": {
+          "enabled": "Página de mantenimiento activa"
+        },
+        "pending": {
+          "ldap": "Actualizar los grupos LDAP",
+          "storage": "Procesar el almacenamiento de cada usuario",
+          "plan_change": "Aplicar el cambio de plan"
+        },
+        "other": {
+          "quiesced": "Detenida por una mudanza",
+          "managedExternally": "Gestionada fuera del panel de control",
+          "storageQuota": "Cuota de almacenamiento",
+          "expandStorage": "Se puede ampliar el almacenamiento",
+          "siteApiKey": "Clave de API del sitio"
+        }
+      },
       "raw": "Todo como JSON, sin secretos",
       "undeclaredPins": "Sustituidos, y no declarados por la aplicación",
       "undeclaredPinsNote": "La aplicación todavía los lee. No se pueden editar aquí hasta que los declare.",

@@ -2,7 +2,9 @@
 
 namespace App\Support\InstanceSettings;
 
+use App\Actions\Apps\ApplicationWebMove;
 use App\AppInstance;
+use App\Services\AppInstance\PendingAppChanges;
 use App\Support\Facades\Application;
 use App\Support\FeatureChanges;
 use App\Support\Redactor;
@@ -31,6 +33,12 @@ final class InstanceSettingsForm
 
     // Shown as they are stored for the system's keys, and for these nothing is
     private const SECRET_KEYS = ['sso_client_id'];
+
+    /** The core's system keys the page shows as sections (sections()), and not as keys as they are stored */
+    private const SECTION_KEYS = [
+        'sso', 'sso_client_id', 'sso_client_secret', 'site_api_key', 'availability', 'maintenance',
+        PendingAppChanges::SETTING, ApplicationWebMove::QUIESCE_SETTING, 'managed_externally', 'storage_quota', 'expand_storage',
+    ];
 
     private const STRING_TYPES = ['string', 'enum', 'password', 'textarea'];
 
@@ -188,11 +196,12 @@ final class InstanceSettingsForm
     }
 
     /**
-     * What the system keeps in the settings, for the page to show and not to change: the keys no admin owns, a
-     * key nothing declares, what is kept under `override` for the charts, and the pins on names nothing declares.
-     * Secrets are masked.
+     * What the system keeps in the settings, for the page to show and not to change. The core's own keys come
+     * as `sections` (see sections()), each in the words of what it is for; the rest (a key of the profile's, a key
+     * nothing declares, a key going away with the volume stack, what is kept under `override` for the charts)
+     * comes as `keys`, as it is stored. And the pins on names nothing declares. Secrets are never sent.
      *
-     * @return array{keys: array<int, array<string, mixed>>, undeclared_pins: array<string, mixed>}
+     * @return array{sections: array<int, array<string, mixed>>, keys: array<int, array<string, mixed>>, undeclared_pins: array<string, mixed>}
      */
     public static function system(AppInstance $app_instance): array
     {
@@ -202,7 +211,7 @@ final class InstanceSettingsForm
         $keys = [];
 
         foreach ($settings as $key => $value) {
-            if (! in_array((string) $key, $editable, true)) {
+            if (! in_array((string) $key, $editable, true) && ! in_array((string) $key, self::SECTION_KEYS, true)) {
                 $entry = $registry->get((string) $key);
 
                 $keys[] = ['key' => (string) $key, 'source' => $entry['source'] ?? 'unknown', 'legacy' => $entry['legacy'] ?? false, 'value' => self::mask((string) $key, $value)];
@@ -219,9 +228,67 @@ final class InstanceSettingsForm
         $pins = Arr::except((array) Arr::get($settings, 'override'), self::OVERRIDE_RESERVED);
 
         return [
+            'sections' => self::sections($settings),
             'keys' => $keys,
             'undeclared_pins' => Redactor::redact(array_diff_key($pins, $declared)),
         ];
+    }
+
+    /**
+     * The core's system keys as the page reads them: a section for each that is there, of rows of a label (the
+     * page's own words for it) and a value of a type the page knows how to show. Of the SSO's client the page is
+     * told whether it is set, never what it is.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<int, array{id: string, rows: array<int, array{label: string, type: string, value: mixed}>}>
+     */
+    public static function sections(array $settings): array
+    {
+        $row = fn (string $label, string $type, mixed $value) => ['label' => $label, 'type' => $type, 'value' => $value];
+        $has = fn (string $key) => Arr::has($settings, $key) && filled(Arr::get($settings, $key));
+        $sections = [];
+
+        if ($has('sso') || $has('sso_client_id') || $has('sso_client_secret')) {
+            $sections[] = ['id' => 'sso', 'rows' => array_values(array_filter([
+                $has('sso.slug') ? $row('slug', 'text', (string) Arr::get($settings, 'sso.slug')) : null,
+                $has('sso.pk') ? $row('provider', 'text', (string) Arr::get($settings, 'sso.pk')) : null,
+                $row('client', 'set', $has('sso_client_id')),
+                $row('secret', 'set', $has('sso_client_secret')),
+            ]))];
+        }
+
+        if ($has('availability')) {
+            $sections[] = ['id' => 'availability', 'rows' => array_values(array_filter([
+                $has('availability.since') ? $row('since', 'date', Arr::get($settings, 'availability.since')) : null,
+                $has('availability.previous_status') ? $row('previousStatus', 'text', (string) Arr::get($settings, 'availability.previous_status')) : null,
+                $has('availability.blocked_at') ? $row('blockedAt', 'date', Arr::get($settings, 'availability.blocked_at')) : null,
+            ]))];
+        }
+
+        if (Arr::has($settings, 'maintenance')) {
+            $sections[] = ['id' => 'maintenance', 'rows' => [$row('enabled', 'bool', (bool) Arr::get($settings, 'maintenance.enabled'))]];
+        }
+
+        if ($has(PendingAppChanges::SETTING)) {
+            $sections[] = ['id' => 'pending', 'rows' => array_map(
+                fn ($change) => $row((string) $change, 'bool', true),
+                array_keys(array_filter((array) Arr::get($settings, PendingAppChanges::SETTING))),
+            )];
+        }
+
+        $others = array_values(array_filter([
+            Arr::has($settings, ApplicationWebMove::QUIESCE_SETTING) ? $row('quiesced', 'bool', (bool) Arr::get($settings, ApplicationWebMove::QUIESCE_SETTING)) : null,
+            Arr::has($settings, 'managed_externally') ? $row('managedExternally', 'bool', (bool) Arr::get($settings, 'managed_externally')) : null,
+            $has('storage_quota') ? $row('storageQuota', 'text', is_scalar($quota = Arr::get($settings, 'storage_quota')) ? (string) $quota : json_encode($quota)) : null,
+            Arr::has($settings, 'expand_storage') ? $row('expandStorage', 'bool', (bool) Arr::get($settings, 'expand_storage')) : null,
+            $has('site_api_key') ? $row('siteApiKey', 'set', true) : null,
+        ]));
+
+        if ($others) {
+            $sections[] = ['id' => 'other', 'rows' => $others];
+        }
+
+        return $sections;
     }
 
     /**
