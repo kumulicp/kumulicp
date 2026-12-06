@@ -85,7 +85,8 @@ final class Volume
      */
     public function sizing(): string
     {
-        $mode = $this->own('sizing') ?? $this->plan('sizing') ?? $this->app_instance->web_server?->server?->setting('volume_sizing') ?? config('volumes.sizing', 'quota');
+        $server_settings = $this->app_instance->web_server?->server?->settings;
+        $mode = $this->own('sizing') ?? $this->plan('sizing') ?? (is_array($server_settings) ? ($server_settings['volume_sizing'] ?? null) : null) ?? config('volumes.sizing', 'quota');
 
         return $mode === 'usage' ? 'usage' : 'quota';
     }
