@@ -8,6 +8,7 @@ use App\AppRole;
 use App\Integrations\Applications\AppFeature;
 use App\Support\Facades\Application;
 use Illuminate\Support\Arr;
+use InvalidArgumentException;
 
 class FeaturesService
 {
@@ -109,10 +110,15 @@ class FeaturesService
     public function update(array $features)
     {
         foreach ($this->optional() as $name => $feature) {
+            // An admin's override is not the customer's to change, and was not changed
+            if ($this->hasOverride($name)) {
+                continue;
+            }
+
             $current_status = $feature['status'];
             $status = 'disabled';
 
-            if (! $this->hasOverride($name) && array_key_exists($name, $features)) {
+            if (array_key_exists($name, $features)) {
                 if (is_string($features[$name])) {
                     $status = $features[$name] == true ? 'enabled' : 'disabled';
                 } elseif (is_array($features[$name])) {
@@ -133,15 +139,20 @@ class FeaturesService
 
     public function updateSettingFeatures()
     {
-        $parsed_features = collect($this->features)->map(function ($feature) {
-            return [
+        $stored = (array) $this->app_instance->setting('features');
+
+        $parsed_features = collect($this->features)->map(function ($feature, $name) use ($stored) {
+            $entry = [
                 'name' => $feature['name'],
                 'status' => $feature['status'],
                 'override' => $feature['override'],
             ];
+
+            // What an admin overrode it with, and the choice it gives back, are kept
+            return $feature['override'] ? $entry + Arr::only((array) Arr::get($stored, $name), ['settings', 'previous']) : $entry;
         });
 
-        $this->app_instance->updateSetting('features', $parsed_features);
+        $this->app_instance->updateSetting('features', $parsed_features->all());
     }
 
     public function updatedFeatures()
@@ -221,7 +232,7 @@ class FeaturesService
         $settings = [];
         $auto_settings = [];
         if ($this->hasOverride($name)) {
-            $settings = $this->app_instance->feature("$name.settings");
+            $settings = $this->app_instance->feature("$name.settings") ?? [];
         } else {
             $settings = $this->plan()?->featureValue("$name.settings") ?? [];
         }
@@ -284,20 +295,65 @@ class FeaturesService
         return $this;
     }
 
-    public function save()
+    /**
+     * Overrides the plan for this app: the feature is on or off, with the settings given, whatever the plan says and
+     * whatever the customer chose, and a later change of the plan does not reach it. What the customer had chosen is
+     * kept (`previous`), and is what removeOverride() gives back.
+     *
+     * @param  string  $status  'enabled' or 'disabled'; anything else is refused
+     * @param  array<string, mixed>  $settings  by the names the feature declares in admin_settings()
+     */
+    public function applyOverride(string $name, string $status, array $settings = []): void
     {
-        $features = [];
+        $feature = $this->features[$name] ?? throw new InvalidArgumentException("The app has no feature '{$name}'");
 
-        foreach ($this->features as $name => $feature) {
-            if ($this->hasOverride($name) || $feature['plan_status'] == 'optional') {
-                $features[$name] = [
-                    'name' => $name,
-                    'status' => $feature['status'],
-                    'settings' => $feature['settings'],
-                ];
-            }
+        if (! in_array($status, ['enabled', 'disabled'], true)) {
+            throw new InvalidArgumentException("A feature is 'enabled' or 'disabled', not '{$status}'");
         }
 
-        $this->app_instance->updateSetting('features', $features);
+        if ($unknown = array_diff(array_keys($settings), array_keys($feature['class']->admin_settings()))) {
+            throw new InvalidArgumentException("The feature '{$name}' has no setting ".implode(', ', $unknown));
+        }
+
+        $stored = (array) $this->app_instance->feature($name);
+        $before = $feature['status'];
+
+        $this->write($name, [
+            'name' => $name,
+            'status' => $status,
+            'override' => true,
+            'settings' => $settings,
+            // Already overridden: what it gives back is still the customer's choice, not this override
+            'previous' => $this->hasOverride($name) ? Arr::get($stored, 'previous', []) : ['status' => Arr::get($stored, 'status')],
+        ], $before);
+    }
+
+    /**
+     * Gives the feature back to the plan and the customer: what the customer had chosen, where the plan lets them.
+     */
+    public function removeOverride(string $name): void
+    {
+        $feature = $this->features[$name] ?? throw new InvalidArgumentException("The app has no feature '{$name}'");
+
+        if (! $this->hasOverride($name)) {
+            return;
+        }
+
+        $previous = Arr::get((array) $this->app_instance->feature($name), 'previous.status');
+
+        $this->write($name, ['name' => $name, 'status' => $previous ?? 'disabled', 'override' => false], $feature['status']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $entry
+     */
+    private function write(string $name, array $entry, string $before): void
+    {
+        $this->app_instance->get()->updateSettings(["features.{$name}" => $entry]);
+        $this->rebuild();
+
+        if ($this->features[$name]['status'] !== $before) {
+            $this->updated_features[] = $this->features[$name];
+        }
     }
 }

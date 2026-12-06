@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Organization;
+use App\OrgUserRegistration;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -28,7 +29,7 @@ class OrgRegistrationVerification extends Notification implements ShouldQueue
 
     public function toMail($notifiable): MailMessage
     {
-        $url = url("/public/org/{$this->organization->slug}/register/verify/{$this->token}");
+        $url = route('public.org.register.verify', ['organization' => $this->organization->slug, 'token' => $this->token]);
 
         // What registering gives access to, read when the email is sent: the apps are the organization's to change
         $apps = collect($this->organization->selfRegistrationAppSummaries())->pluck('name')->implode(', ');
@@ -45,6 +46,6 @@ class OrgRegistrationVerification extends Notification implements ShouldQueue
         return $mail
             ->action(__('messages.notification.org_registration.action'), $url)
             ->line(__('messages.notification.org_registration.line2'))
-            ->line(__('messages.notification.org_registration.expiry'));
+            ->line(__('messages.notification.org_registration.expiry', ['time' => OrgUserRegistration::lifetimeForHumans()]));
     }
 }

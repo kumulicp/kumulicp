@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import AuthLayout from '@/layouts/AuthLayout.vue'
-import { Head, useForm } from '@inertiajs/vue3'
+import BlankLayout from '@/layouts/BlankLayout.vue'
+import AuthCard from '@/components/AuthCard.vue'
+import { Head, Link, useForm } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import { useInputMask, createRegexMask } from 'vuestic-ui'
 
@@ -12,24 +13,24 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), contactP
   <Head>
     <title>{{ $t('auth.signupTitle') }} - Control Panel</title>
   </Head>
-    <template v-if="can.register">
+  <auth-card v-if="can.register" icon="person_add" wide :title="$t('auth.signupHeading')" :subtitle="$t('auth.signupSubheading')">
     <form @submit.prevent="form.post('/register')">
-
-      <h5 class="mb-3">{{ $t('auth.userInfo') }}</h5>
+      <div class="auth-card__section">{{ $t('auth.userInfo') }}</div>
       <va-input
         v-model="form.username"
         id="username"
-        class="mb-3"
+        class="full-width mb-4"
         :label="$t('auth.username')"
         immediateValidation
         :error="$page.props.errors.username"
         :error-messages="$page.props.errors.username"
+        autofocus
       />
 
       <va-input
         v-model="form.contact_email"
         id="contactEmail"
-        class="mb-3"
+        class="full-width mb-4"
         type="email"
         :label="$t('auth.email')"
         immediateValidation
@@ -37,68 +38,70 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), contactP
         :error-messages="$page.props.errors.contact_email"
       />
 
-      <va-input
-        v-model="form.password"
-        id="password"
-        class="mb-3"
-        type="password"
-        :label="$t('auth.password')"
-        immediateValidation
-        :error="$page.props.errors.password"
-        :error-messages="$page.props.errors.password"
-      />
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        <va-input
+          v-model="form.password"
+          id="password"
+          class="full-width mb-4"
+          type="password"
+          :label="$t('auth.password')"
+          immediateValidation
+          :error="$page.props.errors.password"
+          :error-messages="$page.props.errors.password"
+        />
 
-      <va-input
-        v-model="form.password_confirmation"
-        id="passwordConfirmation"
-        class="mb-3"
-        type="password"
-        :label="$t('auth.confirmPassword')"
-        immediateValidation
-        :error="$page.props.errors.password_confirmation"
-        :error-messages="$page.props.errors.password_confirmation"
-      />
+        <va-input
+          v-model="form.password_confirmation"
+          id="passwordConfirmation"
+          class="full-width mb-4"
+          type="password"
+          :label="$t('auth.confirmPassword')"
+          immediateValidation
+          :error="$page.props.errors.password_confirmation"
+          :error-messages="$page.props.errors.password_confirmation"
+        />
+      </div>
 
-      <va-divider class="mb-3"></va-divider>
+      <div class="auth-card__section">{{ $t('user.contact') }}</div>
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        <va-input
+          v-model="form.contact_first_name"
+          id="contactFirstName"
+          class="full-width mb-4"
+          :label="$t('user.firstName')"
+          immediateValidation
+          :error="$page.props.errors.contact_first_name"
+          :error-messages="$page.props.errors.contact_first_name"
+        />
 
-      <va-input
-        v-model="form.contact_first_name"
-        id="contactFirstName"
-        class="mb-3"
-        :label="$t('user.firstName')"
-        immediateValidation
-        :error="$page.props.errors.contact_first_name"
-        :error-messages="$page.props.errors.contact_first_name"
-      />
-
-      <va-input
-        v-model="form.contact_last_name"
-        id="contactLastName"
-        class="mb-3"
-        :label="$t('user.lastName')"
-        immediateValidation
-        :error="$page.props.errors.contact_last_name"
-        :error-messages="$page.props.errors.contact_last_name"
-      />
+        <va-input
+          v-model="form.contact_last_name"
+          id="contactLastName"
+          class="full-width mb-4"
+          :label="$t('user.lastName')"
+          immediateValidation
+          :error="$page.props.errors.contact_last_name"
+          :error-messages="$page.props.errors.contact_last_name"
+        />
+      </div>
 
       <va-input
         v-model="form.contact_phone_number"
         id="contactPhoneNumber"
         ref="contactPhoneNumber"
-        class="mb-3"
+        class="full-width mb-4"
         :label="$t('user.phoneNumber')"
         immediateValidation
         :error="$page.props.errors.contact_phone_number"
         :error-messages="$page.props.errors.contact_phone_number"
       />
 
-      <va-divider class="mb-3" />
-
+      <div class="auth-card__section">{{ $t('auth.accountSection') }}</div>
       <va-select
         v-model="form.type"
         :options="org_types"
         id="type"
-        class="mb-3"
+        class="full-width mb-4"
         text-by="name"
         value-by="value"
         immediateValidation
@@ -111,7 +114,7 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), contactP
         v-model="form.name"
         v-if="form.type && form.type !== 'none'"
         id="name"
-        class="mb-3"
+        class="full-width mb-4"
         :label="$t('auth.orgName')"
         immediateValidation
         :error="$page.props.errors.name"
@@ -122,7 +125,7 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), contactP
         v-model="form.subdomain"
         id="subdomain"
         maxlength="30"
-        class="mb-3"
+        class="full-width mb-4"
         :label="$t('auth.subdomainName')"
         immediateValidation
         :error="$page.props.errors.subdomain"
@@ -130,48 +133,48 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), contactP
         :messages="$t('auth.subdomainMessage', { domain: orgURL })"
       >
         <template #appendInner>
-          .{{ base_domain }}
+          <span class="auth-card__muted">.{{ base_domain }}</span>
         </template>
       </va-input>
 
-      <div id="termsOfUse" class="auth-layout__options d-flex align-center">
+      <div id="termsOfUse" class="auth-card__options auth-card__options--start mt-2 mb-5">
         <va-checkbox
           v-model="form.terms_of_use"
           class="mb-0"
           immediateValidation
-          id="termsOfUse"
+          :aria-label="$t('auth.terms')"
           :error="$page.props.errors.terms_of_use"
           :error-messages="$page.props.errors.terms_of_use"
-        >
-          <template #label>
-          </template>
-        </va-checkbox>
-            <span class="ml-2">
-              {{ $t('auth.agree') }}
-              <a :href="terms_url" target="blank" class="va-link">{{ $t('auth.terms') }}</a>
-            </span>
+        />
+        <span>
+          {{ $t('auth.agree') }}
+          <a :href="terms_url" target="_blank" class="va-link">{{ $t('auth.terms') }}</a>
+        </span>
       </div>
 
-      <div class="d-flex justify-center mt-3">
-        <va-button type="submit"
-          id="submit"
-          :disabled="form.processing"
-          class="my-0"
-        >
-          {{ $t('auth.register') }}
-        </va-button>
-      </div>
+      <va-button type="submit"
+        id="submit"
+        size="large"
+        class="full-width"
+        :loading="form.processing"
+      >
+        {{ $t('auth.register') }}
+      </va-button>
     </form>
-  </template>
-  <template v-else>
-    <h1 class="va-h1 va-text-center">{{ $t('auth.registrationError1') }}</h1>
-    <h6 class="va-h6 va-text-center">{{ $t('auth.registrationError2') }}</h6>
-  </template>
+
+    <template #footer>
+      {{ $t('auth.haveAccount') }}
+      <Link id="login" href="/login" class="va-link">{{ $t('auth.login') }}</Link>
+    </template>
+  </auth-card>
+  <auth-card v-else icon="engineering" color="warning" :title="$t('auth.registrationError1')" :subtitle="$t('auth.registrationError2')">
+    <va-button preset="secondary" class="full-width" href="/login">{{ $t('auth.backToLogin') }}</va-button>
+  </auth-card>
 </template>
 
 <script lang="ts">
 export default {
-  layout: (h, page) => h(AuthLayout, [page]),
+  layout: (h, page) => h(BlankLayout, [page]),
   props: {
     terms_url: Object,
     org_types: Object,
@@ -217,8 +220,3 @@ export default {
 }
 </script>
 
-<style>
-  .va-input {
-    width: 100%
-  }
-</style>

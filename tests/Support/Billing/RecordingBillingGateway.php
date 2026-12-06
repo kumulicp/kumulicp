@@ -21,6 +21,9 @@ class RecordingBillingGateway extends FakeBillingGateway
     /** @var array<int, int> Organization ids sendInvoices() was called for, in call order. */
     public static array $invoiced = [];
 
+    /** @var array<int, int> Organization ids whose sendInvoices() throws. */
+    public static array $failing = [];
+
     /** @var array<int, int> Organization ids whose subscription has ended. */
     public static array $ended = [];
 
@@ -37,6 +40,7 @@ class RecordingBillingGateway extends FakeBillingGateway
     {
         self::$billable = [];
         self::$invoiced = [];
+        self::$failing = [];
         self::$ended = [];
     }
 
@@ -61,5 +65,9 @@ class RecordingBillingGateway extends FakeBillingGateway
     public function sendInvoices(): void
     {
         self::$invoiced[] = $this->organization_id;
+
+        if (in_array($this->organization_id, self::$failing, true)) {
+            throw new \RuntimeException("Invoices failed for organization {$this->organization_id}.");
+        }
     }
 }

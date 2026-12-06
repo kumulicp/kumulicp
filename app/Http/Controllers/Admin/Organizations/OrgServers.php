@@ -28,6 +28,7 @@ class OrgServers extends Controller
             'organization' => [
                 'id' => $organization->id,
                 'name' => $organization->name,
+                'status' => $organization->status,
             ],
             'org_servers' => $orgServers->map(fn (OrgServer $orgServer) => [
                 'id' => $orgServer->id,

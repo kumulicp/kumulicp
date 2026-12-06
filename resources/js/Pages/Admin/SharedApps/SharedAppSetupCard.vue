@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BypassTestsModal from '@/components/BypassTestsModal.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, useForm } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -47,14 +48,17 @@ const serverList = computed(() => [
   { key: 'sso', label: t('admin.plans.ssoServer'), name: setup.value.servers.sso }
 ])
 
-const gateColor = (gate: string) => ({ passed: 'success', bypassed: 'warning', running: 'info', failed: 'danger', stale: 'warning', untested: 'secondary' } as Record<string, string>)[gate] || 'secondary'
+const gateColor = (gate: string) => ({ passed: 'success', bypassed: 'warning', running: 'info', failed: 'danger', stale: 'warning', untested: 'textSecondary' } as Record<string, string>)[gate] || 'textSecondary'
 </script>
 
 <template>
   <va-card id="sharedAppSetup" class="mb-4">
-    <va-card-title>{{ $t('admin.sharedApps.setupTitle', { app: sharedApp.label }) }}</va-card-title>
+    <settings-header
+      :title="$t('admin.sharedApps.setupTitle', { app: sharedApp.label })"
+      :subtitle="$t('admin.sharedApps.activateDescription', { app: sharedApp.label })"
+      icon="rocket_launch"
+    />
     <va-card-content>
-      <p class="mb-4">{{ $t('admin.sharedApps.activateDescription', { app: sharedApp.label }) }}</p>
       <va-stepper v-model="step" :steps="steps" controlsHidden>
         <template v-for="(item, index) in steps" #[`step-button-${index}`]="{ isActive }">
           <Link v-if="item.url && !item.disabled" :key="'link' + index" :href="item.url" :id="'step' + index">
@@ -100,13 +104,13 @@ const gateColor = (gate: string) => ({ passed: 'success', bypassed: 'warning', r
 
         <template #step-content-1>
           <p class="mb-3">{{ $t('admin.sharedApps.serversStep', { app: sharedApp.label }) }}</p>
-          <dl class="mb-3">
-            <div v-for="server in serverList" :key="server.key" class="mb-1">
-              <dt class="va-text-secondary">{{ server.label }}</dt>
+          <dl class="settings-facts mb-3">
+            <template v-for="server in serverList" :key="server.key">
+              <dt>{{ server.label }}</dt>
               <dd :id="server.key + 'Server'">{{ server.name ?? $t('admin.sharedApps.notSet') }}</dd>
-            </div>
+            </template>
           </dl>
-          <p v-if="!setup.servers_saved" class="text-color-danger">{{ $t('admin.sharedApps.needServers') }}</p>
+          <p v-if="!setup.servers_saved" class="text-danger">{{ $t('admin.sharedApps.needServers') }}</p>
         </template>
 
         <template #step-content-2>
@@ -120,24 +124,23 @@ const gateColor = (gate: string) => ({ passed: 'success', bypassed: 'warning', r
         <template #step-content-4>
           <p class="mb-3">
             {{ $t('admin.sharedApps.testsDescription', { version: setup.version.name }) }}
-            <va-badge class="ml-2" :color="gateColor(setup.gate)" :text="$t('admin.versions.testGate.' + setup.gate)" />
+            <va-chip class="ml-2" size="small" :color="gateColor(setup.gate)">{{ $t('admin.versions.testGate.' + setup.gate) }}</va-chip>
           </p>
-          <va-alert v-if="setup.gate === 'stale'" id="testsStale" color="warning" class="mb-3" icon="warning">
+          <va-alert v-if="setup.gate === 'stale'" id="testsStale" color="warning" class="w-full mb-3" icon="warning">
             {{ $t('admin.sharedApps.testsStale') }}
           </va-alert>
-          <va-alert v-if="setup.gate === 'bypassed' && setup.bypassed_by" color="info" class="mb-3">
+          <va-alert v-if="setup.gate === 'bypassed' && setup.bypassed_by" color="info" icon="info" class="w-full mb-3">
             {{ $t('admin.sharedApps.testsBypassedBy', { name: setup.bypassed_by, reason: setup.bypass_reason }) }}
           </va-alert>
-          <div>
+          <div class="shared-app-setup__buttons">
             <va-button
               id="runTests"
-              class="mr-2"
               :disabled="setup.gate === 'running' || testsForm.processing"
               @click="testsForm.post(base + '/tests')"
             >
               {{ $t('admin.versions.runTests') }}
             </va-button>
-            <va-button v-if="setup.can_bypass" id="bypassTests" class="mr-2" preset="secondary" color="danger" @click="showBypass = true">
+            <va-button v-if="setup.can_bypass" id="bypassTests" preset="secondary" border-color="danger" color="danger" @click="showBypass = true">
               {{ $t('admin.versions.bypassTests') }}
             </va-button>
             <Link v-if="setup.run_url" :href="setup.run_url">
@@ -149,7 +152,7 @@ const gateColor = (gate: string) => ({ passed: 'success', bypassed: 'warning', r
 
         <template #step-content-5>
           <p class="mb-3">{{ $t('admin.sharedApps.activateStep', { app: sharedApp.label }) }}</p>
-          <va-alert v-if="!setup.can_activate" id="activationBlocked" color="warning" icon="warning" class="mb-3">
+          <va-alert v-if="!setup.can_activate" id="activationBlocked" color="warning" icon="warning" class="w-full mb-3">
             {{ $t('admin.sharedApps.activationBlocked', { version: setup.version.name }) }}
           </va-alert>
           <va-button
@@ -164,3 +167,11 @@ const gateColor = (gate: string) => ({ passed: 'success', bypassed: 'warning', r
     </va-card-content>
   </va-card>
 </template>
+
+<style lang="scss">
+  .shared-app-setup__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+</style>

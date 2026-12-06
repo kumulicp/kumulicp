@@ -42,6 +42,7 @@ return [
     'notify' => [
         'bill' => 'Billing managers notified about :num invoices',
         'invoice' => 'Invoice of :price was sent for :description',
+        'no_billing_managers' => 'No billing managers to send the invoice to; it will be retried on the next run',
         'domain_transfer_fee' => 'Domain Transfer Fee: :domain',
     ],
     'update' => 'Update',

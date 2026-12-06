@@ -1,5 +1,6 @@
 <script setup>
 import AppLayout from '@/layouts/AppLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 
 </script>
 <template>
@@ -7,10 +8,9 @@ import AppLayout from '@/layouts/AppLayout.vue'
     <title>{{ $t('organization.announcement.pageTitle', { title: announcement.title }) }} - Control Panel</title>
   </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('organization.announcement.pageTitle', { title: announcement.title }) }}</va-card-title>
+    <settings-header :title="announcement.title" :subtitle="announcement.date" icon="campaign" />
     <va-card-content>
-      <div class="mb-3">{{ announcement.date }}</div>
-      <div id="announcement" style="overflow-x: auto; overflow-y: hidden" v-html="announcement.content"></div>
+      <div id="announcement" class="announcement-body" v-html="announcement.content"></div>
     </va-card-content>
   </va-card>
 </template>
@@ -27,6 +27,13 @@ export default {
 </script>
 
 <style>
+  .announcement-body {
+    max-width: 48rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    line-height: 1.6;
+  }
+
   #announcement ol,
   #announcement li,
   #announcement ul {

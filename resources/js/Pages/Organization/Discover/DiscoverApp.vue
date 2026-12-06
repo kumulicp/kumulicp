@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import PlanCard from '@/components/cards/PlanCard.vue'
 import AppReadiness from '@/components/App/AppReadiness.vue'
 import ScreenshotGallery from '@/components/ScreenshotGallery.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, router } from '@inertiajs/vue3'
 
 </script>
@@ -10,119 +11,101 @@ import { Link, router } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('organization.discover.discoverApp') }} - Control Panel</title>
   </Head>
-  <div class="discover-app">
-    <div class="row">
-      <div :class="'flex xs12 '+card_size">
-        <va-card class="mb-4">
-          <va-card-title>{{ app.name }}</va-card-title>
-          <va-card-content>
-            <app-readiness :readiness="readiness" />
-            <va-alert
-              v-if="authorization.deny.message && authorization.deny.code !== 'app_not_ready'"
-              color="primary"
-              outline
-              class="mb-4"
-            >
-              <template #icon>
-                <va-icon name="info" color="primary" />
-              </template>
-              <template v-if="authorization.deny.message">
-                <div style="float:left" class="pt-1 pb-1">
-                  {{ authorization.deny.message }}
-                </div>
-                <div v-if="authorization.deny.code == 'missing_parent_app'">
-                  <Link :href="'/discover/'+app.parent_app.slug">
-                    <va-button
-                      preset="primary"
-                      class="ml-4"
-                      size="small"
-                    >
-                      {{ $t('organization.discover.activateParentApp', { name: app.parent_app.name }) }}
-                    </va-button>
-                  </Link>
-                </div>
-                <div v-else-if="authorization.deny.code == 'plan_limit_reached'">
-                  <Link href="/subscription/options">
-                    <va-button
-                      preset="primary"
-                      class="ml-4"
-                      size="small"
-                    >
-                      {{ $t('organization.discover.upgradePlanHere') }}
-                    </va-button>
-                  </Link>
-                </div>
-              </template>
-            </va-alert>
-            <div id="description" v-html="app.description" style="overflow-x: auto; overflow-y: hidden"></div>
-            <screenshot-gallery :screenshots="app.screenshots" class="mb-3" />
-            <va-divider class="mb-3"></va-divider>
-            <div v-if="can.activate" class="row">
-              <div class="flex flex-col xs12">
-                <div v-if="can.has_suborganizations && !can.choose_organization" id="activating-for" class="mb-3 va-text-secondary">
-                  <va-icon name="info" size="small" class="mr-1" />
-                  {{ $t('organization.discover.activatingFor', { name: target.name }) }}.
-                  {{ $t('organization.discover.otherOrganizationsUnavailable') }}
-                </div>
-                <template v-if="can.choose_organization">
-                  <div>
-                    <va-button id="select-plan" class="mb-3" @click="openOrganizationModal">
-                      {{ app.plan_count == 1 ? $t('organization.discover.select') : $t('organization.discover.chooseYourPlan') }}
-                    </va-button>
-                  </div>
-                </template>
-                <template v-else>
-                  <Link v-if="app.plan_count == 1" id="select-plan" :href="plan.url"><va-button class="mb-3">{{ $t('organization.discover.select') }}</va-button></Link>
-                  <Link v-if="app.plan_count > 1" :href="app.plans_url"><va-button class="mb-3">{{ $t('organization.discover.chooseYourPlan') }}</va-button></Link>
-                </template>
-              </div>
-            </div>
-          </va-card-content>
-        </va-card>
-      </div>
-      <div v-if="can.activate && app.plan_count == 1" class="flex xs12 lg3">
-        <plan-card :plan="plan" select :emit-select="can.choose_organization" @select="openOrganizationModal" />
-      </div>
-    </div>
-    <va-modal
-      v-model="showOrganizationModal"
-      :title="$t('organization.discover.chooseOrganization')"
-      :ok-text="$t('organization.discover.continue')"
-      :ok-disabled="!selectedOrganization"
-      size="small"
-      @ok="continueWithOrganization"
-    >
-      <p class="org-modal__intro">{{ $t('organization.discover.chooseOrganizationMessage') }}</p>
-      <div class="org-list" id="availableOrganizations" role="radiogroup">
-        <label
-          v-for="option in organizations"
-          :key="option.id"
-          class="org-option"
-          :class="{
-            'org-option--selected': selectedOrganization === option.id,
-            'org-option--disabled': option.disabled
-          }"
-          :title="option.note || undefined"
-        >
-          <input
-            type="radio"
-            name="organization"
-            class="org-option__radio"
-            :value="option.id"
-            :disabled="option.disabled"
-            v-model="selectedOrganization"
-          />
-          <span class="org-option__body">
-            <span class="org-option__name">{{ option.name }}</span>
-            <span v-if="option.note" class="org-option__reason">
-              <va-icon name="info" size="small" />
-              {{ option.note }}
-            </span>
+  <div :class="{ 'aside-layout': can.activate && app.plan_count == 1 }">
+    <va-card class="mb-4">
+      <settings-header :title="app.name" :image="'/images/'+app.slug+'.png'" icon="apps">
+        <template #subtitle>
+          <span v-if="app.count > 0" class="discover-app__count">
+            <va-icon name="check_circle" size="1rem" color="success" />
+            {{ app.count }} <template v-if="app.count === 1">{{ $t('organization.discover.instance') }}</template><template v-else>{{ $t('organization.discover.instances') }}</template> {{ $t('organization.discover.activated') }}
           </span>
-        </label>
-      </div>
-    </va-modal>
+          <span v-else>{{ $t('organization.discover.discoverApp') }}</span>
+        </template>
+        <template v-if="can.activate" #actions>
+          <va-button v-if="can.choose_organization" id="select-plan" @click="openOrganizationModal">
+            {{ app.plan_count == 1 ? $t('organization.discover.select') : $t('organization.discover.chooseYourPlan') }}
+          </va-button>
+          <template v-else>
+            <Link v-if="app.plan_count == 1" id="select-plan" :href="plan.url"><va-button>{{ $t('organization.discover.select') }}</va-button></Link>
+            <Link v-if="app.plan_count > 1" :href="app.plans_url"><va-button>{{ $t('organization.discover.chooseYourPlan') }}</va-button></Link>
+          </template>
+        </template>
+      </settings-header>
+      <va-card-content>
+        <app-readiness :readiness="readiness" />
+        <va-alert
+          v-if="authorization.deny.message && authorization.deny.code !== 'app_not_ready'"
+          color="info"
+          icon="info"
+          class="w-full mb-4"
+        >
+          <div class="discover-app__deny">
+            <span>{{ authorization.deny.message }}</span>
+            <Link v-if="authorization.deny.code == 'missing_parent_app'" :href="'/discover/'+app.parent_app.slug">
+              <va-button size="small">
+                {{ $t('organization.discover.activateParentApp', { name: app.parent_app.name }) }}
+              </va-button>
+            </Link>
+            <Link v-else-if="authorization.deny.code == 'plan_limit_reached'" href="/subscription/options">
+              <va-button size="small">
+                {{ $t('organization.discover.upgradePlanHere') }}
+              </va-button>
+            </Link>
+          </div>
+        </va-alert>
+        <div v-if="can.activate && can.has_suborganizations && !can.choose_organization" id="activating-for" class="discover-app__target">
+          <va-icon name="info" size="1rem" />
+          <span>
+            {{ $t('organization.discover.activatingFor', { name: target.name }) }}.
+            {{ $t('organization.discover.otherOrganizationsUnavailable') }}
+          </span>
+        </div>
+        <div id="description" class="discover-app__description" v-html="app.description"></div>
+        <screenshot-gallery :screenshots="app.screenshots" class="mt-4" />
+      </va-card-content>
+    </va-card>
+    <div v-if="can.activate && app.plan_count == 1" class="aside-layout__aside">
+      <plan-card :plan="plan" select :emit-select="can.choose_organization" @select="openOrganizationModal" />
+    </div>
   </div>
+  <va-modal
+    v-model="showOrganizationModal"
+    :title="$t('organization.discover.chooseOrganization')"
+    :ok-text="$t('organization.discover.continue')"
+    :ok-disabled="!selectedOrganization"
+    size="small"
+    @ok="continueWithOrganization"
+  >
+    <p class="org-modal__intro">{{ $t('organization.discover.chooseOrganizationMessage') }}</p>
+    <div class="org-list" id="availableOrganizations" role="radiogroup">
+      <label
+        v-for="option in organizations"
+        :key="option.id"
+        class="org-option"
+        :class="{
+          'org-option--selected': selectedOrganization === option.id,
+          'org-option--disabled': option.disabled
+        }"
+        :title="option.note || undefined"
+      >
+        <input
+          type="radio"
+          name="organization"
+          class="org-option__radio"
+          :value="option.id"
+          :disabled="option.disabled"
+          v-model="selectedOrganization"
+        />
+        <span class="org-option__body">
+          <span class="org-option__name">{{ option.name }}</span>
+          <span v-if="option.note" class="org-option__reason">
+            <va-icon name="info" size="small" />
+            {{ option.note }}
+          </span>
+        </span>
+      </label>
+    </div>
+  </va-modal>
 </template>
 
 <script lang="ts">
@@ -154,20 +137,43 @@ export default {
       this.showOrganizationModal = false
       router.visit('/discover/' + this.app.slug + '/plans?organization=' + this.selectedOrganization)
     }
-  },
-  computed: {
-    card_size () {
-      if (this.can.activate && this.app.plan_count === 1) {
-        return 'lg9'
-      }
-
-      return 'lg12'
-    }
   }
 }
 </script>
 
 <style lang="scss">
+  .discover-app {
+    &__count {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    &__deny {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+    }
+
+    &__target {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      color: var(--va-text-secondary);
+    }
+
+    &__description {
+      max-width: 56rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+      line-height: 1.6;
+    }
+  }
+
   .org-modal__intro {
     margin-bottom: 1rem;
     color: var(--va-text-secondary);

@@ -8,11 +8,12 @@ import { router } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('admin.organizations.logs') }} - Control Panel</title>
   </Head>
-  <va-scroll-container
-    color="warning"
-    horizontal
-  >
-    <table class="va-table va-table--hoverable mt-3">
+  <div v-if="logs.length === 0" class="data-table-empty">
+    <va-icon name="receipt_long" size="2rem" />
+    <div>{{ $t('admin.logs.noLogs') }}</div>
+  </div>
+  <va-scroll-container v-else class="data-table-box" horizontal>
+    <table class="data-table data-table--hoverable" id="logsList">
       <thead>
         <tr>
           <th>{{ $t('admin.organizations.level') }}</th>
@@ -21,16 +22,16 @@ import { router } from '@inertiajs/vue3'
         </tr>
       </thead>
       <tbody>
-        <tr v-for="log in logs" :key="log.name">
-          <td>{{ log.level }}</td>
-          <td>{{ log.message }}</td>
-          <td>{{ log.time }}</td>
+        <tr v-for="(log, index) in logs" :key="index">
+          <td><va-chip size="small" :color="levelColor(log.level)" :outline="levelColor(log.level) === 'textSecondary'" class="log-level">{{ log.level }}</va-chip></td>
+          <td class="log-message">{{ log.message }}</td>
+          <td class="data-table__muted data-table__nowrap">{{ log.time }}</td>
         </tr>
       </tbody>
     </table>
   </va-scroll-container>
 
-  <va-pagination v-if="meta.pages > 1" class="mt-3 mb-3 justify-center" v-model="curPageValue" :pages="meta.pages" input @update:modelValue="changePage" />
+  <va-pagination v-if="meta.pages > 1" class="mt-4 justify-center" v-model="curPageValue" :pages="meta.pages" input @update:modelValue="changePage" />
 </template>
 
 <script lang="ts">
@@ -55,6 +56,15 @@ export default {
     }
   },
   methods: {
+    // Monolog's level names: the ones that need someone to look are coloured
+    levelColor (level) {
+      const name = String(level ?? '').toLowerCase()
+      if (['emergency', 'alert', 'critical', 'error'].includes(name)) return 'danger'
+      if (name === 'warning') return 'warning'
+      if (['notice', 'info'].includes(name)) return 'info'
+
+      return 'textSecondary'
+    },
     changePage (page) {
       if (page === this.meta.page) {
         return
@@ -66,12 +76,12 @@ export default {
 </script>
 
 <style lang="scss">
-.clickable-icon {
-  transition: 0.3s;
-
-  &:hover {
-    opacity: 0.25;
-    cursor: pointer;
+  .log-level {
+    text-transform: capitalize;
   }
-}
+
+  .log-message {
+    min-width: 16rem;
+    overflow-wrap: anywhere;
+  }
 </style>

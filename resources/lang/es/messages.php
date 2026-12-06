@@ -337,7 +337,7 @@ return [
             'action' => 'Verificar correo y continuar',
             'verify_apps' => 'Al registrarte tendrás acceso a: **:app_list**',
             'line2' => 'Si no solicitaste esto, puedes ignorar este correo con confianza.',
-            'expiry' => 'Este enlace expirará en 1 hora.',
+            'expiry' => 'Este enlace expirará en :time.',
             'exists_subject' => 'Ya tienes una cuenta con :org',
             'exists_line1' => 'Alguien pidió registrarse en :org con esta dirección de correo electrónico, pero ya tiene una cuenta.',
             'exists_action' => 'Iniciar sesión',

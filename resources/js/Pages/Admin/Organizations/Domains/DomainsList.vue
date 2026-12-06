@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import OrganizationLayout from '../OrganizationLayout.vue'
-import { useForm } from '@inertiajs/vue3'
+import StatusChip from '@/components/StatusChip.vue'
+import { Link } from '@inertiajs/vue3'
 
 </script>
 <template>
   <Head>
     <title>{{ organization.name }} {{ $t('admin.domains.domains') }} - Control Panel</title>
   </Head>
-  <va-scroll-container
-      color="warning"
-      horizontal
-    >
-    <table class="va-table va-table--hoverable mt-3">
+  <div v-if="domains.length === 0" class="data-table-empty">
+    <va-icon name="language" size="2rem" />
+    <div>{{ $t('admin.organizations.noDomains') }}</div>
+  </div>
+  <va-scroll-container v-else class="data-table-box" horizontal>
+    <table class="data-table data-table--hoverable" id="domainsList">
       <thead>
         <tr>
           <th>{{ $t('admin.domains.domainName') }}</th>
@@ -22,17 +24,20 @@ import { useForm } from '@inertiajs/vue3'
         </tr>
       </thead>
       <tbody>
-        <tr v-for="domain in domains.slice((curPageValue - 1), (curPageValue - 1 + pageSize))" :key="domain.id">
-          <td>{{ domain.name }}</td>
-          <td>{{ domain.app.name }}</td>
-          <td>{{ domain.type }}</td>
-          <td>{{ domain.status }}</td>
+        <tr v-for="domain in pagedDomains" :key="domain.id" :id="'domain-' + domain.id">
+          <td class="data-table__name">{{ domain.name }}</td>
+          <td>
+            <Link v-if="domain.app.id" :href="'/admin/organizations/' + organization.id + '/apps/' + domain.app.id">{{ domain.app.name }}</Link>
+            <span v-else class="data-table__muted">—</span>
+          </td>
+          <td class="data-table__muted">{{ domain.type }}</td>
+          <td><status-chip :status="domain.status" /></td>
         </tr>
       </tbody>
     </table>
   </va-scroll-container>
 
-  <va-pagination v-if="domains.length > pageSize" class="mt-3 mb-3 justify-center" v-model="curPageValue" :total="domains.length" :direction-links="false" :page-size="pageSize" />
+  <va-pagination v-if="domains.length > pageSize" class="mt-4 justify-center" v-model="curPageValue" :total="domains.length" :direction-links="false" :page-size="pageSize" />
 </template>
 
 <script lang="ts">
@@ -47,61 +52,15 @@ export default {
   data () {
     return {
       curPageValue: 1,
-      pageSize: 10,
-      showScheduleBackup: false,
-      form: useForm({
-        scheduled_at: '',
-        keep_for: '',
-        backup_type: 'database',
-        backup: ''
-      }),
-      backup_types: [
-        { text: 'Email', value: 'email' },
-        { text: 'App Database', value: 'database' }
-      ],
-      selected_backup: '',
-      showRestore: false,
-      showDelete: false
+      pageSize: 10
     }
   },
   computed: {
-    backup_options () {
-      this.form.backup = ''
-      if (this.form.backup_type === 'email') {
-        return this.email_domains
-      } else {
-        return this.apps
-      }
-    }
-  },
-  methods: {
-    backupScheduled () {
-      this.form.reset()
-      this.showScheduleBackup = false
-    },
-    showRestoreModal (backup) {
-      this.showRestore = true
-      this.selected_backup = backup
-    },
-    showDeleteModal (backup) {
-      this.showDelete = true
-      this.selected_backup = backup
-    },
-    deleteBackup (backup) {
-      this.showDelete = false
-      this.$inertia.delete('/admin/organizations/' + this.organization.id + '/backups/' + backup)
+    pagedDomains () {
+      const start = (this.curPageValue - 1) * this.pageSize
+
+      return this.domains.slice(start, start + this.pageSize)
     }
   }
 }
 </script>
-
-<style lang="scss">
-.clickable-icon {
-  transition: 0.3s;
-
-  &:hover {
-    opacity: 0.25;
-    cursor: pointer;
-  }
-}
-</style>

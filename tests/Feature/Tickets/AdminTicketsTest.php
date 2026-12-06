@@ -232,6 +232,16 @@ class AdminTicketsTest extends TicketsTestCase
         $this->assertSame($category->id, $ticket->fresh()->category_id);
     }
 
+    public function test_adding_an_archived_category_again_brings_it_back(): void
+    {
+        $category = TicketCategory::create(['name' => 'Billing', 'slug' => 'billing', 'active' => false]);
+
+        $this->actingAs($this->admin)->post('/admin/support/categories', ['name' => 'Billing'])->assertRedirect();
+
+        $this->assertTrue($category->fresh()->active);
+        $this->assertSame(1, TicketCategory::count());
+    }
+
     public function test_a_category_default_assignee_is_applied_to_new_tickets(): void
     {
         $category = TicketCategory::create(['name' => 'Billing', 'slug' => 'billing', 'active' => true, 'default_support_assignee_id' => $this->admin->id]);

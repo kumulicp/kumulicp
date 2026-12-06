@@ -480,7 +480,7 @@ export default {
         waiting_dns: { label: this.$t('organization.webDomains.waitingDns'), color: 'warning', outline: false }
       }
 
-      return statuses[this.domain.email.status] ?? { label: this.$t('organization.webDomains.emailStatusDisabled'), color: 'secondary', outline: true }
+      return statuses[this.domain.email.status] ?? { label: this.$t('organization.webDomains.emailStatusDisabled'), color: 'textSecondary', outline: true }
     },
     number_of_actions () {
       let n = 0
