@@ -76,11 +76,31 @@
     "orgRegisterClosedLine1": "Registering with this link is not open right now.",
     "orgRegisterClosedLine2": "If someone sent you this link, ask them whether it is still meant to work.",
     "orgRegisterPendingLine1": "We've sent a verification link to your email address. Click the link to complete your registration with {org}.",
-    "orgRegisterPendingLine2": "The link will expire in 1 hour. If you don't see the email, check your spam folder.",
+    "orgRegisterPendingLine2": "The link will expire in {time}. If you don't see the email, check your spam folder.",
+    "orgRegisterPendingSentTo": "We sent it to {email}. If that is not your address, try a different email.",
+    "orgRegisterPendingResend": "Send it again",
+    "orgRegisterPendingResendIn": "Send it again in {seconds}s",
     "orgRegisterPendingTryAgain": "Try a different email",
+    "orgRegisterExpiredTitle": "Link expired",
+    "orgRegisterExpiredHeading": "Your link to join {org} has expired",
+    "orgRegisterExpiredLine1": "The link in your email is only valid for an hour, and this one has run out.",
+    "orgRegisterExpiredLine2": "We can send a new one to {email}.",
+    "orgRegisterExpiredAction": "Send me a new link",
     "orgRegisterCompleteTitle": "Complete Registration - {org}",
     "orgRegisterCompleteHeading": "Complete Your Registration with {org}",
-    "orgRegisterCompleteSubmit": "Create Account"
+    "orgRegisterCompleteSubmit": "Create Account",
+    "loginHeading": "Log in to your account",
+    "loginSubheading": "Enter your email and password to continue.",
+    "noAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "backToLogin": "Back to login",
+    "recoverPasswordSubheading": "Enter the email address for your account and we'll send you a link to reset your password.",
+    "resetPasswordSubheading": "Choose a new password for your account.",
+    "signupHeading": "Create your account",
+    "signupSubheading": "Set up your login and account to get started.",
+    "accountSection": "Account",
+    "verifyEmailHeading": "Verify your email, {name}",
+    "welcomeUser": "Welcome, {name}!"
   },
   "common": {
     "cancel": "Cancel",
@@ -113,6 +133,26 @@
   },
   "admin": {
     "instanceSettings": {
+      "layersHelp": "How the value is chosen",
+      "features": {
+        "title": "Features",
+        "note": "What the plan says of each feature, and what this app has. An override gives this app something other than its plan says, and stays when the plan changes.",
+        "planSays": "The plan says",
+        "thisApp": "This app",
+        "apply": "Apply",
+        "billed": "Charged at the plan's price, {price}, while the app has it. An override does not waive it.",
+        "customerNote": "The customer sees it as read-only: set by your administrator. Reset gives their choice back ({choice}).",
+        "plan": {
+          "enabled": "On for every app",
+          "optional": "Optional",
+          "disabled": "Off"
+        },
+        "sources": {
+          "override": "Overridden",
+          "plan": "Plan",
+          "customer": "Customer's choice"
+        }
+      },
       "configuration": "Configuration",
       "layersTitle": "Which value an app uses",
       "layersNote": "The first one that has a value is used. Reset removes an override, so that the next one shows again. An override stays when the plan changes, even if it equals the plan's value today.",
@@ -156,6 +196,8 @@
       }
     },
     "updates": {
+      "actions": "Actions",
+      "selectedCount": "{count} selected",
       "title": "Updates",
       "description": "App instances whose version, plan, roles or settings changed since they were last brought up to date. Only what changed needs updating.",
       "none": "Everything is up to date.",
@@ -267,6 +309,8 @@
       }
     },
     "announcement": {
+      "announcementCount": "{n} announcement | {n} announcements",
+      "noAnnouncements": "No announcements yet.",
       "title": "Announcements",
       "pageTitle": "Announcement",
       "relevantApps": "Relevant Apps",
@@ -275,9 +319,20 @@
       "addAnnouncement": "Add Announcement",
       "titleLabel": "Title",
       "removeTitle": "Remove {name}?",
-      "removeMessage": "Are you sure you want to remove {name}? This action is permanent."
+      "removeMessage": "Are you sure you want to remove {name}? This action is permanent.",
+      "details": "Details",
+      "detailsDescription": "The headline, the apps it is about and the short summary shown in lists.",
+      "descriptionHelp": "The full text people read when they open the announcement."
     },
     "servers": {
+      "details": "Details",
+      "credentials": "Credentials",
+      "credentialsDescription": "Used to authenticate with the server. Stored securely and never shown again after saving",
+      "usage": "Usage",
+      "usageDescription": "How this server is used by apps and backups",
+      "serverCount": "{n} server | {n} servers",
+      "noServers": "No servers yet.",
+      "cantRemove": "Only an inactive server can be removed",
       "servers": "Servers",
       "server": "Server",
       "serverTitle": "{name} Server",
@@ -331,9 +386,12 @@
       "serverValues": "Server - Values",
       "backupServer": "Backup Server",
       "editBackupServer": "Edit Backup Server",
-      "none": "None"
+      "none": "None",
+      "defaultFor": "Default server for"
     },
     "sharedApps": {
+      "appCount": "{n} app | {n} apps",
+      "noApps": "No shared apps yet.",
       "apps": "Apps",
       "sharedApps": "Shared Apps",
       "addApp": "Add App",
@@ -393,6 +451,8 @@
       "activateStep": "Everything is in place. Activating deploys {app} with the plan as tested."
     },
     "logs": {
+      "logCount": "{n} log entry | {n} log entries",
+      "noLogs": "Nothing has been logged.",
       "logs": "Logs",
       "level": "Level",
       "organization": "Organization",
@@ -411,9 +471,14 @@
       "usage": "In use",
       "usageSummary": "{groups} groups, {versions} versions, {plans} plans",
       "inUse": "In use",
-      "default": "default"
+      "default": "default",
+      "noCharts": "No charts yet."
     },
     "roles": {
+      "access": "Access",
+      "accessDescription": "How this role is identified by the app and who can be assigned it",
+      "relationships": "Relationships",
+      "relationshipsDescription": "Which features and other roles this role depends on",
       "details": "Details",
       "detailsDescription": "Details as they are presented to users",
       "addRole": "Add Role",
@@ -438,9 +503,14 @@
       "basicUsers": "Basic users",
       "ignoreRole": "Ignore role",
       "ignoreRoleCaption": "Will only include implied roles",
-      "roles": "Roles"
+      "roles": "Roles",
+      "roleCount": "{n} role | {n} roles",
+      "noRoles": "No roles yet."
     },
     "plans": {
+      "planCount": "{n} plan | {n} plans",
+      "noPlans": "No plans yet.",
+      "archivedPlans": "Archived Plans",
       "plan": "Plan",
       "bulkEdit": "Bulk Edit",
       "generalSettings": "General Settings",
@@ -784,7 +854,9 @@
       "massUpgradeButton": "Upgrade {count} app(s) to {version}",
       "massUpgradeTitle": "Upgrade existing apps",
       "massUpgradeWarning": "{count} app(s) run an older version. This upgrades every one of them to {version} now, and each upgrade may cause downtime for that app. Are you sure?",
-      "massUpgradeConfirm": "Upgrade apps"
+      "massUpgradeConfirm": "Upgrade apps",
+      "noVersions": "No versions yet.",
+      "rolesHelp": "Drag roles into Selected roles to use them in this version, and up or down to change their order."
     },
     "volumes": {
       "not_enabled": "This volume is off.",
@@ -817,6 +889,20 @@
       "mariadb": "MariaDB"
     },
     "apps": {
+      "domainDescription": "The address people reach this app at.",
+      "actions": "Actions",
+      "actionsDescription": "Bring the app up to date, change its version, pause it for maintenance or delete it.",
+      "advanced": "Advanced",
+      "advancedDescription": "Settings the control panel sets itself, and every setting as JSON.",
+      "details": "Details",
+      "instanceDetailsDescription": "What this app instance runs and on which plan.",
+      "instanceServersDescription": "Where this app instance runs.",
+      "noServers": "This app is not on any server yet.",
+      "apiAccess": "API access",
+      "apiAccessDescription": "The password the control panel uses to manage this app.",
+      "showPassword": "Show or hide the password",
+      "helmValuesDescription": "The values each Helm release of this app is given, as the control panel renders them.",
+      "appCount": "{n} app | {n} apps",
       "viewInDiscover": "View in Discover",
       "appSettings": "App Settings",
       "pageTitle": "Organization App - Control Panel",
@@ -969,13 +1055,21 @@
       "noApps": "No apps match these filters"
     },
     "backups": {
+      "scheduleCount": "{n} scheduled backup | {n} scheduled backups",
+      "noScheduledBackups": "No backups are scheduled.",
+      "backupCount": "{n} backup | {n} backups",
+      "noBackupsInSchedule": "No backups in this schedule.",
+      "noRecurringBackups": "No recurring backups are set up.",
+      "activateRecurring": "Activate this recurring backup",
+      "deactivateRecurring": "Deactivate this recurring backup",
+      "removeRecurringTitle": "Remove this recurring backup?",
+      "removeRecurringMessage": "Are you sure you want to remove this recurring backup? Backups that were already made are kept. This action is permanent.",
       "runNow": "Back up now",
       "runNowTitle": "Back up now",
       "runNowConfirm": "Back up {org}'s {app} database now? The backup starts within a minute.",
       "runNowDisabled": "This app has no database server with a backup driver, so it cannot be backed up.",
       "noBackups": "No backups of this app yet",
       "restoreConfirmApp": "Are you sure you want to restore {app} from the backup of {scheduled}? The app's current data is replaced.",
-
       "action": "Action",
       "addBackup": "Add Backup",
       "addRecurringBackups": "Add Recurring Backups",
@@ -1023,6 +1117,23 @@
       "type": "Type"
     },
     "organizations": {
+      "noBackups": "No backups for this organization yet.",
+      "noDomains": "This organization has no domains.",
+      "noServers": "No servers are assigned to this organization.",
+      "noApps": "This organization has no apps yet.",
+      "detailsDescription": "Who the organization is and how to reach it.",
+      "description": "Description",
+      "appsAndPlansDescription": "The base plan and the plan of each app instance.",
+      "app": "App",
+      "plan": "Plan",
+      "subscription": "Subscription",
+      "subscriptionDescription": "What the organization pays for, by plan.",
+      "noSubscription": "Nothing billed yet.",
+      "deactivation": "Deactivation",
+      "deactivationDescription": "Deactivate the organization and schedule its permanent deletion.",
+      "notScheduled": "No deletion is scheduled.",
+      "organizationCount": "{n} organization | {n} organizations",
+      "noOrganizations": "No organizations yet.",
       "organizations": "Organizations",
       "organizationOverview": "Organization Overview",
       "details": "Details",
@@ -1072,6 +1183,11 @@
       "discountCodeDescription": "The discount code applies to the whole subscription of {name}. Leave it empty to remove the current discount."
     },
     "tasks": {
+      "taskCount": "{n} task | {n} tasks",
+      "duration": "Duration",
+      "clearSelection": "Clear",
+      "selectAll": "Select all tasks on this page",
+      "selectTask": "Select task {id}",
       "tasks": "Tasks",
       "apps": "Apps",
       "status": "Status",
@@ -1150,6 +1266,8 @@
       "value": "Value"
     },
     "ssoProviders": {
+      "providerCount": "{n} provider | {n} providers",
+      "noProviders": "No SSO providers yet.",
       "ssoProviders": "SSO Providers",
       "addSsoProvider": "Add SSO Provider",
       "name": "Name",
@@ -1211,6 +1329,10 @@
       "unstable": "Unstable"
     },
     "domains": {
+      "domainCount": "{n} domain | {n} domains",
+      "tldCount": "{n} TLD | {n} TLDs",
+      "noDomains": "The registrar has no domains.",
+      "noTlds": "No TLDs yet.",
       "addTld": "Add TLD",
       "autoRenew": "Auto Renew",
       "created": "Created",
@@ -1238,6 +1360,8 @@
       "whoisGuard": "WhoisGuard"
     },
     "repoSecrets": {
+      "registryCount": "{n} registry | {n} registries",
+      "noRegistries": "No registries yet.",
       "repoSecrets": "Registries",
       "addRepoSecret": "Add Registry",
       "type": "Type",
@@ -1314,7 +1438,9 @@
       "metadata": "Additional Details",
       "resolvedCount": "{resolved} / {total} resolved",
       "resolved": "Resolved",
-      "unresolved": "Unresolved"
+      "unresolved": "Unresolved",
+      "noScans": "No scans match these filters.",
+      "noFindings": "This scan found nothing."
     },
     "versionTests": {
       "overview": {
@@ -1513,6 +1639,10 @@
       "sectionGeneralDescription": "What this app is called and where people find it.",
       "sectionAccess": "Admin access",
       "sectionAccessDescription": "The account you use to sign in to the app as an administrator.",
+      "featureLocked": "Set by your administrator, and not yours to change.",
+      "settingUseDefault": "Use the default",
+      "settingDefault": "The default is {value}. Use it to follow the plan again.",
+      "settingsApplyNote": "A change reaches your app the next time it is updated.",
       "sectionSettingsDescription": "Options specific to this app.",
       "sectionRegistrationDescription": "Let people join your organization on their own."
     },
@@ -1539,7 +1669,8 @@
       "trialApps": "We have many apps to offer",
       "trialPlans": "Once you're done trialling our apps, upgrade your plan to gain the full range of benefits and features",
       "trialWelcome": "Welcome to the Control Panel<br /> You are currently on our 1 month trial",
-      "upgradePlan": "Upgrade plan"
+      "upgradePlan": "Upgrade plan",
+      "noAnnouncements": "No announcements right now."
     },
     "discover": {
       "activate": "Activate",
@@ -1577,7 +1708,8 @@
         "reviewTitle": "Worth a look before installing"
       },
       "select": "Select",
-      "upgradePlanHere": "Upgrade Plan Here"
+      "upgradePlanHere": "Upgrade Plan Here",
+      "noApps": "No apps are available yet."
     },
     "groups": {
       "addGroup": "Add Group",
@@ -1797,11 +1929,18 @@
       "selfManageDocs": "To find out what DNS host records you need to have, please visit <a href=\"/docs/controlpanel/register-custom-domain\" target=\"_blank\">our documentation</a>",
       "transferToControlPanel": "Transfer to Control Panel",
       "transferInConfirm": "Are you sure you want to transfer {name} to the Control Panel?",
-      "transferInEppDesc": "All you need is your EPP/Auth code and we'll take care of transferring your domain immediately"
+      "transferInEppDesc": "All you need is your EPP/Auth code and we'll take care of transferring your domain immediately",
+      "registrant": "Registrant",
+      "address": "Address",
+      "ciraDetails": "Canadian registry (CIRA)",
+      "terms": "Terms"
     },
     "profile": {
       "profile": "Profile",
-      "editProfile": "Edit Profile"
+      "editProfile": "Edit Profile",
+      "sectionAccountDescription": "How you sign in.",
+      "sectionPersonalDescription": "Your name and how to reach you.",
+      "languageDescription": "The language this control panel is shown in."
     },
     "settings": {
       "about": "About",
@@ -2132,6 +2271,7 @@
     "resultOrphans": "In LDAP but not in the control panel (left untouched)"
   },
   "settings": {
+    "controlPanelSettings": "Control Panel Settings",
     "settings": "Settings",
     "vendorName": "Vendor Name",
     "productName": "Product Name",
@@ -2183,6 +2323,7 @@
       "docs": "Stripe webhook documentation"
     },
     "sso": {
+      "connection": "Connection",
       "editSsoProvider": "Edit SSO Provider",
       "label": "Label",
       "clientId": "Client ID",
@@ -2242,7 +2383,9 @@
     "settingsHeader": "Account Settings",
     "slugMessage": "System name to identify your account. Must be lowercase and dashes only",
     "systemCheckFailed": "System Check Failed",
-    "checkName": "Check Name"
+    "checkName": "Check Name",
+    "systemCheckFailedHelp": "Fix the failed checks below, then reload this page to continue.",
+    "initialSetupSubheading": "Create the first administrator account to finish installing the control panel."
   },
   "components": {
     "adminSettings": {
@@ -2462,7 +2605,9 @@
       "recentTasks": "Recent tasks",
       "watchersHelp": "Customer colleagues and support staff who follow this ticket",
       "manage": "Manage",
-      "ticketsForApp": "All tickets for this app"
+      "ticketsForApp": "All tickets for this app",
+      "supportDesk": "Support desk",
+      "settingsTab": "Settings"
     },
     "attachments": {
       "title": "Attachments",
@@ -2579,7 +2724,15 @@
         "urlAfterSave": "Save the integration to get the webhook address.",
         "comments": "Add comments from the tracker as internal notes",
         "resolve": "Resolve the ticket when the issue is closed, and reopen it when it is reopened"
-      }
+      },
+      "addIntegration": "Add integration",
+      "connection": "Connection",
+      "connectionDescription": "What this integration is called here, and how it reaches the other service.",
+      "eventsDescription": "A delivery is sent each time one of these happens on a ticket.",
+      "syncTitle": "Keeping in step",
+      "syncDescription": "How the issue in the tracker follows the ticket.",
+      "privacyTitle": "Privacy and network",
+      "manageDescription": "Check the connection, switch the integration off for a while, or remove it."
     },
     "time": {
       "title": "Time",
@@ -2740,7 +2893,9 @@
         "app": "App",
         "people": "Who takes this app",
         "add": "Add an app"
-      }
+      },
+      "categoriesDescription": "Customers pick a category when they open a ticket. Archived categories stay on the tickets that already use them.",
+      "automationDescription": "Who new tickets go to, and when quiet tickets are followed up, resolved, closed and deleted."
     },
     "list": {
       "people": "People",

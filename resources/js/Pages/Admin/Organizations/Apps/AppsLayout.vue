@@ -1,31 +1,41 @@
 <script setup lang="ts">
 import SharedAppLayout from '../../SharedApps/SharedAppLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import SharedAppTabs from '@/components/SharedAppTabs.vue'
+import StatusChip from '@/components/StatusChip.vue'
 import { Link } from '@inertiajs/vue3'
 
 </script>
 <template>
   <SharedAppLayout>
-  <div class="user">
-    <div class="row">
-      <div class="flex xs12 lg12">
-        <va-card class="mb-4">
-          <va-card-content>
-            <SharedAppTabs v-if="$page.props.shared_app" />
-            <template v-else>
-              <va-tabs v-model="value" hide-slider>
-                <template #tabs>
-                  <Link v-for="(tab, index) in tabs" :key="index" :href="tab.url"><va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab></Link>
-                </template>
-              </va-tabs>
-              <va-separator />
+    <va-card class="mb-4">
+      <!-- A shared app's pages share one set of tabs, and its own page says what it is -->
+      <settings-header
+        v-if="!$page.props.shared_app"
+        :title="$page.props.app.label || $page.props.app.name"
+        :image="$page.props.app.slug ? '/images/' + $page.props.app.slug + '.png' : ''"
+        icon="apps"
+      >
+        <template #subtitle>
+          <span>{{ subtitle }}</span>
+          <status-chip v-if="$page.props.app.status" id="appStatus" :status="$page.props.app.status" />
+        </template>
+      </settings-header>
+      <va-card-content>
+        <div v-if="$page.props.shared_app" class="mb-4">
+          <SharedAppTabs />
+        </div>
+        <template v-else>
+          <va-tabs v-model="value" hide-slider>
+            <template #tabs>
+              <Link v-for="(tab, index) in tabs" :key="index" :href="tab.url"><va-tab :key="tab.title" :name="tab.url">{{ tab.title }}</va-tab></Link>
             </template>
-            <slot></slot>
-          </va-card-content>
-        </va-card>
-      </div>
-    </div>
-  </div>
+          </va-tabs>
+          <va-separator class="mb-4" />
+        </template>
+        <slot></slot>
+      </va-card-content>
+    </va-card>
   </SharedAppLayout>
 </template>
 
@@ -69,8 +79,19 @@ export default {
       value: pathname,
       tabs
     }
+  },
+  computed: {
+    // Which app it is, when it has a name of its own, and whose
+    subtitle () {
+      const app = this.$page.props.app
+      const parts = [this.$page.props.organization.name]
+      if (app.label && app.label !== app.name) {
+        parts.unshift(app.name)
+      }
+
+      return parts.join(' · ')
+    }
   }
 }
 </script>
 
-<style lang="scss"></style>

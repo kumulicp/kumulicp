@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusChip from '@/components/StatusChip.vue'
 import { Link } from '@inertiajs/vue3'
 </script>
 <template>
@@ -34,7 +35,7 @@ import { Link } from '@inertiajs/vue3'
             </div>
           </div>
           <div class="task-tree__side">
-            <VaBadge :color="statusColor(node.status)" :text="statusLabel(node.status)" />
+            <status-chip :status="node.status" :label="statusLabel(node.status)" />
             <Link :href="'/admin/server/tasks/' + node.id">
               <VaButton
                 preset="plain"
@@ -152,17 +153,6 @@ export default {
     },
     statusLabel (status) {
       return STATUS_KEYS[status] ? this.$t('admin.tasks.' + STATUS_KEYS[status]) : status
-    },
-    statusColor (status) {
-      return {
-        complete: 'success',
-        failed: 'danger',
-        blocked: 'danger',
-        in_progress: 'info',
-        ready: 'info',
-        pending: 'warning',
-        queued: 'warning'
-      }[status] || 'secondary'
     }
   }
 }

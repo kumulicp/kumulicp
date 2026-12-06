@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import { Link } from '@inertiajs/vue3'
 import axios from 'axios'
 
 </script>
@@ -9,81 +12,96 @@ import axios from 'axios'
   </Head>
 
   <va-card class="mb-4">
-    <va-card-title>
-      <span class="mr-3">{{ scan.tool }} - {{ scan.organization }}</span>
-      <va-badge :color="statusColor(scan.status)" :text="scan.status" />
-    </va-card-title>
+    <settings-header :title="`${scan.tool} - ${scan.organization}`" icon="security">
+      <template #subtitle>
+        <div class="scan-detail__subtitle">
+          <span>{{ $t('admin.security.scanReport') }}</span>
+          <va-chip size="small" :color="statusColor(scan.status)">{{ scan.status }}</va-chip>
+        </div>
+      </template>
+      <template #actions>
+        <Link href="/admin/server/security/scans">
+          <va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('admin.security.scans') }}</va-button>
+        </Link>
+      </template>
+    </settings-header>
     <va-card-content>
-      <div class="row">
-        <div class="flex md3"><b>{{ $t('admin.security.startedAt') }}:</b> {{ scan.started_at }}</div>
-        <div class="flex md3"><b>{{ $t('admin.security.finishedAt') }}:</b> {{ scan.finished_at }}</div>
-        <div class="flex md3"><b>{{ $t('admin.security.triggeredBy') }}:</b> {{ scan.triggered_by }}</div>
-      </div>
-      <div class="row mt-2" v-if="scan.error_message">
-        <div class="flex"><b>{{ $t('admin.tasks.errorMessage') }}:</b> {{ scan.error_message }}</div>
-      </div>
-    </va-card-content>
-  </va-card>
+      <settings-section icon="info" :title="$t('admin.security.scanReport')">
+        <dl class="settings-facts">
+          <dt>{{ $t('admin.security.startedAt') }}</dt>
+          <dd>{{ scan.started_at || '—' }}</dd>
+          <dt>{{ $t('admin.security.finishedAt') }}</dt>
+          <dd>{{ scan.finished_at || '—' }}</dd>
+          <dt>{{ $t('admin.security.triggeredBy') }}</dt>
+          <dd>{{ scan.triggered_by || '—' }}</dd>
+        </dl>
+        <va-alert v-if="scan.error_message" color="danger" icon="error" class="w-full">
+          {{ scan.error_message }}
+        </va-alert>
+      </settings-section>
 
-  <va-card class="mb-4">
-    <va-card-title>{{ $t('admin.security.findings') }} ({{ resolvedCount }} / {{ localFindings.length }})</va-card-title>
-    <va-card-content>
-      <va-scroll-container>
-        <table class="va-table va-table--hoverable" style="width:100%; table-layout: fixed">
-          <thead>
-            <tr>
-              <th style="width: 50px">{{ $t('admin.security.severity') }}</th>
-              <th>{{ $t('admin.security.title') }}</th>
-              <th>{{ $t('admin.security.type') }}</th>
-              <th>{{ $t('admin.security.name') }}</th>
-              <th>{{ $t('admin.security.category') }}</th>
-              <th style="width: 40%">{{ $t('admin.security.remediation') }}</th>
-              <th style="width: 110px"></th>
-              <th style="width: 90px"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="finding in sortedFindings" :key="finding.id" :class="{ 'text-secondary': finding.resolved }">
-              <td><va-badge :color="severityColor(finding.severity)" :text="finding.severity" /></td>
-              <td style="white-space: normal; word-break: break-word">{{ finding.title }}</td>
-              <td style="white-space: normal; word-break: break-word">{{ finding.resource_type }}</td>
-              <td style="white-space: normal; word-break: break-word">{{ finding.resource_name }}</td>
-              <td style="white-space: normal; word-break: break-word">{{ finding.category }}</td>
-              <td style="white-space: normal; word-break: break-word">{{ finding.remediation }}</td>
-              <td>
-                <va-button
-                  preset="secondary"
-                  size="small"
-                  :color="finding.resolved ? 'success' : 'secondary'"
-                  :loading="finding.togglingResolved"
-                  @click="toggleResolved(finding)"
-                >
-                  {{ finding.resolved ? $t('admin.security.resolved') : $t('admin.security.unresolved') }}
-                </va-button>
-              </td>
-              <td>
-                <va-button preset="secondary" size="small" @click="openDetails(finding)">{{ $t('admin.security.details') }}</va-button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </va-scroll-container>
-    </va-card-content>
-  </va-card>
+      <settings-section icon="bug_report" :title="$t('admin.security.findings')" stacked>
+        <template #description>
+          {{ $t('admin.security.resolvedCount', { resolved: resolvedCount, total: localFindings.length }) }}
+        </template>
+        <div v-if="!localFindings.length" class="data-table-empty">
+          <va-icon name="verified_user" size="2rem" />
+          <div>{{ $t('admin.security.noFindings') }}</div>
+        </div>
+        <va-scroll-container v-else class="data-table-box" horizontal>
+          <table class="data-table data-table--hoverable findings-table">
+            <thead>
+              <tr>
+                <th>{{ $t('admin.security.severity') }}</th>
+                <th>{{ $t('admin.security.title') }}</th>
+                <th>{{ $t('admin.security.type') }}</th>
+                <th>{{ $t('admin.security.name') }}</th>
+                <th>{{ $t('admin.security.category') }}</th>
+                <th>{{ $t('admin.security.remediation') }}</th>
+                <th class="data-table__shrink"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="finding in sortedFindings" :key="finding.id" :class="{ 'findings-table__resolved': finding.resolved }">
+                <td><va-chip size="small" :color="severityColor(finding.severity)">{{ finding.severity }}</va-chip></td>
+                <td class="findings-table__wrap">{{ finding.title }}</td>
+                <td class="findings-table__wrap data-table__muted">{{ finding.resource_type }}</td>
+                <td class="findings-table__wrap">{{ finding.resource_name }}</td>
+                <td class="findings-table__wrap data-table__muted">{{ finding.category }}</td>
+                <td class="findings-table__wrap findings-table__remediation">{{ finding.remediation }}</td>
+                <td class="data-table__shrink">
+                  <div class="data-table__actions">
+                    <va-button
+                      preset="secondary"
+                      size="small"
+                      :icon="finding.resolved ? 'check_circle' : 'radio_button_unchecked'"
+                      :color="finding.resolved ? 'success' : 'textSecondary'"
+                      :loading="finding.togglingResolved"
+                      @click="toggleResolved(finding)"
+                    >
+                      {{ finding.resolved ? $t('admin.security.resolved') : $t('admin.security.unresolved') }}
+                    </va-button>
+                    <va-button preset="secondary" size="small" @click="openDetails(finding)">{{ $t('admin.security.details') }}</va-button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </va-scroll-container>
+      </settings-section>
 
-  <va-card v-if="scan.raw_output">
-    <va-card-title>{{ $t('admin.security.rawOutput') }}</va-card-title>
-    <va-card-content>
-      <va-collapse :header="$t('admin.security.rawOutput')">
-        <pre style="max-height: 400px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-break: break-word">{{ scan.raw_output }}</pre>
-      </va-collapse>
+      <settings-section v-if="scan.raw_output" icon="terminal" :title="$t('admin.security.rawOutput')" stacked>
+        <va-collapse :header="$t('admin.security.rawOutput')">
+          <pre class="scan-detail__raw">{{ scan.raw_output }}</pre>
+        </va-collapse>
+      </settings-section>
     </va-card-content>
   </va-card>
 
   <va-modal v-model="showDetailModal" :title="selectedFinding ? selectedFinding.title : ''" hide-default-actions>
     <template v-if="selectedFinding">
       <div class="row mb-2">
-        <div class="flex md6"><b>{{ $t('admin.security.severity') }}:</b> <va-badge :color="severityColor(selectedFinding.severity)" :text="selectedFinding.severity" /></div>
+        <div class="flex md6"><b>{{ $t('admin.security.severity') }}:</b> <va-chip size="small" :color="severityColor(selectedFinding.severity)">{{ selectedFinding.severity }}</va-chip></div>
         <div class="flex md6"><b>{{ $t('admin.security.category') }}:</b> {{ selectedFinding.category || '-' }}</div>
       </div>
       <div class="row mb-2">
@@ -91,7 +109,7 @@ import axios from 'axios'
           <va-button
             preset="secondary"
             size="small"
-            :color="selectedFinding.resolved ? 'success' : 'secondary'"
+            :color="selectedFinding.resolved ? 'success' : 'textSecondary'"
             :loading="selectedFinding.togglingResolved"
             @click="toggleResolved(selectedFinding)"
           >
@@ -121,11 +139,11 @@ import axios from 'axios'
       <div class="row mb-2" v-if="metadataEntries.length">
         <div class="flex">
           <b>{{ $t('admin.security.metadata') }}:</b>
-          <table class="va-table" style="width:100%">
+          <table class="data-table mt-2">
             <tbody>
               <tr v-for="entry in metadataEntries" :key="entry.label">
-                <td style="width: 40%">{{ entry.label }}</td>
-                <td style="word-break: break-word">
+                <td class="data-table__muted">{{ entry.label }}</td>
+                <td class="findings-table__wrap">
                   <a v-if="entry.isLink" :href="entry.value" target="_blank" rel="noopener">{{ entry.value }}</a>
                   <span v-else>{{ entry.value }}</span>
                 </td>
@@ -194,8 +212,8 @@ export default {
         high: 'danger',
         medium: 'warning',
         low: 'info',
-        info: 'secondary'
-      }[severity] || 'secondary'
+        info: 'textSecondary'
+      }[severity] || 'textSecondary'
     },
     statusColor (status) {
       return {
@@ -203,8 +221,42 @@ export default {
         failed: 'danger',
         running: 'info',
         pending: 'warning'
-      }[status] || 'secondary'
+      }[status] || 'textSecondary'
     }
   }
 }
 </script>
+
+<style lang="scss">
+  .scan-detail {
+    &__subtitle {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    &__raw {
+      max-height: 400px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  }
+
+  .findings-table {
+    &__wrap {
+      min-width: 8rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    &__remediation {
+      min-width: 16rem;
+    }
+
+    &__resolved td {
+      opacity: 0.6;
+    }
+  }
+</style>

@@ -6,17 +6,11 @@ import AppLayout from '@/layouts/AppLayout.vue'
   <Head>
     <title>{{ $t('auth.welcomeGreeting') }} - Control Panel</title>
   </Head>
-  <div class="welcome">
-    <div class="row">
-      <div class="flex flex-col xs12 lg12">
-        <va-card class="mb-4">
-          <va-card-content>
-            <div v-html="page_content"></div>
-          </va-card-content>
-        </va-card>
-      </div>
-    </div>
-  </div>
+  <va-card id="welcome" class="welcome mb-4">
+    <va-card-content>
+      <div class="welcome__content" v-html="page_content"></div>
+    </va-card-content>
+  </va-card>
 </template>
 
 <script lang="ts">

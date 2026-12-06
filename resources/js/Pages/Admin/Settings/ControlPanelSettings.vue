@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import SettingsLayout from './SettingsLayout.vue'
-import AdminSettings from '@/components/AdminSettings.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
 import TinymceEditor from '@/components/FormInputs/TinymceEditor.vue'
 import { useForm } from '@inertiajs/vue3'
 import { useColors } from 'vuestic-ui'
@@ -13,21 +14,20 @@ import { CURRENCIES } from '@/constants/currencies'
     <title>{{ $t('settings.editServerSettings') }} - Control Panel</title>
   </Head>
   <form @submit.prevent="form.put('/admin/settings')">
-    <AdminSettings>
-      <template #name>{{ $t('settings.general') }}</template>
-      <template #settings>
-        <va-input v-model="form.base_domain"
-          :label="$t('settings.baseDomain')"
-          id="baseDomain"
-          class="mb-3"
-          immediateValidation
-          :error="$page.props.errors.base_domain"
-          :error-messages="$page.props.errors.base_domain"
-        />
+    <settings-section icon="tune" :title="$t('settings.general')">
+      <va-input v-model="form.base_domain"
+        :label="$t('settings.baseDomain')"
+        id="baseDomain"
+        class="full-width"
+        immediateValidation
+        :error="$page.props.errors.base_domain"
+        :error-messages="$page.props.errors.base_domain"
+      />
+      <div class="settings-section__row">
         <va-input v-model="form.terms_url"
           :label="$t('settings.termsUrl')"
           id="termsUrl"
-          class="mb-3"
+          class="full-width"
           immediateValidation
           :error="$page.props.errors.terms_url"
           :error-messages="$page.props.errors.terms_url"
@@ -35,15 +35,17 @@ import { CURRENCIES } from '@/constants/currencies'
         <va-input v-model="form.docs_url"
           :label="$t('settings.docsUrl')"
           id="docsUrl"
-          class="mb-3"
+          class="full-width"
           immediateValidation
           :error="$page.props.errors.docs_url"
           :error-messages="$page.props.errors.docs_url"
         />
+      </div>
+      <div class="settings-section__row">
         <va-input v-model="form.support_email"
           :label="$t('settings.supportEmail')"
           id="supportEmail"
-          class="mb-3"
+          class="full-width"
           immediateValidation
           :error="$page.props.errors.support_email"
           :error-messages="$page.props.errors.support_email"
@@ -51,106 +53,97 @@ import { CURRENCIES } from '@/constants/currencies'
         <va-input v-model="form.error_email"
           :label="$t('settings.errorEmail')"
           id="errorEmail"
-          class="mb-3"
+          class="full-width"
           immediateValidation
           :error="$page.props.errors.error_email"
           :error-messages="$page.props.errors.error_email"
         />
-        <va-select v-model="form.default_locale"
-          :label="$t('settings.defaultLanguage')"
-          id="defaultLocale"
-          :options="localeOptions"
-          value-by="code"
-          text-by="name"
-          class="mb-3"
+      </div>
+      <va-select v-model="form.default_locale"
+        :label="$t('settings.defaultLanguage')"
+        id="defaultLocale"
+        class="full-width"
+        :options="localeOptions"
+        value-by="code"
+        text-by="name"
+        immediateValidation
+        :error="$page.props.errors.default_locale"
+        :error-messages="$page.props.errors.default_locale"
+      />
+    </settings-section>
+
+    <settings-section icon="palette" :title="$t('settings.theme')">
+      <!-- va-color-input's compiled root uses a hoisted static vnode shared across
+      instances, so an `id` passed as a fallthrough attribute leaks onto every
+      va-color-input on the page (Vuestic UI 1.10.3). Wrap in a div instead. -->
+      <div id="primaryColor">
+        <va-color-input v-model="form.primary_color"
+          :label="$t('settings.primaryColor')"
+          class="full-width"
           immediateValidation
-          :error="$page.props.errors.default_locale"
-          :error-messages="$page.props.errors.default_locale"
+          @update:modelValue="changeColors()"
+          :error="$page.props.errors.primary_color"
+          :error-messages="$page.props.errors.primary_color"
         />
-      </template>
-    </AdminSettings>
-    <va-list-separator class="my-1" fit />
-    <AdminSettings>
-      <template #name>{{ $t('settings.theme') }}</template>
-      <template #settings>
-        <!-- va-color-input's compiled root uses a hoisted static vnode shared across
-        instances, so an `id` passed as a fallthrough attribute leaks onto every
-        va-color-input on the page (Vuestic UI 1.10.3). Wrap in a div instead. -->
-        <div id="primaryColor">
-          <va-color-input v-model="form.primary_color"
-            :label="$t('settings.primaryColor')"
-            class="mb-3"
-            immediateValidation
-            @update:modelValue="changeColors()"
-            :error="$page.props.errors.primary_color"
-            :error-messages="$page.props.errors.primary_color"
-          />
-        </div>
-        <div id="secondaryColor">
-          <va-color-input v-model="form.secondary_color"
-            :label="$t('settings.secondaryColor')"
-            class="mb-3"
-            immediateValidation
-            @update:modelValue="changeColors"
-            :error="$page.props.errors.secondary_color"
-            :error-messages="$page.props.errors.secondary_color"
-          />
-        </div>
-        <div id="textSecondaryColor">
-          <va-color-input v-model="form.text_secondary_color"
-            :label="$t('settings.textSecondaryColor')"
-            class="mb-3"
-            immediateValidation
-            @update:modelValue="changeColors"
-            :error="$page.props.errors.text_secondary_color"
-            :error-messages="$page.props.errors.text_secondary_color"
-          />
-        </div>
-      </template>
-    </AdminSettings>
-    <va-list-separator class="my-1" fit />
-    <AdminSettings>
-      <template #name>{{ $t('settings.currency') }}</template>
-      <template #description>{{ $t('settings.currencyDescription') }}</template>
-      <template #settings>
-        <va-select
-          v-model="form.default_currency"
-          :label="$t('settings.defaultCurrency')"
-          :options="currencyOptions"
-          value-by="value"
-          text-by="text"
-          class="mb-3"
-          id="defaultCurrency"
+      </div>
+      <div id="secondaryColor">
+        <va-color-input v-model="form.secondary_color"
+          :label="$t('settings.secondaryColor')"
+          class="full-width"
           immediateValidation
-          :error="!!$page.props.errors.default_currency"
-          :error-messages="$page.props.errors.default_currency"
+          @update:modelValue="changeColors"
+          :error="$page.props.errors.secondary_color"
+          :error-messages="$page.props.errors.secondary_color"
         />
-        <va-select
-          v-model="form.enabled_currencies"
-          :label="$t('settings.enabledCurrencies')"
-          :options="currencyOptions"
-          value-by="value"
-          text-by="text"
-          multiple
-          class="mb-3"
-          id="enabledCurrencies"
+      </div>
+      <div id="textSecondaryColor">
+        <va-color-input v-model="form.text_secondary_color"
+          :label="$t('settings.textSecondaryColor')"
+          class="full-width"
           immediateValidation
-          :error="!!$page.props.errors.enabled_currencies"
-          :error-messages="$page.props.errors.enabled_currencies"
+          @update:modelValue="changeColors"
+          :error="$page.props.errors.text_secondary_color"
+          :error-messages="$page.props.errors.text_secondary_color"
         />
-        <p class="va-text-secondary mt-1">{{ $t('settings.currencyNote') }}</p>
-      </template>
-    </AdminSettings>
-    <va-list-separator class="my-1" fit />
-    <h6 class="va-h6 my-3">{{ $t('settings.welcomePage') }}</h6>
-    <tinymce-editor v-model:htmlContent="form.welcome_page" />
-    <va-button type="submit"
-      id="submit"
-      :disabled="form.processing"
-      class="mr-2 my-2"
-    >
-      {{ $t('common.update') }}
-    </va-button>
+      </div>
+    </settings-section>
+
+    <settings-section icon="payments" :title="$t('settings.currency')" :description="$t('settings.currencyDescription')">
+      <va-select
+        v-model="form.default_currency"
+        :label="$t('settings.defaultCurrency')"
+        :options="currencyOptions"
+        value-by="value"
+        text-by="text"
+        class="full-width"
+        id="defaultCurrency"
+        immediateValidation
+        :error="!!$page.props.errors.default_currency"
+        :error-messages="$page.props.errors.default_currency"
+      />
+      <va-select
+        v-model="form.enabled_currencies"
+        :label="$t('settings.enabledCurrencies')"
+        :options="currencyOptions"
+        value-by="value"
+        text-by="text"
+        multiple
+        class="full-width"
+        id="enabledCurrencies"
+        immediateValidation
+        :error="!!$page.props.errors.enabled_currencies"
+        :error-messages="$page.props.errors.enabled_currencies"
+      />
+      <p class="va-text-secondary m-0">{{ $t('settings.currencyNote') }}</p>
+    </settings-section>
+
+    <settings-section icon="waving_hand" :title="$t('settings.welcomePage')" stacked>
+      <tinymce-editor v-model:htmlContent="form.welcome_page" />
+    </settings-section>
+
+    <settings-footer>
+      <va-button type="submit" id="submit" :disabled="form.processing" :loading="form.processing">{{ $t('common.update') }}</va-button>
+    </settings-footer>
   </form>
 </template>
 
@@ -206,4 +199,3 @@ export default {
 }
 </script>
 
-<style></style>

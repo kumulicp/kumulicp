@@ -23,6 +23,7 @@ use App\Services\OrgServerService;
 use App\Support\AdminAppDomain;
 use App\Support\AppMaintenance;
 use App\Support\Facades\Action;
+use App\Support\Facades\Application;
 use App\Support\InstanceSettings\InstanceSettingsForm;
 use App\Support\OrgAppBreadcrumbs;
 use App\Support\SafeErrorMessage;
@@ -63,6 +64,8 @@ class Applications extends Controller
                 return [
                     'id' => $app->id,
                     'name' => $app->label,
+                    'app_name' => $app->application->name,
+                    'app_slug' => $app->application->slug,
                     'version' => $app->version->name,
                     'domain' => [
                         'name' => $app->domain(),
@@ -98,6 +101,8 @@ class Applications extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
                 'version' => [
                     'id' => $app->version->id,
                     'name' => $app->version->name,
@@ -179,6 +184,8 @@ class Applications extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
                 'version' => [
                     'id' => $app->version->id,
                     'name' => $app->version->name,
@@ -219,6 +226,7 @@ class Applications extends Controller
             // The configurations, what the system keeps, and the whole of the settings with the secrets taken out
             'instance_settings' => $external ? null : [
                 'groups' => InstanceSettingsForm::groups($app),
+                'features' => InstanceSettingsForm::features($app),
                 'system' => InstanceSettingsForm::system($app),
                 'raw' => InstanceSettingsForm::raw($app),
             ],
@@ -280,6 +288,31 @@ class Applications extends Controller
         InstanceSettingsForm::apply($app, $validated['pins'] ?? [], $validated['resets'] ?? []);
 
         return redirect("/admin/organizations/{$organization->id}/apps/{$app->id}/edit")->with('success', __('admin.instance_settings.updated', ['app' => $app->label]));
+    }
+
+    /**
+     * Overrides the plan's for one feature of the app, or gives it back. What the app then has is followed up as when
+     * the customer chooses it.
+     */
+    public function updateFeature(Request $request, Organization $organization, AppInstance $app, string $feature)
+    {
+        abort_unless($app->organization_id === $organization->id, 404);
+
+        if ($redirect = $this->notYetActivated($app)) {
+            return $redirect;
+        }
+
+        abort_unless(array_key_exists($feature, Application::instance($app)->features()->all()), 404);
+
+        $validated = $request->validate([
+            'override' => 'required|boolean',
+            'status' => ['nullable', Rule::requiredIf(fn () => $request->boolean('override')), Rule::in(['enabled', 'disabled'])],
+            'settings' => 'nullable|array',
+        ]);
+
+        InstanceSettingsForm::applyFeature($app, $feature, (bool) $validated['override'], $validated['status'] ?? null, $validated['settings'] ?? []);
+
+        return redirect("/admin/organizations/{$organization->id}/apps/{$app->id}/edit")->with('success', __('admin.instance_settings.feature_updated', ['app' => $app->label]));
     }
 
     public function updateDomain(Request $request, Organization $organization, AppInstance $app)
@@ -388,6 +421,9 @@ class Applications extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
+                'status' => $app->status,
                 'version' => [
                     'id' => $app->version->id,
                     'name' => $app->version->name,
@@ -578,6 +614,8 @@ class Applications extends Controller
             'app' => [
                 'id' => $app->id,
                 'name' => $app->application->name,
+                'label' => $app->label,
+                'slug' => $app->application->slug,
                 'status' => $app->status,
                 'web_server' => $app_server?->name,
                 'database_server' => $app->database_server?->server?->name,

@@ -550,6 +550,7 @@ return [
         'updated' => 'Se guardaron los ajustes de :app.',
         'unknown' => 'Ese no es un ajuste de esta aplicación.',
         'not_editable' => 'Los guarda el sistema o el cliente y no se pueden cambiar aquí: :keys.',
+        'feature_updated' => 'Se guardó la función de :app.',
         'not_an_object' => 'Los ajustes deben ser un objeto JSON.',
         'groups' => [
             'general' => 'General',

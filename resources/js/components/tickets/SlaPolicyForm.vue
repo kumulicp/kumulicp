@@ -46,71 +46,67 @@ function destroy () {
 }
 </script>
 <template>
-  <va-card :id="`policy-${policy.id}`">
-    <va-card-title>
-      <div class="t-row-between">
-        <span>{{ policy.name }}</span>
-        <span class="t-chips">
-          <va-chip v-if="policy.is_default" size="small" color="primary">{{ $t('tickets.settings.default') }}</va-chip>
-          <va-chip v-if="!policy.active" size="small" color="secondary">{{ $t('tickets.settings.inactive') }}</va-chip>
-        </span>
+  <div :id="`policy-${policy.id}`" class="t-policy">
+    <div class="t-row-between t-policy__head">
+      <strong>{{ policy.name }}</strong>
+      <span class="t-chips">
+        <va-chip v-if="policy.is_default" size="small" color="primary">{{ $t('tickets.settings.default') }}</va-chip>
+        <va-chip v-if="!policy.active" size="small" color="textSecondary">{{ $t('tickets.settings.inactive') }}</va-chip>
+      </span>
+    </div>
+    <!-- novalidate: the browser would only accept whole hours here (Vuestic does not pass a step on to the field); the server checks the numbers -->
+    <form class="t-stack" novalidate @submit.prevent="save">
+      <div class="t-form-grid t-form-grid--2">
+        <va-input v-model="form.name" :label="$t('tickets.integrations.name')" :error="!!form.errors.name" :error-messages="form.errors.name" />
+        <div class="t-stack">
+          <va-switch v-model="form.active" :label="$t('tickets.settings.active')" />
+          <va-switch v-model="form.is_default" :label="$t('tickets.settings.makeDefault')" />
+        </div>
       </div>
-    </va-card-title>
-    <va-card-content>
-      <!-- novalidate: the browser would only accept whole hours here (Vuestic does not pass a step on to the field); the server checks the numbers -->
-      <form class="t-stack" novalidate @submit.prevent="save">
-        <div class="t-form-grid t-form-grid--2">
-          <va-input v-model="form.name" :label="$t('tickets.integrations.name')" :error="!!form.errors.name" :error-messages="form.errors.name" />
-          <div class="t-stack">
-            <va-switch v-model="form.active" :label="$t('tickets.settings.active')" />
-            <va-switch v-model="form.is_default" :label="$t('tickets.settings.makeDefault')" />
+
+      <div>
+        <div class="va-input-label">{{ $t('tickets.settings.targets') }}</div>
+        <div class="t-muted mb-2">{{ $t('tickets.settings.targetsHelp') }}</div>
+        <div class="t-targets">
+          <div v-for="priority in priorities" :key="priority.value" class="t-targets__row">
+            <div class="t-targets__name">{{ priority.text }}</div>
+            <va-input v-model="form.targets[priority.value].first_response" type="number" min="0" :label="$t('tickets.sla.clocks.first_response')" :error="!!form.errors[`targets.${priority.value}.first_response`]" />
+            <va-input v-model="form.targets[priority.value].resolution" type="number" min="0" :label="$t('tickets.sla.clocks.resolution')" :error="!!form.errors[`targets.${priority.value}.resolution`]" />
           </div>
         </div>
+      </div>
 
+      <va-switch v-model="form.business_hours.enabled" :label="$t('tickets.settings.businessHours')" />
+      <div v-if="form.business_hours.enabled" class="t-stack">
+        <div class="t-muted">{{ $t('tickets.settings.businessHoursHelp') }}</div>
+        <va-select v-model="form.business_hours.timezone" :label="$t('tickets.settings.timezone')" :options="timezones" searchable :error="!!form.errors['business_hours.timezone']" :error-messages="form.errors['business_hours.timezone']" />
         <div>
-          <div class="va-input-label">{{ $t('tickets.settings.targets') }}</div>
-          <div class="t-muted mb-2">{{ $t('tickets.settings.targetsHelp') }}</div>
-          <div class="t-targets">
-            <div v-for="priority in priorities" :key="priority.value" class="t-targets__row">
-              <div class="t-targets__name">{{ priority.text }}</div>
-              <va-input v-model="form.targets[priority.value].first_response" type="number" min="0" :label="$t('tickets.sla.clocks.first_response')" :error="!!form.errors[`targets.${priority.value}.first_response`]" />
-              <va-input v-model="form.targets[priority.value].resolution" type="number" min="0" :label="$t('tickets.sla.clocks.resolution')" :error="!!form.errors[`targets.${priority.value}.resolution`]" />
-            </div>
+          <div class="t-days">
+            <va-checkbox
+              v-for="day in weekdays"
+              :key="day"
+              v-model="form.business_hours.days"
+              :array-value="day"
+              :label="$t(`tickets.settings.days.${day}`)"
+            />
           </div>
+          <div v-if="form.errors['business_hours.days']" class="text-danger">{{ form.errors['business_hours.days'] }}</div>
         </div>
-
-        <va-switch v-model="form.business_hours.enabled" :label="$t('tickets.settings.businessHours')" />
-        <div v-if="form.business_hours.enabled" class="t-stack">
-          <div class="t-muted">{{ $t('tickets.settings.businessHoursHelp') }}</div>
-          <va-select v-model="form.business_hours.timezone" :label="$t('tickets.settings.timezone')" :options="timezones" searchable :error="!!form.errors['business_hours.timezone']" :error-messages="form.errors['business_hours.timezone']" />
-          <div>
-            <div class="t-days">
-              <va-checkbox
-                v-for="day in weekdays"
-                :key="day"
-                v-model="form.business_hours.days"
-                :array-value="day"
-                :label="$t(`tickets.settings.days.${day}`)"
-              />
-            </div>
-            <div v-if="form.errors['business_hours.days']" class="text-danger">{{ form.errors['business_hours.days'] }}</div>
-          </div>
-          <div class="t-form-grid t-form-grid--2">
-            <va-input v-model="form.business_hours.start" type="time" :label="$t('tickets.settings.from')" :error="!!form.errors['business_hours.start']" />
-            <va-input v-model="form.business_hours.end" type="time" :label="$t('tickets.settings.until')" :error="!!form.errors['business_hours.end']" :error-messages="form.errors['business_hours.end']" />
-          </div>
-          <va-textarea v-model="holidays" :label="$t('tickets.settings.holidays')" :messages="$t('tickets.settings.holidaysHelp')" :min-rows="2" />
+        <div class="t-form-grid t-form-grid--2">
+          <va-input v-model="form.business_hours.start" type="time" :label="$t('tickets.settings.from')" :error="!!form.errors['business_hours.start']" />
+          <va-input v-model="form.business_hours.end" type="time" :label="$t('tickets.settings.until')" :error="!!form.errors['business_hours.end']" :error-messages="form.errors['business_hours.end']" />
         </div>
+        <va-textarea v-model="holidays" :label="$t('tickets.settings.holidays')" :messages="$t('tickets.settings.holidaysHelp')" :min-rows="2" />
+      </div>
 
-        <div class="t-actions t-actions--stack">
-          <va-button type="submit" :disabled="form.processing">{{ $t('common.save') }}</va-button>
-          <va-button color="danger" preset="secondary" border-color="danger" @click.prevent="showDelete = true">{{ $t('common.delete') }}</va-button>
-        </div>
-      </form>
-    </va-card-content>
-  </va-card>
+      <div class="t-actions t-actions--stack">
+        <va-button type="submit" :disabled="form.processing">{{ $t('common.save') }}</va-button>
+        <va-button color="danger" preset="secondary" border-color="danger" @click.prevent="showDelete = true">{{ $t('common.delete') }}</va-button>
+      </div>
+    </form>
+  </div>
 
-  <va-modal v-model="showDelete" hide-default-actions :title="$t('tickets.settings.deletePolicy')" :message="$t('tickets.settings.deletePolicyMessage')">
+  <va-modal v-model="showDelete" size="small" hide-default-actions :title="$t('tickets.settings.deletePolicy')" :message="$t('tickets.settings.deletePolicyMessage')">
     <template #footer="{ cancel }">
       <va-button color="backgroundSecondary" @click="cancel">{{ $t('common.cancel') }}</va-button>
       <va-button color="danger" @click="destroy">{{ $t('common.delete') }}</va-button>

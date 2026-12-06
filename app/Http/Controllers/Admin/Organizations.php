@@ -58,6 +58,11 @@ class Organizations extends Controller
                     'status' => $organization->status,
                 ];
             }),
+            'meta' => [
+                'total' => $organizations->total(),
+                'pages' => $organizations->lastPage(),
+                'page' => $organizations->currentPage(),
+            ],
             'breadcrumbs' => [
                 [
                     'label' => __('admin.organizations.organizations'),
@@ -84,6 +89,7 @@ class Organizations extends Controller
                 'description' => $organization->description,
                 'slug' => $organization->slug,
                 'street' => $organization->street,
+                'zipcode' => $organization->zipcode,
                 'city' => $organization->city,
                 'state' => $organization->state,
                 'country' => $organization->country,
@@ -101,6 +107,7 @@ class Organizations extends Controller
                     'id' => $app->id,
                     'updates' => $out_of_date[$app->id] ?? [],
                     'name' => $app->application->name,
+                    'app_slug' => $app->application->slug,
                     'version' => $app->version->name,
                     'status' => $app->status,
                     'plan' => [
@@ -146,12 +153,13 @@ class Organizations extends Controller
             'organization' => [
                 'id' => $organization->id,
                 'name' => $organization->name,
+                'status' => $organization->status,
             ],
             'logs' => $logs->map(function ($log) {
                 return [
                     'level' => $log->level_name,
                     'message' => $log->message,
-                    'time' => (new Carbon($log->created_at))->format('Y-m-d h:m'),
+                    'time' => (new Carbon($log->created_at))->format('Y-m-d H:i'),
                 ];
             }),
             'meta' => [
@@ -181,6 +189,7 @@ class Organizations extends Controller
             'organization' => [
                 'id' => $organization->id,
                 'name' => $organization->name,
+                'status' => $organization->status,
                 'apps' => $organization->app_instances->map(function ($app) {
                     $text = $app->application->name.' ('.$app->domain().')';
 

@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Link } from '@inertiajs/vue3'
-import TicketHeader from '@/components/tickets/TicketHeader.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import TicketEditor from '@/components/tickets/TicketEditor.vue'
 import AttachmentPicker from '@/components/tickets/AttachmentPicker.vue'
 </script>
@@ -9,16 +9,13 @@ import AttachmentPicker from '@/components/tickets/AttachmentPicker.vue'
   <Head>
     <title>{{ $t('tickets.newTicket') }} - Control Panel</title>
   </Head>
-  <TicketHeader :title="$t('tickets.newTicket')">
-    <template v-if="$page.props.documentation" #meta>
-      <span class="t-muted">
+  <va-card class="mb-4">
+    <settings-header :title="$t('tickets.newTicket')" icon="support_agent">
+      <template v-if="$page.props.documentation" #subtitle>
         {{ $t('navbar.helpDeskDescription') }}
         <a :href="$page.props.documentation" target="_blank" rel="noopener noreferrer">{{ $t('tickets.documentation') }}</a>
-      </span>
-    </template>
-  </TicketHeader>
-
-  <va-card class="mb-4">
+      </template>
+    </settings-header>
     <va-card-content>
       <form class="t-stack t-form" @submit.prevent="submit">
         <va-select

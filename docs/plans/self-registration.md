@@ -1,6 +1,6 @@
 # Plan: Self-registration, a safer and smoother flow
 
-Status: proposed. Nothing here is built. It comes from reading the code, not from running the app, so the items marked "confirm first" need a quick check in a browser before work starts.
+Status: Phase 0 and Phase 1 are built and in `main`. Phases 2 and 3 are not started. The plan came from reading the code, not from running the app; the one finding that was never confirmed in a browser is finding 1 (the captcha being blocked by the Content Security Policy), which is fixed by allowing the provider's hosts on the registration pages only.
 
 Goal: a person who is handed an organization's registration link can get an account and reach their apps without help, and an organization's administrators stay in control of who gets in. Today the flow works end to end for a friendly visitor, but it skips checks that every other way of adding a user has, it leaks which emails exist, and it gives administrators almost no say.
 
@@ -53,7 +53,7 @@ Add `tests/Feature/Organization/SelfRegistrationTest.php` (Pest, with the fake a
 
 Exit: green suite that describes the current flow, with each finding above represented by a test.
 
-**Status: written, not yet run.** `tests/Feature/Organization/SelfRegistrationTest.php` has the tests for today's flow and a skipped test for each of findings 1 to 6 and 8 (finding 7 is two `todo`s, because it needs pages and a command that do not exist yet). The session it was written in had PHP 8.3 and no way to install 8.4, which the project requires, so nothing has run: expect to fix small mistakes in the first CI run. Role membership of the new user is not covered, because the database account manager does not keep app roles; it needs a test in the LDAP suite.
+**Status: done.** `tests/Feature/Organization/SelfRegistrationTest.php` describes the flow, and every finding below has tests in it or in `UserAllowanceTest.php` and `RegistrationSettingsTest.php`. Role membership of the new user is still not covered, because the database account manager does not keep app roles; it needs a test in the LDAP suite.
 
 ### Phase 1: close the holes (findings 1 to 8)
 
@@ -67,12 +67,12 @@ Exit: green suite that describes the current flow, with each finding above repre
 8. **Captcha settings.** Never send the secret to the browser (show "set" and keep it unless a new one is typed). Require site key and secret whenever a provider is chosen. If a provider is set but the secret is missing at runtime, log it and tell administrators on the settings page instead of failing silently.
 
 **Slices.** Phase 1 goes in as separate pull requests of about 500 changed lines or fewer, each turning on the skipped tests of its findings:
-1. Captcha: findings 1 and 8 (policy for the widget, widget reset, secret key stays on the server).
-2. Set-password expiry: finding 3.
-3. Plan limit and deactivated organizations: finding 2.
-4. Same answer for every address and the throttle: findings 4 and 5.
-5. Atomic completion: finding 6.
-6. Expired links, token hashing and pruning: finding 7.
+1. Captcha: findings 1 and 8 (policy for the widget, widget reset, secret key stays on the server). Done.
+2. Set-password expiry: finding 3. Done.
+3. Plan limit and deactivated organizations: finding 2. Done, and it counts the seat the registrant would take (standard, basic or minimal) and each app's own cap, not only the standard users.
+4. Same answer for every address and the throttle: findings 4 and 5. Done.
+5. Atomic completion: finding 6. Done.
+6. Expired links, token hashing and pruning: finding 7. Done in three pull requests: pruning (registrations are kept 24 hours after their link runs out), hashing (only a hash of the token is stored; the migration keeps links already sent working) and the expired-link page with a one-click new link.
 
 Exit: the Phase 0 tests for findings 1 to 8 pass; an organization at its user maximum gets a clear "registration is full" message and no new user; the same input produces the same page for a known and an unknown address.
 

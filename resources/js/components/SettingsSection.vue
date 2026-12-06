@@ -151,42 +151,11 @@ defineProps({
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 1.25rem 1rem;
+      // A field with a caption under it does not stretch its neighbour
+      align-items: start;
 
       @media (min-width: 576px) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-  }
-
-  // Labels and their values, for a page that shows details and does not edit them:
-  //   <dl class="settings-facts"><dt>Username</dt><dd>demo</dd> ...</dl>
-  .settings-facts {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.25rem 1.5rem;
-    margin: 0;
-
-    @media (min-width: 576px) {
-      grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
-      gap: 1rem 1.5rem;
-    }
-
-    dt {
-      padding-top: 0.125rem;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--va-text-secondary);
-    }
-
-    dd {
-      margin: 0 0 0.75rem;
-      min-width: 0;
-      overflow-wrap: anywhere;
-
-      @media (min-width: 576px) {
-        margin: 0;
       }
     }
   }
