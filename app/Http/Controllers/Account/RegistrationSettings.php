@@ -55,6 +55,7 @@ class RegistrationSettings extends Controller
 
         $organization->updateSetting('registration.notify_admins', (bool) $validated['notify_admins']);
         $organization->updateSetting('registration.require_approval', (bool) $validated['require_approval']);
+        $organization->save();
 
         return redirect()->route('organization.settings.registration')->with('success', __('organization.updated'));
     }
