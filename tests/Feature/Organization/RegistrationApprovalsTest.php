@@ -120,7 +120,7 @@ it('writes the request with the person, the apps and a link to where it is answe
     $mail = $notice->toMail($this->admin);
 
     expect($mail->subject)->toBe('New Person is waiting for your approval')
-        ->and($mail->actionUrl)->toBe(url('/settings/registration'))
+        ->and($mail->actionUrl)->toBe(url('/'))
         ->and(collect($mail->introLines)->implode(' '))->toContain('new@example.com', 'Files, Mail')
         ->and($notice->toPanel()['title'])->toBe('New Person is waiting for your approval');
 });

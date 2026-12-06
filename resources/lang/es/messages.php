@@ -355,7 +355,7 @@ return [
             'subject' => ':name espera tu aprobación',
             'line1' => ':name (:email) se registró en :org y espera que un administrador lo apruebe.',
             'apps' => 'Al aprobarlo tendrá acceso a: **:app_list**',
-            'action' => 'Revisar registros',
+            'action' => 'Revisar en el panel',
             'expiry' => 'El registro se descarta si nadie responde en :days días.',
         ],
         'org_user_registered' => [
@@ -456,6 +456,9 @@ return [
         'approval_gone' => 'Este registro ya fue respondido o ha caducado.',
         'approval_username_taken' => 'El nombre de usuario :username ya está en uso. Rechaza el registro para que pueda registrarse de nuevo.',
         'approval_email_taken' => 'Otra persona tiene ahora una cuenta con :email. Rechaza el registro.',
+        'approved' => ':name fue aprobado. Se le ha enviado un enlace por correo para establecer su contraseña.',
+        'rejected' => ':name fue rechazado y se le ha avisado.',
+        'approval_failed' => 'No pudimos crear la cuenta. No se cambió nada: inténtalo de nuevo en un momento.',
     ],
     'extensions' => [
         'nextcloud' => [

@@ -81,6 +81,10 @@
     "orgRegisterPendingResend": "Send it again",
     "orgRegisterPendingResendIn": "Send it again in {seconds}s",
     "orgRegisterPendingTryAgain": "Try a different email",
+    "orgRegisterAwaitingTitle": "Waiting For Approval",
+    "orgRegisterAwaitingHeading": "Waiting For Approval",
+    "orgRegisterAwaitingLine1": "Thank you. Your details have been sent to the administrators of {org}, who will review your registration.",
+    "orgRegisterAwaitingLine2": "You will get an email once they have answered. If nobody answers within {days} days, the registration is dropped and you can register again.",
     "orgRegisterExpiredTitle": "Link expired",
     "orgRegisterExpiredHeading": "Your link to join {org} has expired",
     "orgRegisterExpiredLine1": "The link in your email is only valid for an hour, and this one has run out.",
@@ -1712,7 +1716,12 @@
       "trialPlans": "Once you're done trialling our apps, upgrade your plan to gain the full range of benefits and features",
       "trialWelcome": "Welcome to the Control Panel<br /> You are currently on our 1 month trial",
       "upgradePlan": "Upgrade plan",
-      "noAnnouncements": "No announcements right now."
+      "noAnnouncements": "No announcements right now.",
+      "pendingRegistrations": "Registrations waiting for approval",
+      "pendingRegistrationsDescription": "These people verified their email address and are waiting for you to let them in.",
+      "pendingRegistrationsAsked": "Registered {when}",
+      "approve": "Approve",
+      "reject": "Turn down"
     },
     "discover": {
       "activate": "Activate",

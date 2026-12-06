@@ -5,6 +5,7 @@ import DashboardGettingStarted from './components/DashboardGettingStarted.vue'
 import DashboardInfoBlock from './components/DashboardInfoBlock.vue'
 import DashboardFoldersOverview from './components/DashboardFoldersOverview.vue'
 import DashboardAnnouncements from './components/DashboardAnnouncements.vue'
+import DashboardPendingRegistrations from './components/DashboardPendingRegistrations.vue'
 
 </script>
 <template>
@@ -16,8 +17,10 @@ import DashboardAnnouncements from './components/DashboardAnnouncements.vue'
     <DashboardGettingStarted v-if="getting_started" :steps="getting_started" />
     <DashboardInfoBlock :blocks="info_blocks" />
     <div class="dashboard__grid">
-      <DashboardFoldersOverview v-if="nextcloud_folders" :folders="nextcloud_folders" />
-      <DashboardAnnouncements v-if="!$page.props.tenancy.single" :class="{ 'dashboard__wide': !nextcloud_folders }" :announcements="announcements" />
+      <DashboardPendingRegistrations v-if="pending_registrations?.length" :registrations="pending_registrations" />
+      <!-- With registrations waiting they take the first row beside the announcements, and the folders go below -->
+      <DashboardFoldersOverview v-if="nextcloud_folders" :class="{ 'dashboard__later': pending_registrations?.length }" :folders="nextcloud_folders" />
+      <DashboardAnnouncements v-if="!$page.props.tenancy.single" :class="{ 'dashboard__wide': !nextcloud_folders && !pending_registrations?.length }" :announcements="announcements" />
     </div>
   </div>
 </template>
@@ -29,6 +32,7 @@ export default {
     getting_started: Array,
     announcements: Object,
     info_blocks: Object,
+    pending_registrations: Array,
     nextcloud_folders: Object,
     trial_plan: Object
   }
@@ -55,6 +59,10 @@ export default {
 
     &__wide {
       grid-column: 1 / -1;
+    }
+
+    &__later {
+      order: 1;
     }
   }
 </style>

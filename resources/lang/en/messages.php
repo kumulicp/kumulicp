@@ -365,7 +365,7 @@ return [
             'subject' => ':name is waiting for your approval',
             'line1' => ':name (:email) registered with :org and is waiting for an administrator to approve it.',
             'apps' => 'Approving gives them access to: **:app_list**',
-            'action' => 'Review registrations',
+            'action' => 'Review on the dashboard',
             'expiry' => 'The registration is dropped if nobody answers within :days days.',
         ],
         'org_user_registered' => [
@@ -475,6 +475,9 @@ return [
         'approval_gone' => 'This registration has already been answered, or has run out.',
         'approval_username_taken' => 'The username :username has been taken since. Turn the registration down so they can register again.',
         'approval_email_taken' => 'Someone else has an account with :email now. Turn the registration down.',
+        'approved' => ':name was approved. They have been emailed a link to set their password.',
+        'rejected' => ':name was turned down, and has been told.',
+        'approval_failed' => "We couldn't make the account. Nothing was changed: please try again in a moment.",
     ],
     'extensions' => [
         'nextcloud' => [

@@ -11,6 +11,7 @@ use App\Organization;
 use App\OrgUserRegistration;
 use App\Rules\UserNotExists;
 use App\Services\Organization\RegisteredUserCreator;
+use App\Services\Organization\RegistrationApprovals;
 use App\Services\Organization\UserAllowance;
 use App\Support\Facades\AccountManager;
 use App\Support\Facades\Organization as OrganizationFacade;
@@ -206,6 +207,23 @@ class Register extends Controller
     }
 
     /**
+     * What someone is told once their details are in and an administrator has yet to say yes. It says the
+     * same to everyone, so it needs nothing of the registration and cannot be used to look one up.
+     */
+    public function awaiting(Organization $organization)
+    {
+        $this->abortIfDisabled($organization);
+
+        return inertia('Auth/OrgRegisterAwaiting', [
+            'organization' => [
+                'name' => $organization->name,
+                'slug' => $organization->slug,
+            ],
+            'days' => (int) config('registration.approval_days'),
+        ]);
+    }
+
+    /**
      * The same email again, from the page that says it was sent. It goes to the address that was typed
      * there, through the limits of any other request for a link, and no sooner than the cooldown.
      */
@@ -248,6 +266,11 @@ class Register extends Controller
             return $this->invalidLink($organization);
         }
 
+        // Already used, and waiting for an administrator: the link has nothing left to do but say so
+        if ($registration->isAwaitingApproval() && ! $registration->isExpired()) {
+            return redirect()->route('public.org.register.awaiting', ['organization' => $organization->slug]);
+        }
+
         // One that ran out a little while ago: say so, and offer a new one to the same address
         if ($registration->isExpired()) {
             return inertia('Auth/OrgRegisterExpired', [
@@ -280,6 +303,12 @@ class Register extends Controller
         $first_look = OrgUserRegistration::findByToken($organization, $token);
         if (! $first_look) {
             return $this->invalidLink($organization);
+        }
+
+        // Details were typed in on this link already and an administrator has yet to answer: it is not
+        // a link that makes an account, whoever opens it again
+        if ($first_look->isAwaitingApproval()) {
+            return redirect()->route('public.org.register.verify', ['organization' => $organization->slug, 'token' => $token]);
         }
 
         // It ran out while the form was open: the page it leads to says so and offers a new one
@@ -326,10 +355,41 @@ class Register extends Controller
                     ->withErrors(['email' => __('messages.rule.email_address_exists')]);
             }
 
+            // The organization says yes to each person: the details are kept for an administrator, and the
+            // account is made only when one approves it
+            if ($organization->setting('registration.require_approval')) {
+                return $this->submitForApproval($request, $organization, $registration);
+            }
+
             return $this->createUser($request, $organization, $registration);
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Keeps what was typed in for the administrators (see RegistrationApprovals). Someone who is already
+     * waiting keeps their place, so asking again does not put a second one in the queue.
+     */
+    private function submitForApproval(Request $request, Organization $organization, OrgUserRegistration $registration)
+    {
+        $waiting = OrgUserRegistration::query()
+            ->where('organization_id', $organization->id)
+            ->where('email', $registration->email)
+            ->where('status', OrgUserRegistration::AWAITING_APPROVAL)
+            ->where('expires_at', '>', now())
+            ->exists();
+
+        if ($waiting) {
+            $registration->delete();
+        } else {
+            (new RegistrationApprovals($organization))->submit(
+                $registration,
+                $request->only(['username', 'first_name', 'last_name', 'phone_number']),
+            );
+        }
+
+        return redirect()->route('public.org.register.awaiting', ['organization' => $organization->slug]);
     }
 
     /**
@@ -392,7 +452,7 @@ class Register extends Controller
     {
         $registration = OrgUserRegistration::findByToken($organization, $token);
 
-        return $registration && ! $registration->isExpired() ? $registration : null;
+        return $registration && $registration->status === OrgUserRegistration::PENDING && ! $registration->isExpired() ? $registration : null;
     }
 
     private function invalidLink(Organization $organization)

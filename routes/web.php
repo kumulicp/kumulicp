@@ -464,6 +464,8 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
         Route::prefix('registration')->middleware('tenancy:multi')->group(function () {
             Route::get('', 'Account\RegistrationSettings@show')->name('organization.settings.registration');
             Route::put('', 'Account\RegistrationSettings@update')->name('organization.settings.registration.update');
+            Route::post('approvals/{registration}/approve', 'Account\RegistrationApprovals@approve')->name('organization.registration.approve');
+            Route::post('approvals/{registration}/reject', 'Account\RegistrationApprovals@reject')->name('organization.registration.reject');
         });
         Route::prefix('suborganizations')->middleware(['toggle:sub-organizations', 'tenancy:multi'])->group(function () {
             Route::get('', 'Account\Organization\Suborganization@index')->name('settings.suborganizations');
@@ -614,6 +616,7 @@ Route::prefix('public')->namespace('App\Http\Controllers')->group(function () {
         Route::get('register', 'Pub\Register@show')->name('public.org.register');
         Route::post('register', 'Pub\Register@submit')->name('public.org.register.submit');
         Route::get('register/pending', 'Pub\Register@pending')->name('public.org.register.pending');
+        Route::get('register/awaiting', 'Pub\Register@awaiting')->name('public.org.register.awaiting');
         Route::post('register/resend', 'Pub\Register@resend')->name('public.org.register.resend');
         Route::get('register/verify/{token}', 'Pub\Register@verify')->name('public.org.register.verify');
         Route::post('register/verify/{token}', 'Pub\Register@complete')->name('public.org.register.complete');
