@@ -29,8 +29,13 @@ class ClaimGrowth extends Kubernetes
     /** When a release was first started with the volume on: from then, the volume is in use (VolumesForm::locked()) */
     public const MADE_AT = 'made_at';
 
+    /** How much the volume holds, in Gi, and when that was read (CheckVolumeUsage) */
+    public const USED = 'used_gi';
+
+    public const MEASURED_AT = 'measured_at';
+
     /** What is kept on a volume about what happened to it, and not what it is to be given */
-    public const OBSERVED = [self::CAPACITY, self::PROBLEM, self::MADE_AT];
+    public const OBSERVED = [self::CAPACITY, self::PROBLEM, self::MADE_AT, self::USED, self::MEASURED_AT];
 
     /**
      * The claim, as the cluster has it, or null when it isn't there.

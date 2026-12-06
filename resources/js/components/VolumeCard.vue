@@ -15,6 +15,8 @@ interface Volume {
   effective: VolumeEffective
   claim_capacity?: number | null
   claim_problem?: string | null
+  used_gi?: number | null
+  measured_at?: string | null
 }
 
 // What a volume is given, as one outlined card in a grid of them. What can be done with it (set it up, change
@@ -52,6 +54,15 @@ defineProps<{
         <template v-if="volume.effective.claim && volume.claim_capacity !== null && volume.claim_capacity !== undefined">
           <dt>{{ $t('admin.volumes.claim_size_label') }}</dt>
           <dd>{{ volume.claim_capacity }} Gi</dd>
+        </template>
+        <template v-if="volume.used_gi !== null && volume.used_gi !== undefined">
+          <dt>{{ $t('admin.volumes.used_label') }}</dt>
+          <dd>
+            {{ volume.used_gi }} Gi
+            <span v-if="volume.measured_at" class="va-text-secondary">
+              ({{ $t('admin.volumes.measured_at', { time: new Date(volume.measured_at).toLocaleString() }) }})
+            </span>
+          </dd>
         </template>
       </dl>
       <p v-else class="va-text-secondary">{{ $t('admin.volumes.not_enabled') }}</p>
