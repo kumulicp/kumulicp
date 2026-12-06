@@ -16,10 +16,11 @@ import DashboardPendingRegistrations from './components/DashboardPendingRegistra
     <DashboardTrialInfo v-if="trial_plan" />
     <DashboardGettingStarted v-if="getting_started" :steps="getting_started" />
     <DashboardInfoBlock :blocks="info_blocks" />
-    <DashboardPendingRegistrations v-if="pending_registrations?.length" :registrations="pending_registrations" />
     <div class="dashboard__grid">
-      <DashboardFoldersOverview v-if="nextcloud_folders" :folders="nextcloud_folders" />
-      <DashboardAnnouncements v-if="!$page.props.tenancy.single" :class="{ 'dashboard__wide': !nextcloud_folders }" :announcements="announcements" />
+      <DashboardPendingRegistrations v-if="pending_registrations?.length" :registrations="pending_registrations" />
+      <!-- With registrations waiting they take the first row beside the announcements, and the folders go below -->
+      <DashboardFoldersOverview v-if="nextcloud_folders" :class="{ 'dashboard__later': pending_registrations?.length }" :folders="nextcloud_folders" />
+      <DashboardAnnouncements v-if="!$page.props.tenancy.single" :class="{ 'dashboard__wide': !nextcloud_folders && !pending_registrations?.length }" :announcements="announcements" />
     </div>
   </div>
 </template>
@@ -58,6 +59,10 @@ export default {
 
     &__wide {
       grid-column: 1 / -1;
+    }
+
+    &__later {
+      order: 1;
     }
   }
 </style>
