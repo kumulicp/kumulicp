@@ -65,6 +65,7 @@ class OrgUserRegistration extends Model
         $record->organization_id = $organization->id;
         $record->email = $email;
         $record->token = self::hashToken($plain_token);
+        $record->status = self::PENDING;
         $record->expires_at = now()->addMinutes((int) config('registration.link_minutes'));
         $record->save();
         $record->plainToken = $plain_token;
