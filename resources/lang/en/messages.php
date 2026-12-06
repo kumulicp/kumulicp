@@ -357,6 +357,16 @@ return [
             'welcome_line1' => 'Your registration with :org is complete. Set your password below to finish activating your account.',
             'welcome_app_access' => 'You have been given access to these apps: **:app_list**',
             'welcome_username' => 'Your username is: :username',
+            'rejected_subject' => 'Your registration with :org',
+            'rejected_line1' => 'Your registration with :org was not approved.',
+            'rejected_line2' => 'If you think this is a mistake, please contact the organization.',
+        ],
+        'org_registration_approval' => [
+            'subject' => ':name is waiting for your approval',
+            'line1' => ':name (:email) registered with :org and is waiting for an administrator to approve it.',
+            'apps' => 'Approving gives them access to: **:app_list**',
+            'action' => 'Review registrations',
+            'expiry' => 'The registration is dropped if nobody answers within :days days.',
         ],
         'org_user_registered' => [
             'subject' => ':name registered with your organization',
@@ -461,6 +471,10 @@ return [
         'captcha_failed' => 'CAPTCHA verification failed. Please try again.',
         'full' => 'This organization is not accepting new registrations right now. Please contact its administrator.',
         'failed' => "We couldn't finish creating your account. Please try again in a moment.",
+        'full_admin' => 'There is no room on the plan for another user like this one. Free up a place or upgrade, or turn the registration down.',
+        'approval_gone' => 'This registration has already been answered, or has run out.',
+        'approval_username_taken' => 'The username :username has been taken since. Turn the registration down so they can register again.',
+        'approval_email_taken' => 'Someone else has an account with :email now. Turn the registration down.',
     ],
     'extensions' => [
         'nextcloud' => [
