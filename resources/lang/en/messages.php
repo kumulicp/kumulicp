@@ -358,6 +358,14 @@ return [
             'welcome_app_access' => 'You have been given access to these apps: **:app_list**',
             'welcome_username' => 'Your username is: :username',
         ],
+        'org_user_registered' => [
+            'subject' => ':name registered with your organization',
+            'line1' => ':name (:email) has made an account with :org through the registration link.',
+            'username' => 'Their username is: :username',
+            'apps' => 'They have been given access to: **:app_list**',
+            'action' => 'View user',
+            'turn_off' => 'You can stop these emails under Settings > Registration.',
+        ],
     ],
     'api' => [
         'nextcloud' => [

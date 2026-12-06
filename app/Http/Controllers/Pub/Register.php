@@ -6,6 +6,7 @@ use App\Exceptions\RegisteredUserNotCreated;
 use App\Http\Controllers\Controller;
 use App\Notifications\OrgRegistrationExists;
 use App\Notifications\OrgRegistrationVerification;
+use App\Notifications\OrgUserSelfRegistered;
 use App\Organization;
 use App\OrgUserRegistration;
 use App\Rules\UserNotExists;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class Register extends Controller
 {
@@ -347,7 +349,33 @@ class Register extends Controller
             return back()->withErrors(['registration' => __('messages.org_registration.failed')]);
         }
 
+        $this->tellAdmins($organization, $registration->email, $request);
+
         return redirect()->route('public.password.set', ['code' => $code->code]);
+    }
+
+    /**
+     * Tells the administrators about the new account, when the organization asked to be told. This is
+     * after everything that can fail has worked: the account exists whether or not anyone can be told,
+     * so a problem here is reported but never undoes the registration.
+     */
+    private function tellAdmins(Organization $organization, string $email, Request $request): void
+    {
+        if (! $organization->setting('registration.notify_admins')) {
+            return;
+        }
+
+        try {
+            $organization->notifyAdmins(new OrgUserSelfRegistered(
+                $organization->name,
+                (string) $request->input('username'),
+                trim($request->input('first_name').' '.$request->input('last_name')),
+                $email,
+                collect($organization->selfRegistrationAppSummaries())->pluck('name')->implode(', '),
+            ));
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     /**
