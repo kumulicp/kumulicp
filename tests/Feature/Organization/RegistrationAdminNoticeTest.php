@@ -82,6 +82,7 @@ it('tells nobody when the organization has not asked to be told', function () {
 
 it('tells the administrators who registered and what they can use, when asked to', function () {
     $this->organization->updateSetting('registration.notify_admins', true);
+    $this->organization->save();
 
     registerThroughLink($this->organization);
 
@@ -118,6 +119,7 @@ it('is delivered by mail and in the panel', function () {
 
 it('does not tell the administrators of another organization', function () {
     $this->organization->updateSetting('registration.notify_admins', true);
+    $this->organization->save();
     $other = Organization::factory()->create(['slug' => 'other']);
     $strangerAdmin = adminNoticeAdmin($other, 'strangeradmin');
 
@@ -128,6 +130,7 @@ it('does not tell the administrators of another organization', function () {
 
 it('still welcomes the person, and does not tell them what only administrators are told', function () {
     $this->organization->updateSetting('registration.notify_admins', true);
+    $this->organization->save();
 
     registerThroughLink($this->organization);
 
@@ -138,6 +141,7 @@ it('still welcomes the person, and does not tell them what only administrators a
 
 it('keeps the account when the administrators cannot be told', function () {
     $this->organization->updateSetting('registration.notify_admins', true);
+    $this->organization->save();
 
     // Anything else is sent, as the welcome email is, and only the notice to administrators fails
     Notification::swap(new class extends NotificationFake
@@ -166,6 +170,7 @@ it('keeps the account when the administrators cannot be told', function () {
 
 it('does not tell the administrators about a registration that failed', function () {
     $this->organization->updateSetting('registration.notify_admins', true);
+    $this->organization->save();
 
     // A username that is already taken fails validation before anything is made
     adminNoticeAdmin($this->organization, 'newperson');
