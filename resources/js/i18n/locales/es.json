@@ -172,8 +172,6 @@
       "fromPlugin": "Del complemento",
       "notDeclared": "Sin declarar",
       "goingAway": "Se eliminará",
-      "jsonTitle": "Avanzado: los ajustes como JSON",
-      "jsonNote": "Aquí solo está lo que un administrador puede cambiar. Las claves del sistema, las del cliente y el nombre de la versión se mantienen como están. Las sustituciones de una función se hacen aquí hasta que tengan su propia sección.",
       "keyName": "Nombre",
       "keyValue": "Valor",
       "leavePasswordBlank": "Déjelo en blanco para no cambiarlo",

@@ -107,7 +107,6 @@ class Applications extends Controller
                     'id' => $app->version->id,
                     'name' => $app->version->name,
                 ],
-                'settings' => InstanceSettingsForm::editable($app),
                 'status' => $app->status,
                 'password' => $app->api_password(),
                 'plan' => [
@@ -193,7 +192,6 @@ class Applications extends Controller
                 'database_server' => $external ? null : $app->database_server?->server?->name,
                 'web_server' => $external ? null : $app->web_server?->server?->name,
                 'sso_server' => $external ? null : $app->sso_server?->server?->name,
-                'settings' => InstanceSettingsForm::editable($app),
                 'status' => $app->status,
                 'password' => $app->api_password(),
                 'plan' => [
@@ -447,7 +445,6 @@ class Applications extends Controller
         $current = $this->currentServers($app);
 
         $validated = $request->validate([
-            'settings' => 'required|json',
             ...collect(self::SERVER_TYPES)->mapWithKeys(fn ($type) => [
                 "{$type}_server_id" => ServerChoices::rules($type, keep: $current[$type]),
             ])->all(),
@@ -465,14 +462,6 @@ class Applications extends Controller
             return redirect("/admin/organizations/{$organization->id}/apps/{$app->id}/edit")->with('error', __('admin.organizations.apps.denied.servers_not_active'));
         }
 
-        $posted = json_decode($validated['settings'], true);
-
-        if (! is_array($posted)) {
-            throw ValidationException::withMessages(['settings' => __('admin.instance_settings.not_an_object')]);
-        }
-
-        // What the admin may change is replaced and the rest is kept as it is stored (it saves the app)
-        InstanceSettingsForm::replace($app, $posted);
         // The organization may not be on the server yet
         $servers->each(fn ($type) => $app->{"{$type}_server_id"} = OrgServerService::forServer(
             $organization,

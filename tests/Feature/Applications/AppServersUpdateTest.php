@@ -35,7 +35,7 @@ function updateAppServers($test, array $data)
 {
     return $test->actingAs($test->user)->put(
         "/admin/organizations/{$test->organization->id}/apps/{$test->appInstance->id}",
-        $data + ['settings' => '{}'],
+        $data,
     );
 }
 
@@ -113,14 +113,4 @@ it('does not change the servers of an app that is not active', function () {
 
     expect($this->appInstance->refresh()->database_server_id)->toBe($before)
         ->and(bindingFor($this->organization, $database))->toBeNull();
-});
-
-it('still saves the settings of an app that is not active when its servers do not change', function () {
-    $this->appInstance->status = 'updating';
-    $this->appInstance->save();
-
-    // An override, which is what an admin may write there: the JSON no longer replaces what the system keeps
-    updateAppServers($this, ['settings' => '{"override":{"a":1}}'])->assertSessionHasNoErrors();
-
-    expect($this->appInstance->refresh()->setting('override.a'))->toBe(1);
 });

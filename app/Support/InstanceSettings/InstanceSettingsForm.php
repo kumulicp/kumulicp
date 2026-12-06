@@ -8,7 +8,6 @@ use App\Support\FeatureChanges;
 use App\Support\Redactor;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -136,55 +135,6 @@ final class InstanceSettingsForm
         }
 
         $app_instance->updateSettings($set, $forget);
-    }
-
-    /**
-     * What the JSON of the settings holds: what an admin may change, and not what the system keeps. The keys the
-     * registry gives the admin (configurations, overrides, features, volumes, and a plugin's own), without the
-     * release's name and the claim a job found.
-     *
-     * @return array<string, mixed>
-     */
-    public static function editable(AppInstance $app_instance): array
-    {
-        $settings = Arr::only((array) $app_instance->settings, self::editableKeys($app_instance));
-
-        if (isset($settings['override'])) {
-            $settings['override'] = Arr::except((array) $settings['override'], self::OVERRIDE_RESERVED);
-        }
-
-        return $settings;
-    }
-
-    /**
-     * Replaces what an admin may change with what is given, and keeps everything else as it is stored now, under the
-     * row's lock: the system's keys, the customer's, a key nothing declares, and the release's name.
-     *
-     * @param  array<string, mixed>  $posted
-     */
-    public static function replace(AppInstance $app_instance, array $posted): void
-    {
-        $editable = self::editableKeys($app_instance);
-
-        if ($refused = array_diff(array_map('strval', array_keys($posted)), $editable)) {
-            throw ValidationException::withMessages(['settings' => __('admin.instance_settings.not_editable', ['keys' => implode(', ', $refused)])]);
-        }
-
-        DB::transaction(function () use ($app_instance, $posted, $editable) {
-            $stored = (array) (AppInstance::query()->whereKey($app_instance->getKey())->lockForUpdate()->first()->settings ?? $app_instance->settings);
-
-            $settings = Arr::except($stored, $editable) + $posted;
-
-            // What the charts keep under `override` is not the page's to remove
-            $kept = Arr::only((array) Arr::get($stored, 'override'), self::OVERRIDE_RESERVED);
-
-            if ($kept) {
-                $settings['override'] = array_merge((array) ($settings['override'] ?? []), $kept);
-            }
-
-            $app_instance->settings = $settings;
-            $app_instance->save();
-        });
     }
 
     /**
