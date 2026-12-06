@@ -2,6 +2,9 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppCustomizations from '@/components/App/AppCustomizations.vue'
 import CreditCard from '@/components/CreditCard.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
 import PlanCard from '@/components/cards/PlanCard.vue'
 import PricingCard from '@/components/cards/PricingCard.vue'
 import { useForm } from '@inertiajs/vue3'
@@ -11,32 +14,42 @@ import { useForm } from '@inertiajs/vue3'
   <Head>
     <title>{{ app.label }} - Control Panel</title>
   </Head>
-  <div class="discover-overview">
-    <div class="row">
-      <div class="flex xs12 lg9">
-        <va-card class="mb-3">
-          <va-card-title>{{ $t('organization.apps.planSettings', { label: app.label }) }}</va-card-title>
-          <va-card-content>
-            <credit-card v-if="plan.payment_enabled" v-model:hasDefaultPaymentMethod="hasDefaultPaymentMethod" :driver="driver" />
-            <va-list-separator class="my-3" fit />
-            <form @submit.prevent="form.put('/apps/'+app.id+'/plans/'+plan.id+'/select')">
-              <app-customizations :customizations="customizations" :customizations_form="form.customizations" @update:customizations="updateCustomizations($event)" />
-              <va-button type="submit">{{ $t('plan.change') }}</va-button>
-            </form>
-          </va-card-content>
-        </va-card>
-      </div>
+  <div class="aside-layout">
+    <va-card>
+      <settings-header
+        :title="$t('organization.apps.planSettings', { label: app.label })"
+        :subtitle="plan.name"
+        icon="apps"
+      />
+      <va-card-content>
+        <form @submit.prevent="form.put('/apps/'+app.id+'/plans/'+plan.id+'/select')">
+          <settings-section
+            v-if="plan.payment_enabled"
+            icon="credit_card"
+            :title="$t('organization.subscription.paymentMethod')"
+            :description="$t('organization.subscription.paymentMethodDescription')"
+            stacked
+          >
+            <credit-card v-model:hasDefaultPaymentMethod="hasDefaultPaymentMethod" :driver="driver" />
+          </settings-section>
+          <settings-section
+            v-if="customizations && Object.keys(customizations).length"
+            icon="tune"
+            :title="$t('organization.discover.customizations')"
+            stacked
+          >
+            <app-customizations :customizations="customizations" :customizations_form="form.customizations" @update:customizations="updateCustomizations($event)" />
+          </settings-section>
+          <settings-footer>
+            <va-button type="submit" :disabled="form.processing">{{ $t('plan.change') }}</va-button>
+          </settings-footer>
+        </form>
+      </va-card-content>
+    </va-card>
 
-      <div class="flex sm12 lg3">
-        <div class="row">
-          <div class="flex lg12">
-            <plan-card :plan="plan" :app="app" />
-          </div>
-          <div class="flex lg12">
-            <pricing-card :prices="prices" :total="total" />
-          </div>
-        </div>
-      </div>
+    <div class="aside-layout__aside">
+      <plan-card :plan="plan" :app="app" />
+      <pricing-card :prices="prices" :total="total" />
     </div>
   </div>
 </template>
@@ -73,5 +86,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss"></style>

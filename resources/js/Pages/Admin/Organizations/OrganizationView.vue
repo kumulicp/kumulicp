@@ -3,6 +3,7 @@ import { Link, router, useForm } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import OrganizationLayout from './OrganizationLayout.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
 
 </script>
 
@@ -10,166 +11,151 @@ import ChangeSummary from '@/components/updates/ChangeSummary.vue'
   <Head>
     <title>{{ $t('admin.organizations.organizationOverview') }} - Control Panel</title>
   </Head>
-  <va-alert v-if="subscription_updates.length > 0" id="subscriptionOutOfDate" color="warning" icon="warning" class="mb-3">
+  <va-alert v-if="subscription_updates.length > 0" id="subscriptionOutOfDate" color="warning" icon="warning" class="mb-4">
     <div>{{ $t('admin.updates.subscriptionOutOfDate', { aspects: subscription_updates.map(update => update.label).join(', ') }) }}</div>
-    <div v-for="change in subscriptionChanges" :key="change ? change.id : 'none'" class="secondary">
+    <div v-for="change in subscriptionChanges" :key="change ? change.id : 'none'">
       <ChangeSummary :change="change" />
     </div>
     <va-button id="updateSubscription" class="mt-2" size="small" @click="updateSubscription">{{ $t('admin.updates.update') }}</va-button>
   </va-alert>
   <div class="organization-view">
-    <div class="flex justify-between">
-      <div class="justify-self-start">
-        <VaBadge
-          overlap
-          :text="organization.status"
-          :offset="[30, 30]"
-          color="primary"
-        >
-          <h2 class="va-h2">{{ organization.name }}</h2>
-        </VaBadge>
-        <p>{{ organization.description }}</p>
-      </div>
-      <div class="">
-        <div class="flex justify-self-end">
-          <div>
-            <va-list-label class="va-text-left">{{ $t('admin.organizations.address') }}</va-list-label>
-            <div class="mb-3">
-              <p class="mb-1">{{ organization.street }}</p>
-              <p class="mb-1">{{ organization.zipcode }}</p>
-              <p>{{ organization.city }}, {{ organization.state }}, {{ organization.country }}</p>
-            </div>
-          </div>
-          <div>
-            <va-list-label class="va-text-left">{{ $t('admin.organizations.primaryContact') }}</va-list-label>
-            <div>
-              <p class="mb-1">{{ organization.contact_name }}</p>
-              <p class="mb-1">{{ organization.contact_email }}</p>
-              <p class="mb-1">{{ organization.contact_phone_number }}</p>
-            </div>
-          </div>
+    <div class="organization-view__sections">
+      <settings-section icon="info" :title="$t('admin.organizations.details')" :description="$t('admin.organizations.detailsDescription')">
+        <dl class="settings-facts">
+          <template v-if="organization.description">
+            <dt>{{ $t('admin.organizations.description') }}</dt>
+            <dd id="organizationDescription">{{ organization.description }}</dd>
+          </template>
+          <dt>{{ $t('admin.organizations.address') }}</dt>
+          <dd id="organizationAddress">
+            <div v-if="organization.street">{{ organization.street }}</div>
+            <div>{{ [organization.city, organization.state, organization.zipcode].filter(Boolean).join(', ') }}</div>
+            <div v-if="organization.country">{{ organization.country }}</div>
+          </dd>
+          <dt>{{ $t('admin.organizations.primaryContact') }}</dt>
+          <dd id="organizationContact">
+            <div>{{ organization.contact_name }}</div>
+            <a v-if="organization.contact_email" :href="'mailto:' + organization.contact_email">{{ organization.contact_email }}</a>
+            <div v-if="organization.contact_phone_number">{{ organization.contact_phone_number }}</div>
+          </dd>
+        </dl>
+      </settings-section>
+
+      <settings-section stacked icon="apps" :title="$t('admin.organizations.appsAndPlans')" :description="$t('admin.organizations.appsAndPlansDescription')">
+        <div class="data-table-box">
+          <table class="data-table" id="appsAndPlans">
+            <thead>
+              <tr>
+                <th>{{ $t('admin.organizations.app') }}</th>
+                <th>{{ $t('admin.organizations.plan') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="basePlan">
+                <td class="data-table__muted">{{ $t('admin.organizations.basePlan') }}</td>
+                <td><Link :href="'/admin/service/plans/'+base_plan.id">{{ base_plan.name }}</Link></td>
+              </tr>
+              <tr v-for="app in apps" :key="app.id" :id="'app-' + app.id">
+                <td>
+                  <div class="data-table__chips">
+                    <Link :href="'/admin/organizations/'+organization.id+'/apps/'+app.id" class="data-table__name">{{ app.name }}</Link>
+                    <va-chip
+                      v-for="update in app.updates"
+                      :key="update.key"
+                      size="small"
+                      color="warning"
+                      class="out-of-date"
+                    >{{ update.label }}</va-chip>
+                  </div>
+                </td>
+                <td><Link :href="'/admin/apps/'+app.app_slug+'/plans/'+app.plan.id">{{ app.plan.name }}</Link></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
-    </div>
-    <va-list-separator class="mb-3" fit />
-    <div class="row justify-space-evenly">
-      <div class="flex lg6 md12 sm12 xs12">
-        <va-list>
-          <va-list-label>{{ $t('admin.organizations.appsAndPlans') }}</va-list-label>
-          <va-list-item
-            class="list__item my-3"
-            >
-          <va-list-item-section>
-            <va-list-item-label>
-              {{ $t('admin.organizations.basePlan') }}
-            </va-list-item-label>
-          </va-list-item-section>
-          <va-list-item-section>
-            <va-list-item-label>
-              <Link :href="'/admin/service/plans/'+base_plan.id">{{ base_plan.name }}</Link>
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-        <va-list-separator fit v-if="(key+1) != apps.length" />
-        <template
-          v-for="(app, key) in apps" :key="key">
-        <va-list-item
-          class="list__item my-3"
-          >
-          <va-list-item-section >
-            <va-list-item-label>
-              <Link :href="'/admin/organizations/'+organization.id+'/apps/'+app.id">{{ app.name }}</Link>
-              <va-badge
-                v-for="update in app.updates"
-                :key="update.key"
-                class="ml-2 out-of-date"
-                color="warning"
-                :text="update.label"
-              />
-            </va-list-item-label>
-          </va-list-item-section>
-          <va-list-item-section>
-            <va-list-item-label>
-              <Link :href="'/admin/apps/'+app.id+'/plans/'+app.plan.id">{{ app.plan.name }}<span v-if="app.plan.status == 'retired'">({{ $t('admin.organizations.retired') }})</span></Link>
-            </va-list-item-label>
-          </va-list-item-section>
-        </va-list-item>
-        <va-list-separator fit v-if="(key+1) != apps.length" />
+      </settings-section>
+
+      <settings-section
+        v-if="subscription_stats.length > 0 || !$page.props.tenancy.single"
+        stacked
+        icon="receipt_long"
+        :title="$t('admin.organizations.subscription')"
+        :description="$t('admin.organizations.subscriptionDescription')"
+      >
+        <template v-if="!$page.props.tenancy.single" #actions>
+          <va-button preset="secondary" icon="swap_horiz" id="changePlan" @click="openChangePlan">{{ $t('admin.organizations.changePlan') }}</va-button>
+          <va-button v-if="subscription_stats.length > 0" preset="secondary" icon="sell" id="discountCodeButton" @click="openDiscountCode">
+            {{ base_plan.discount_id ? $t('admin.organizations.editDiscountCode') : $t('admin.organizations.addDiscountCode') }}
+          </va-button>
         </template>
-      </va-list>
-      </div>
-      <va-divider vertical />
-      <div class="flex flex-col lg5 xs12">
-        <div class="row">
-          <div class="flex flex-col xs12">
-            <template v-for="(item, index) in subscription_stats" :key="index">
-              <div class="va-title text-align-center">
-                {{ item.name }}
-              </div>
-              <div v-if="item.notice" class="trial-notice text-align-center mb-2">{{ item.notice }}</div>
-              <va-scroll-container horizontal>
-                <table class="va-table va-table--striped mb-2">
-                  <thead>
-                    <tr>
-                      <th>{{ $t('organization.subscription.description') }}</th>
-                      <th>{{ $t('organization.subscription.quantity') }}</th>
-                      <th>{{ $t('admin.plans.price') }}</th>
-                      <th>{{ $t('organization.subscription.forEvery') }}</th>
-                      <th>{{ $t('organization.subscription.total') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(stat, index) in item.stats"
-                      :key="index">
-                      <td style="width: 20rem">{{ stat.label }}</td>
-                      <td>{{ stat.quantity }}</td>
-                      <td><span v-if="stat.price">$</span>{{ stat.price }}</td>
-                      <td>{{ stat.unit }}</td>
-                      <td>${{ stat.total_price }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </va-scroll-container>
-            </template>
+        <div v-for="(item, index) in subscription_stats" :key="index" class="subscription-stats">
+          <div>
+            <h3 class="subscription-stats__title">{{ item.name }}</h3>
+            <p v-if="item.notice" class="trial-notice">{{ item.notice }}</p>
+          </div>
+          <div class="data-table-box">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>{{ $t('organization.subscription.description') }}</th>
+                  <th class="data-table__number">{{ $t('organization.subscription.quantity') }}</th>
+                  <th class="data-table__number">{{ $t('admin.plans.price') }}</th>
+                  <th>{{ $t('organization.subscription.forEvery') }}</th>
+                  <th class="data-table__number">{{ $t('organization.subscription.total') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(stat, statIndex) in item.stats" :key="statIndex">
+                  <td>{{ stat.label }}</td>
+                  <td class="data-table__number">{{ stat.quantity }}</td>
+                  <td class="data-table__number"><span v-if="stat.price">$</span>{{ stat.price }}</td>
+                  <td class="data-table__muted">{{ stat.unit }}</td>
+                  <td class="data-table__number">${{ stat.total_price }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
-        <div class="row" v-if="!$page.props.tenancy.single">
-          <div class="flex flex-col xs12">
-            <va-alert
-              v-if="organization.deletion_scheduled_at"
-              id="deletionScheduled"
-              color="danger"
-              border="left"
-              class="mb-3"
-            >
-              {{ $t('admin.organizations.deletionScheduledFor', { date: formatDate(organization.deletion_scheduled_at) }) }}
-              <template v-if="organization.deactivation_reason_text">
-                <br />
-                {{ $t('admin.organizations.deactivatedReason', { reason: organization.deactivation_reason_text }) }}
-              </template>
-            </va-alert>
-            <div class="flex flex-wrap gap-2 mb-3">
-              <va-button preset="secondary" id="changePlan" @click="openChangePlan">{{ $t('admin.organizations.changePlan') }}</va-button>
-              <va-button v-if="subscription_stats.length > 0" preset="secondary" id="discountCodeButton" @click="openDiscountCode">
-                {{ base_plan.discount_id ? $t('admin.organizations.editDiscountCode') : $t('admin.organizations.addDiscountCode') }}
-              </va-button>
-              <template v-if="organization.deletion_scheduled_at">
-                <va-button preset="secondary" color="danger" id="editDeletionDate" @click="openDeactivate">{{ $t('admin.organizations.editDeletionDate') }}</va-button>
-                <va-button preset="secondary" id="notifyAdmins" :loading="notifyForm.processing" @click="notifyAdmins">{{ $t('admin.organizations.notifyAdmins') }}</va-button>
-                <va-button preset="secondary" id="cancelDeletion" @click="cancelDeletion">{{ $t('admin.organizations.cancelDeletion') }}</va-button>
-              </template>
-              <va-button v-else preset="secondary" color="danger" id="deactivateOrganization" @click="openDeactivate">{{ $t('admin.organizations.deactivateOrganization') }}</va-button>
-              <va-button
-                v-if="subscription_stats.length > 0 && organization.status === 'deactivated'"
-                color="danger"
-                id="permanentlyDelete"
-                :loading="destroy.processing"
-                @click="destroy.delete('/admin/organizations/'+organization.id)"
-              >{{ $t('admin.organizations.permanentlyDelete') }}</va-button>
-            </div>
-          </div>
+        <p v-if="subscription_stats.length === 0" class="data-table-empty">{{ $t('admin.organizations.noSubscription') }}</p>
+      </settings-section>
+
+      <settings-section
+        v-if="!$page.props.tenancy.single"
+        icon="delete_forever"
+        :title="$t('admin.organizations.deactivation')"
+        :description="$t('admin.organizations.deactivationDescription')"
+      >
+        <va-alert
+          v-if="organization.deletion_scheduled_at"
+          id="deletionScheduled"
+          class="w-full"
+          color="danger"
+          border="left"
+        >
+          {{ $t('admin.organizations.deletionScheduledFor', { date: formatDate(organization.deletion_scheduled_at) }) }}
+          <template v-if="organization.deactivation_reason_text">
+            <br />
+            {{ $t('admin.organizations.deactivatedReason', { reason: organization.deactivation_reason_text }) }}
+          </template>
+        </va-alert>
+        <p v-else class="va-text-secondary">{{ $t('admin.organizations.notScheduled') }}</p>
+        <div class="organization-view__buttons">
+          <template v-if="organization.deletion_scheduled_at">
+            <va-button preset="secondary" color="danger" icon="event" id="editDeletionDate" @click="openDeactivate">{{ $t('admin.organizations.editDeletionDate') }}</va-button>
+            <va-button preset="secondary" icon="mail" id="notifyAdmins" :loading="notifyForm.processing" @click="notifyAdmins">{{ $t('admin.organizations.notifyAdmins') }}</va-button>
+            <va-button preset="secondary" icon="undo" id="cancelDeletion" @click="cancelDeletion">{{ $t('admin.organizations.cancelDeletion') }}</va-button>
+          </template>
+          <va-button v-else preset="secondary" color="danger" icon="block" id="deactivateOrganization" @click="openDeactivate">{{ $t('admin.organizations.deactivateOrganization') }}</va-button>
+          <va-button
+            v-if="subscription_stats.length > 0 && organization.status === 'deactivated'"
+            color="danger"
+            icon="delete_forever"
+            id="permanentlyDelete"
+            :loading="destroy.processing"
+            @click="destroy.delete('/admin/organizations/'+organization.id)"
+          >{{ $t('admin.organizations.permanentlyDelete') }}</va-button>
         </div>
-      </div>
+      </settings-section>
     </div>
 
     <va-modal
@@ -221,20 +207,9 @@ import ChangeSummary from '@/components/updates/ChangeSummary.vue'
           <span class="plan-option__body">
             <span class="plan-option__header">
               <span class="plan-option__name">{{ plan.name }}</span>
-              <va-badge
-                v-if="plan.current"
-                color="primary"
-                :text="$t('admin.organizations.currentPlan')"
-              />
-              <va-badge
-                v-if="plan.org_type !== organization.type"
-                color="info"
-                :text="plan.org_type"
-              />
-              <va-badge
-                :color="visibilityColors[plan.visibility]"
-                :text="$t('admin.organizations.planVisibility.' + plan.visibility)"
-              />
+              <va-chip v-if="plan.current" size="small" color="primary">{{ $t('admin.organizations.currentPlan') }}</va-chip>
+              <va-chip v-if="plan.org_type !== organization.type" size="small" color="info">{{ plan.org_type }}</va-chip>
+              <va-chip size="small" :color="visibilityColors[plan.visibility]">{{ $t('admin.organizations.planVisibility.' + plan.visibility) }}</va-chip>
             </span>
             <span v-if="plan.description" class="plan-option__description">{{ plan.description }}</span>
             <span v-if="plan.disabled_reason && !plan.current" class="plan-option__reason">
@@ -340,7 +315,7 @@ export default {
       visibilityColors: {
         public: 'success',
         hidden: 'warning',
-        archived: 'secondary'
+        archived: 'textSecondary'
       }
     }
   },
@@ -449,13 +424,28 @@ export default {
 
 <style>
   .trial-notice {
-    color: var(--va-secondary);
+    margin: 0.25rem 0 0;
+    color: var(--va-text-secondary);
     font-size: 0.85rem;
     white-space: pre-line;
   }
 
-  .organization {
-    width: 100%;
+  .organization-view__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .subscription-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .subscription-stats__title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
   }
 
   .plan-modal__intro {

@@ -7,12 +7,10 @@ use App\Actions\Organizations\SubscriptionUpdate;
 use App\AppInstance;
 use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
-use App\Jobs\Applications\UpdateLDAPGroups;
 use App\OrgDomain;
 use App\OrgSubdomain;
 use App\Rules\HostLabel;
 use App\Rules\OrgSubdomainAvailable;
-use App\Support\Facades\AccountManager;
 use App\Support\Facades\Action;
 use App\Support\Facades\Application;
 use App\Support\Facades\Billing;
@@ -20,6 +18,8 @@ use App\Support\Facades\Domain;
 use App\Support\Facades\Organization;
 use App\Support\Facades\Subscription;
 use App\Support\Facades\Tenancy;
+use App\Support\InstanceSettings\CustomerSettings;
+use App\Support\FeatureChanges;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
@@ -137,11 +137,14 @@ class Applications extends Controller
                 'description' => $customization['description'],
                 'name' => $customization['name'],
                 'status' => $customization['status'] == 'enabled',
+                // An admin overrode the plan's for this app: what the customer chooses is not read
+                'locked' => (bool) ($customization['override'] ?? false),
                 'price' => Arr::get($customization, 'price') ? '$'.$customization['price'] : null,
             ];
         });
 
-        $settings = Application::instance($app)->personalized_settings()->values();
+        // What the app has of what they may change, which is an admin's override where there is one
+        $settings = CustomerSettings::fields($app);
 
         return inertia('Organization/Apps/AppEdit', [
             'app' => [
@@ -255,6 +258,9 @@ class Applications extends Controller
             'parent_domain' => 'nullable|required_if:domain,connection|numeric|exists:org_domains,id',
             'subdomain' => ['nullable', 'required_if:domain,connection', 'string', 'lowercase', new HostLabel, new OrgSubdomainAvailable($app)],
             'self_registration_enabled' => 'boolean',
+            // The ones they gave back to the plan's
+            'reset_configurations' => 'nullable|array',
+            'reset_configurations.*' => 'string',
         ], $validateConfigurations));
 
         $customizations = $request->input('customizations') ?? [];
@@ -289,24 +295,13 @@ class Applications extends Controller
 
         if (is_array($customizations) && count($customizations) > 0) {
             $application->features()->update($customizations);
-            $application->updateCustomizations();
-            Action::execute(new SubscriptionUpdate($application->organization, Subscription::all()), background: true); // TODO Check that customization change affects invoice
-
-            UpdateLDAPGroups::dispatch($application->get());
-            // Update all users access types if feature affects permissions
-            if ($application->features()->hasRolesDependentOnUpdatedFeatures()) {
-                AccountManager::users()->updateAllUsersAccessType();
-            }
-
+            FeatureChanges::apply($application);
         }
 
         $application->updatePrimaryDomain($subdomain);
 
-        if (Arr::has($validated, 'configurations')) {
-            foreach ($validated['configurations'] as $key => $value) {
-                $application->updateSetting('configurations.'.$key, $value);
-            }
-        }
+        // What they chose, and not every value the page shows: one they left as it was is not theirs to have written
+        CustomerSettings::apply($app, $validated['configurations'] ?? [], $validated['reset_configurations'] ?? []);
 
         $application->save();
 

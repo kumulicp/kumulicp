@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import ServerLayout from './ServerLayout.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
 import { useForm } from '@inertiajs/vue3'
 
 </script>
@@ -14,14 +15,16 @@ import { useForm } from '@inertiajs/vue3'
         lang="yaml"
         theme="chrome"
         style="height: 500px" />
-    <va-button type="submit"
-    id="submit"
-    :disabled="form.processing"
-    class="mr-2 mb-2"
-    >
-    {{ $t('common.update') }}
-    </va-button>
-</form>
+    <settings-footer>
+      <va-button type="submit"
+        id="submit"
+        :disabled="form.processing"
+        :loading="form.processing"
+      >
+        {{ $t('common.update') }}
+      </va-button>
+    </settings-footer>
+  </form>
 </template>
 
 <script lang="ts">

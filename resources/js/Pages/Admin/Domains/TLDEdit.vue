@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import DomainsLayout from './DomainsLayout.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import SubpageHeader from '@/components/SubpageHeader.vue'
 import { useForm } from '@inertiajs/vue3'
 
 </script>
@@ -7,60 +11,45 @@ import { useForm } from '@inertiajs/vue3'
   <Head>
     <title>{{ $t('admin.domains.editTld') }} - Control Panel</title>
   </Head>
-  <va-card class="mb-4">
-    <va-card-title>{{ $t('admin.domains.editTldTitle', { name: tld.name }) }}</va-card-title>
-      <va-card-content>
-      <form @submit.prevent="form.put('/admin/service/domains/tlds/'+tld.id)">
-        <va-list>
-          <va-list-item class="py-3">
-            <va-list-item-section label>
-              <va-list-item-label>
-                <h5>{{ $t('admin.domains.customPrice') }}</h5>
-              </va-list-item-label>
-            </va-list-item-section>
-            <va-list-item-section>
-              <va-list-item-label>
-                <va-input v-model="form.standard_price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  :messages="$t('admin.domains.overridePricingMessage')"
-                  :error="$page.props.errors.standard_price"
-                  :error-messages="$page.props.errors.standard_price"
-                >
-                  <template #prependInner>
-                    $
-                  </template>
-                </va-input>
-              </va-list-item-label>
-            </va-list-item-section>
-          </va-list-item>
-          <va-list-separator class="my-1" fit />
-          <va-list-item class="py-3">
-            <va-list-item-section label>
-              <va-list-item-label>
-                <h5>{{ $t('admin.domains.registrationAllowed') }}</h5>
-              </va-list-item-label>
-            </va-list-item-section>
-            <va-list-item-section>
-              <va-list-item-label>
-                <va-checkbox v-model="form.registration_allowed"
-                  :error="$page.props.errors.registration_allowed"
-                  :error-messages="$page.props.errors.registration_allowed"
-                  />
-              </va-list-item-label>
-            </va-list-item-section>
-          </va-list-item>
-        </va-list>
-        <va-button type="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.update') }}</va-button>
-      </form>
-    </va-card-content>
-  </va-card>
+  <SubpageHeader
+    :title="$t('admin.domains.editTldTitle', { name: tld.name })"
+    back="/admin/service/domains/tlds"
+    :back-label="$t('admin.domains.tlds')"
+  />
+  <form @submit.prevent="form.put('/admin/service/domains/tlds/'+tld.id)">
+    <settings-section icon="sell" :title="$t('admin.domains.customPrice')" :description="$t('admin.domains.overridePricingMessage')">
+      <va-input v-model="form.standard_price"
+        id="standardPrice"
+        class="full-width"
+        type="number"
+        min="0"
+        step="0.01"
+        :label="$t('admin.domains.standardPrice')"
+        :error="$page.props.errors.standard_price"
+        :error-messages="$page.props.errors.standard_price"
+      >
+        <template #prependInner>
+          $
+        </template>
+      </va-input>
+    </settings-section>
+    <settings-section icon="how_to_reg" :title="$t('admin.domains.registrationAllowed')">
+      <va-switch v-model="form.registration_allowed"
+        id="registrationAllowed"
+        :label="$t('admin.domains.registrationAllowed')"
+        :error="$page.props.errors.registration_allowed"
+        :error-messages="$page.props.errors.registration_allowed"
+      />
+    </settings-section>
+    <settings-footer>
+      <va-button type="submit" id="submit" :loading="form.processing" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+    </settings-footer>
+  </form>
 </template>
 
 <script lang="ts">
 export default {
-  layout: (h, page) => h(AppLayout, [page]),
+  layout: (h, page) => h(AppLayout, () => h(DomainsLayout, () => page)),
   props: {
     tld: Object,
     errors: Object

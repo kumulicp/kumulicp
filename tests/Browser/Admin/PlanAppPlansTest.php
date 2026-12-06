@@ -42,7 +42,7 @@ describe('Plan App Plans', function () {
             ->assertPresent('#app-row-plan_apps_one')
             ->assertNotPresent('#noApps')
             ->assertSee('Small App Plan, Large App Plan')
-            ->assertSee('Max Activations: 3');
+            ->assertSeeIn('#app-row-plan_apps_one', '3');
 
         // Nothing is stored until the plan is saved
         expect($plan->refresh()->app_plans['plan_apps_one']['plans'] ?? [])->toBeEmpty();
@@ -75,7 +75,7 @@ describe('Plan App Plans', function () {
             ->fill('#appModalMax input', '7')
             ->click('#saveApp')
             ->assertSee('Small App Plan, Large App Plan')
-            ->assertSee('Max Activations: 7')
+            ->assertSeeIn('#app-row-plan_apps_one', '7')
             ->click('#submit')
             ->assertPathIs('/admin/service/plans');
 

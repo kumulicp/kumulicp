@@ -1,5 +1,6 @@
 <script lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import { router, useForm } from '@inertiajs/vue3'
 import { defineComponent } from 'vue'
 
@@ -18,6 +19,7 @@ interface Package {
 }
 
 export default defineComponent({
+  components: { SettingsHeader },
   layout: (h: any, page: any) => h(AppLayout, [page]),
 
   props: {
@@ -125,7 +127,7 @@ export default defineComponent({
     },
 
     statusColor(pkg: Package): string {
-      if (!pkg.installed) return 'secondary'
+      if (!pkg.installed) return 'textSecondary'
       return pkg.enabled ? 'success' : 'warning'
     },
 
@@ -143,163 +145,154 @@ export default defineComponent({
   </Head>
 
   <va-card class="mb-4">
-    <va-card-title>
-      <span>{{ $t('admin.packages.packageManager') }}</span>
-    </va-card-title>
+    <settings-header
+      :title="$t('admin.packages.packageManager')"
+      :subtitle="$t(filtered.length !== 1 ? 'admin.packages.packagesShown' : 'admin.packages.packageShown', { count: filtered.length })"
+      icon="extension"
+    >
+      <template #actions>
+        <va-button icon="fa-file-zipper" @click="openUpload">
+          {{ $t('admin.packages.installFromZip') }}
+        </va-button>
+      </template>
+    </settings-header>
 
     <va-card-content>
-      <!-- Toolbar -->
-      <div class="row mb-4 gap-3 items-end">
-        <div class="flex flex-col md6">
-          <va-input
-            v-model="search"
-            :placeholder="$t('admin.packages.searchPlaceholder')"
-            clearable
-          >
-            <template #prepend>
-              <va-icon name="search" />
-            </template>
-          </va-input>
-        </div>
-
-        <div class="flex flex-col md3">
-          <va-select
-            v-model="filterState"
-            :label="$t('admin.packages.filter')"
-            :options="[
-              { text: $t('admin.packages.filterAll'), value: 'all' },
-              { text: $t('admin.packages.filterInstalled'), value: 'installed' },
-              { text: $t('admin.packages.filterAvailable'), value: 'available' },
-              { text: $t('admin.packages.filterEnabled'), value: 'enabled' },
-              { text: $t('admin.packages.filterDisabled'), value: 'disabled' },
-            ]"
-            text-by="text"
-            value-by="value"
-          />
-        </div>
-
-        <div class="flex flex-col items-end">
+      <div class="list-toolbar packages-toolbar">
+        <va-input
+          v-model="search"
+          class="packages-toolbar__search"
+          :placeholder="$t('admin.packages.searchPlaceholder')"
+          clearable
+        >
+          <template #prependInner>
+            <va-icon name="search" />
+          </template>
+        </va-input>
+        <va-select
+          v-model="filterState"
+          class="packages-toolbar__filter"
+          :options="[
+            { text: $t('admin.packages.filterAll'), value: 'all' },
+            { text: $t('admin.packages.filterInstalled'), value: 'installed' },
+            { text: $t('admin.packages.filterAvailable'), value: 'available' },
+            { text: $t('admin.packages.filterEnabled'), value: 'enabled' },
+            { text: $t('admin.packages.filterDisabled'), value: 'disabled' },
+          ]"
+          :aria-label="$t('admin.packages.filter')"
+          text-by="text"
+          value-by="value"
+        />
+        <div class="list-toolbar__actions">
           <va-switch
             :model-value="allowUnstable"
             :label="$t('admin.packages.allowUnstable')"
             @update:model-value="toggleAllowUnstable"
           />
         </div>
-
-        <div class="flex flex-col md3 items-end">
-          <va-button icon="fa-file-zipper" @click="openUpload">
-            {{ $t('admin.packages.installFromZip') }}
-          </va-button>
-        </div>
       </div>
 
       <!-- Package Table -->
-      <va-scroll-container color="primary" horizontal>
-        <table class="va-table va-table--hoverable w-full">
+      <div v-if="filtered.length === 0" class="data-table-empty">
+        <va-icon name="extension" size="2rem" />
+        <div>{{ $t('admin.packages.noPackagesFound') }}</div>
+      </div>
+      <va-scroll-container v-else class="data-table-box" horizontal>
+        <table class="data-table data-table--hoverable">
           <thead>
             <tr>
               <th>{{ $t('admin.packages.package') }}</th>
               <th>{{ $t('admin.packages.description') }}</th>
               <th>{{ $t('admin.packages.version') }}</th>
               <th>{{ $t('admin.packages.status') }}</th>
-              <th class="text-right">{{ $t('admin.packages.actions') }}</th>
+              <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.packages.actions') }}</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="filtered.length === 0">
-              <td colspan="5" class="text-center py-6 text-gray-400">
-                {{ $t('admin.packages.noPackagesFound') }}
-              </td>
-            </tr>
             <tr v-for="pkg in filtered" :key="pkg.name">
               <td>
-                <a :href="'/admin/packages/' + pkg.name" class="hover:underline">
-                  <span class="block font-semibold text-primary">{{ pkg.label }}</span>
-                  <span class="block font-mono text-xs text-gray-400">{{ pkg.name }}</span>
-                </a>
-                <div v-if="pkg.source === 'local'" class="text-xs text-gray-400">{{ $t('admin.packages.localOnly') }}</div>
+                <div class="data-table__stack">
+                  <a :href="'/admin/packages/' + pkg.name" class="data-table__name">{{ pkg.label }}</a>
+                  <span class="data-table__sub font-mono">{{ pkg.name }}</span>
+                  <span v-if="pkg.source === 'local'" class="data-table__sub">{{ $t('admin.packages.localOnly') }}</span>
+                </div>
               </td>
-              <td class="text-sm text-gray-600 max-w-xs truncate">
+              <td class="data-table__muted packages-description">
                 {{ pkg.description || '—' }}
               </td>
-              <td class="font-mono text-sm">
-                <span v-if="pkg.installed">{{ pkg.version ?? '?' }}</span>
-                <span v-else class="text-gray-400">{{ pkg.latest ?? '—' }}</span>
-                <div v-if="pkg.updateAvailable" class="text-xs text-warning mt-0.5">
-                  {{ $t('admin.packages.latestAvailable', { version: pkg.latest }) }}
+              <td class="data-table__nowrap">
+                <div class="data-table__stack">
+                  <span v-if="pkg.installed" class="font-mono">{{ pkg.version ?? '?' }}</span>
+                  <span v-else class="data-table__muted font-mono">{{ pkg.latest ?? '—' }}</span>
+                  <span v-if="pkg.updateAvailable" class="data-table__sub text-warning">
+                    {{ $t('admin.packages.latestAvailable', { version: pkg.latest }) }}
+                  </span>
                 </div>
               </td>
               <td>
-                <va-badge
-                  :color="statusColor(pkg)"
-                  :text="statusLabel(pkg)"
-                />
-                <va-badge
-                  v-if="pkg.isUnstable"
-                  color="warning"
-                  :text="$t('admin.packages.unstable')"
-                  class="ml-1"
-                />
+                <div class="data-table__chips">
+                  <va-chip size="small" :color="statusColor(pkg)" :outline="!pkg.installed">{{ statusLabel(pkg) }}</va-chip>
+                  <va-chip v-if="pkg.isUnstable" size="small" color="warning">{{ $t('admin.packages.unstable') }}</va-chip>
+                </div>
               </td>
-              <td class="text-right whitespace-nowrap">
-                <!-- Install -->
-                <va-button
-                  v-if="!pkg.installed"
-                  preset="plain"
-                  icon="fa-download"
-                  color="primary"
-                  :title="$t('admin.packages.install')"
-                  @click="confirmInstall(pkg)"
-                />
+              <td class="data-table__shrink">
+                <div class="data-table__actions">
+                  <!-- Install -->
+                  <va-button
+                    v-if="!pkg.installed"
+                    preset="plain"
+                    icon="fa-download"
+                    color="primary"
+                    :title="$t('admin.packages.install')"
+                    @click="confirmInstall(pkg)"
+                  />
 
-                <!-- Enable / Disable toggle -->
-                <va-button
-                  v-if="pkg.installed"
-                  preset="plain"
-                  :icon="pkg.enabled ? 'fa-toggle-on' : 'fa-toggle-off'"
-                  :color="pkg.enabled ? 'success' : 'warning'"
-                  :title="pkg.enabled ? $t('admin.packages.disable') : $t('admin.packages.enable')"
-                  @click="toggleModule(pkg)"
-                />
+                  <!-- Enable / Disable toggle -->
+                  <va-button
+                    v-if="pkg.installed"
+                    preset="plain"
+                    :icon="pkg.enabled ? 'fa-toggle-on' : 'fa-toggle-off'"
+                    :color="pkg.enabled ? 'success' : 'warning'"
+                    :title="pkg.enabled ? $t('admin.packages.disable') : $t('admin.packages.enable')"
+                    @click="toggleModule(pkg)"
+                  />
 
-                <!-- Upgrade -->
-                <va-button
-                  v-if="pkg.updateAvailable"
-                  preset="plain"
-                  icon="fa-circle-up"
-                  color="warning"
-                  :title="$t('admin.packages.upgrade')"
-                  @click="upgradePackage(pkg)"
-                />
+                  <!-- Upgrade -->
+                  <va-button
+                    v-if="pkg.updateAvailable"
+                    preset="plain"
+                    icon="fa-circle-up"
+                    color="warning"
+                    :title="$t('admin.packages.upgrade')"
+                    @click="upgradePackage(pkg)"
+                  />
 
-                <!-- Info -->
-                <va-button
-                  preset="plain"
-                  icon="fa-circle-info"
-                  color="secondary"
-                  :title="$t('admin.packages.viewInfo')"
-                  :href="'/admin/packages/' + pkg.name"
-                  tag="a"
-                />
+                  <!-- Info -->
+                  <va-button
+                    preset="plain"
+                    icon="fa-circle-info"
+                    color="textSecondary"
+                    :title="$t('admin.packages.viewInfo')"
+                    :href="'/admin/packages/' + pkg.name"
+                    tag="a"
+                  />
 
-                <!-- Delete -->
-                <va-button
-                  v-if="pkg.installed"
-                  preset="plain"
-                  icon="delete"
-                  color="danger"
-                  :title="$t('common.remove')"
-                  @click="confirmDelete(pkg)"
-                />
+                  <!-- Delete -->
+                  <va-button
+                    v-if="pkg.installed"
+                    preset="plain"
+                    icon="delete"
+                    color="danger"
+                    :title="$t('common.remove')"
+                    @click="confirmDelete(pkg)"
+                  />
+                </div>
               </td>
             </tr>
           </tbody>
         </table>
       </va-scroll-container>
 
-      <div class="mt-3 text-sm text-gray-400">
-        {{ $t(filtered.length !== 1 ? 'admin.packages.packagesShown' : 'admin.packages.packageShown', { count: filtered.length }) }}
-      </div>
     </va-card-content>
   </va-card>
 
@@ -367,3 +360,21 @@ export default defineComponent({
     </template>
   </va-modal>
 </template>
+
+<style lang="scss">
+  .packages-toolbar {
+    align-items: center;
+
+    &__search {
+      flex: 1 1 16rem;
+    }
+
+    &__filter {
+      flex: 0 1 12rem;
+    }
+  }
+
+  .packages-description {
+    max-width: 28rem;
+  }
+</style>

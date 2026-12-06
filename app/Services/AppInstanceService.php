@@ -25,6 +25,9 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+/**
+ * @property-read \App\Organization $organization Forwarded to the app instance by __get()
+ */
 class AppInstanceService
 {
     private $features;
@@ -162,7 +165,7 @@ class AppInstanceService
             $task = Action::dispatch(
                 category: 'system',
                 action: 'application_update',
-                params: [$this->app_instance, 'update_settings']
+                params: [$this->app_instance]
             );
         }
 

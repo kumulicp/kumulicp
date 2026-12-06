@@ -2,17 +2,23 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\AttachesInvoicePdf;
 use App\Support\Facades\AccountManager;
 use App\Support\Facades\Settings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Queue\SerializesModels;
 
 class CustomInvoice extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use AttachesInvoicePdf, Queueable, SerializesModels;
+
+    /** Attempts before the queue gives up and calls failed(). */
+    public int $tries = 3;
+
+    /** Seconds to wait between attempts. */
+    public array $backoff = [60, 300];
 
     public $admins;
 
@@ -36,27 +42,5 @@ class CustomInvoice extends Mailable implements ShouldQueue
         return $this->replyTo(Settings::get('invoice_reply_to_email'), Settings::get('invoice_reply_to_name'))
             ->subject($this->description)
             ->markdown('emails.support.invoice');
-    }
-
-    /**
-     * Get the attachments for the message.
-     *
-     * @return array<int, Attachment>
-     */
-    public function attachments(): array
-    {
-        return [
-            Attachment::fromData(fn () => $this->invoice->download([
-                'vendor' => Settings::get('invoice_vendor_name'),
-                'product' => Settings::get('invoice_vendor_product'),
-                'street' => Settings::get('invoice_vendor_street'),
-                'location' => Settings::get('invoice_vendor_location'),
-                'phone' => Settings::get('invoice_vendor_phone_number'),
-                'email' => Settings::get('invoice_vendor_email'),
-                'url' => Settings::get('invoice_vendor_url'),
-                'vendorVat' => Settings::get('invoice_vendor_vat'),
-            ])->getContent(), 'invoice.pdf')
-                ->withMime('application/pdf'),
-        ];
     }
 }

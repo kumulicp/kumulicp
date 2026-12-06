@@ -18,7 +18,7 @@ class Logs extends Controller
                     'organization' => $log->organization?->name,
                     'level' => $log->level_name,
                     'message' => $log->message,
-                    'time' => (new Carbon($log->created_at))->format('Y-m-d h:m'),
+                    'time' => (new Carbon($log->created_at))->format('Y-m-d h:i'),
                 ];
             }),
             'meta' => [

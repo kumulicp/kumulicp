@@ -1,7 +1,6 @@
 <script setup>
 import AppLayout from '@/layouts/AppLayout.vue'
-import { Link } from '@inertiajs/vue3'
-import TicketHeader from '@/components/tickets/TicketHeader.vue'
+import SupportLayout from './SupportLayout.vue'
 import TicketFilterBar from '@/components/tickets/TicketFilterBar.vue'
 import TicketTable from '@/components/tickets/TicketTable.vue'
 import TicketPreferences from '@/components/tickets/TicketPreferences.vue'
@@ -10,112 +9,75 @@ import TicketPreferences from '@/components/tickets/TicketPreferences.vue'
   <Head>
     <title>{{ $t('tickets.admin.title') }} - Control Panel</title>
   </Head>
-  <TicketHeader :title="$t('tickets.admin.title')">
-    <template #actions>
-      <TicketPreferences ref="preferencesModal" :preferences="preferences" hide-button />
-      <va-dropdown placement="bottom-end" :offset="[4, 0]">
-        <template #anchor>
-          <va-button preset="secondary" border-color="primary" icon-right="expand_more">{{ $t('tickets.admin.manage') }}</va-button>
-        </template>
-        <va-dropdown-content class="t-menu">
-          <Link href="/admin/support/reports" class="t-menu__item">{{ $t('tickets.reports.title') }}</Link>
-          <Link href="/admin/support/canned" class="t-menu__item">{{ $t('tickets.canned.title') }}</Link>
-          <Link href="/admin/support/settings" class="t-menu__item">{{ $t('tickets.settings.title') }}</Link>
-          <Link href="/admin/support/integrations" class="t-menu__item">{{ $t('tickets.integrations.title') }}</Link>
-          <button type="button" class="t-menu__item" @click="showCategories = true">{{ $t('tickets.admin.categories') }}</button>
-          <button type="button" class="t-menu__item" @click="$refs.preferencesModal.show()">{{ $t('tickets.preferences.title') }}</button>
-        </va-dropdown-content>
-      </va-dropdown>
-    </template>
-  </TicketHeader>
 
   <!-- Quick views. "Mine" is where staff land; Unassigned carries a count so new tickets are not missed -->
-  <div class="t-views">
-    <va-button size="small" :preset="view === 'mine' ? undefined : 'secondary'" border-color="primary" @click="setView('mine')">
-      {{ $t('tickets.admin.mine') }} ({{ counts.mine_open }})
-    </va-button>
-    <va-button size="small" :preset="view === 'unassigned' ? undefined : 'secondary'" border-color="primary" @click="setView('unassigned')">
-      {{ $t('tickets.admin.unassigned') }} ({{ counts.unassigned_open }})
-    </va-button>
-    <va-button size="small" :preset="view === 'all' ? undefined : 'secondary'" border-color="primary" @click="setView('all')">
-      {{ $t('tickets.admin.allOpen') }} ({{ counts.open }})
-    </va-button>
-    <va-button size="small" :preset="filters.sla === 'breached' ? undefined : 'secondary'" border-color="danger" color="danger" @click="setSla('breached')">
-      {{ $t('tickets.sla.breachedView') }} ({{ counts.sla_breached }})
-    </va-button>
-    <va-button size="small" :preset="filters.sla === 'at_risk' ? undefined : 'secondary'" border-color="warning" color="warning" @click="setSla('at_risk')">
-      {{ $t('tickets.sla.atRiskView') }}
-    </va-button>
+  <div class="list-toolbar">
+    <div class="t-views t-views--toolbar">
+      <va-button size="small" :preset="view === 'mine' ? undefined : 'secondary'" border-color="primary" @click="setView('mine')">
+        {{ $t('tickets.admin.mine') }} ({{ counts.mine_open }})
+      </va-button>
+      <va-button size="small" :preset="view === 'unassigned' ? undefined : 'secondary'" border-color="primary" @click="setView('unassigned')">
+        {{ $t('tickets.admin.unassigned') }} ({{ counts.unassigned_open }})
+      </va-button>
+      <va-button size="small" :preset="view === 'all' ? undefined : 'secondary'" border-color="primary" @click="setView('all')">
+        {{ $t('tickets.admin.allOpen') }} ({{ counts.open }})
+      </va-button>
+      <va-button size="small" :preset="filters.sla === 'breached' ? undefined : 'secondary'" border-color="danger" color="danger" @click="setSla('breached')">
+        {{ $t('tickets.sla.breachedView') }} ({{ counts.sla_breached }})
+      </va-button>
+      <va-button size="small" :preset="filters.sla === 'at_risk' ? undefined : 'secondary'" border-color="warning" :color="filters.sla === 'at_risk' ? 'warning' : 'textPrimary'" @click="setSla('at_risk')">
+        {{ $t('tickets.sla.atRiskView') }}
+      </va-button>
+    </div>
+    <div class="list-toolbar__actions">
+      <TicketPreferences :preferences="preferences" />
+    </div>
   </div>
 
-  <va-card class="mb-4">
-    <va-card-content>
-      <TicketFilterBar :active="activeFilters">
-        <va-select v-model="assigned" :label="$t('tickets.assignedTo')" :options="assignedOptions" value-by="value" text-by="text" @update:model-value="apply" />
-        <va-select v-model="status" :label="$t('tickets.statusTab')" :options="statusOptions" value-by="value" text-by="text" @update:model-value="apply" />
-        <va-select v-model="priority" :label="$t('tickets.priorityLabel')" :options="priorities" value-by="value" text-by="text" clearable @update:model-value="apply" />
-        <va-select v-model="category" :label="$t('tickets.category')" :options="categories" value-by="value" text-by="text" clearable @update:model-value="apply" />
-        <va-select
-          v-model="app"
-          :label="$t('tickets.relatedApp')"
-          :options="appOptions"
-          value-by="value"
-          text-by="text"
-          searchable
-          @update:model-value="apply"
-        />
-        <template #search>
-          <va-input v-model="q" :label="$t('common.search')" clearable @keyup.enter="apply" @clear="apply" />
-        </template>
-      </TicketFilterBar>
-
-      <TicketTable v-if="tickets.data.length" class="mt-4" :tickets="tickets.data" :me="me" staff @assign="assignToMe" />
-
-      <div v-else class="text-center py-6" id="emptyState">
-        <p v-if="filters.assigned === 'me' && counts.open > 0">{{ $t('tickets.admin.emptyMine', { unassigned: counts.unassigned_open, open: counts.open }) }}</p>
-        <p v-else>{{ $t('tickets.empty') }}</p>
-        <va-button v-if="filters.assigned === 'me' && counts.open > 0" class="mt-2" @click="setView('all')">{{ $t('tickets.viewAll') }}</va-button>
-      </div>
-
-      <va-pagination
-        v-if="tickets.last_page > 1"
-        class="mt-4 justify-center"
-        :model-value="tickets.current_page"
-        :pages="tickets.last_page"
-        direction-links
-        @update:model-value="goToPage"
-      />
-    </va-card-content>
-  </va-card>
-
-  <va-modal v-model="showCategories" hide-default-actions no-padding size="small">
-    <template #content>
-      <va-card-title>{{ $t('tickets.admin.categories') }}</va-card-title>
-      <va-card-content>
-        <ul class="mb-3">
-          <li v-for="item in categories" :key="item.value" class="t-row-between">
-            <span>{{ item.text }}</span>
-            <va-button preset="plain" color="danger" size="small" @click="archiveCategory(item)">{{ $t('tickets.admin.archive') }}</va-button>
-          </li>
-          <li v-if="!categories.length" class="t-muted">{{ $t('tickets.admin.noCategories') }}</li>
-        </ul>
-        <form @submit.prevent="addCategory">
-          <va-input v-model="categoryForm.name" :label="$t('tickets.admin.newCategory')" :error="!!categoryForm.errors.name" :error-messages="categoryForm.errors.name" maxlength="100" />
-          <va-button type="submit" class="mt-2" :disabled="categoryForm.processing">{{ $t('common.add') }}</va-button>
-        </form>
-      </va-card-content>
-      <va-card-actions align="right">
-        <va-button color="textInverted" @click="showCategories = false">{{ $t('common.close') }}</va-button>
-      </va-card-actions>
+  <TicketFilterBar :active="activeFilters">
+    <va-select v-model="assigned" :label="$t('tickets.assignedTo')" :options="assignedOptions" value-by="value" text-by="text" @update:model-value="apply" />
+    <va-select v-model="status" :label="$t('tickets.statusTab')" :options="statusOptions" value-by="value" text-by="text" @update:model-value="apply" />
+    <va-select v-model="priority" :label="$t('tickets.priorityLabel')" :options="priorities" value-by="value" text-by="text" clearable @update:model-value="apply" />
+    <va-select v-model="category" :label="$t('tickets.category')" :options="categories" value-by="value" text-by="text" clearable @update:model-value="apply" />
+    <va-select
+      v-model="app"
+      :label="$t('tickets.relatedApp')"
+      :options="appOptions"
+      value-by="value"
+      text-by="text"
+      searchable
+      @update:model-value="apply"
+    />
+    <template #search>
+      <va-input v-model="q" :label="$t('common.search')" clearable @keyup.enter="apply" @clear="apply" />
     </template>
-  </va-modal>
+  </TicketFilterBar>
+
+  <TicketTable v-if="tickets.data.length" class="mt-4" :tickets="tickets.data" :me="me" staff framed @assign="assignToMe" />
+
+  <!-- Nothing here is not the same as nothing at all, so say what else exists -->
+  <div v-else id="emptyState" class="data-table-empty mt-4">
+    <va-icon name="support_agent" size="2rem" />
+    <p v-if="filters.assigned === 'me' && counts.open > 0">{{ $t('tickets.admin.emptyMine', { unassigned: counts.unassigned_open, open: counts.open }) }}</p>
+    <p v-else>{{ $t('tickets.empty') }}</p>
+    <va-button v-if="filters.assigned === 'me' && counts.open > 0" @click="setView('all')">{{ $t('tickets.viewAll') }}</va-button>
+  </div>
+
+  <va-pagination
+    v-if="tickets.last_page > 1"
+    class="mt-4 justify-center"
+    :model-value="tickets.current_page"
+    :pages="tickets.last_page"
+    direction-links
+    @update:model-value="goToPage"
+  />
 </template>
 <script>
-import { router, useForm } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { createPoller } from '@/composables/ticketPoller'
 
 export default {
-  layout: (h, page) => h(AppLayout, [page]),
+  layout: (h, page) => h(AppLayout, () => h(SupportLayout, () => page)),
   props: {
     tickets: Object,
     filters: Object,
@@ -136,8 +98,6 @@ export default {
       category: this.filters.category,
       app: this.filters.app === null || this.filters.app === undefined ? 'all' : (this.filters.app === 'none' ? 'none' : Number(this.filters.app)),
       q: this.filters.q,
-      showCategories: false,
-      categoryForm: useForm({ name: '' }),
     }
   },
   computed: {
@@ -227,15 +187,6 @@ export default {
     },
     assignToMe (ticket) {
       router.post(ticket.url, { support_assignee_id: this.me, lock_version: ticket.lock_version }, { preserveScroll: true })
-    },
-    addCategory () {
-      this.categoryForm.post('/admin/support/categories', {
-        preserveScroll: true,
-        onSuccess: () => this.categoryForm.reset(),
-      })
-    },
-    archiveCategory (item) {
-      router.delete(`/admin/support/categories/${item.value}`, { preserveScroll: true })
     },
   },
 }

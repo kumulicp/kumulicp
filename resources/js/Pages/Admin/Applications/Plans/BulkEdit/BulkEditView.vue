@@ -8,8 +8,8 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
   <Head>
     <title>{{ $t('admin.plans.bulkEdit') }} - Control Panel</title>
   </Head>
-  <va-scroll-container horizontal>
-    <table class="va-table bulk-edit-table">
+  <va-scroll-container class="data-table-box" horizontal>
+    <table class="data-table bulk-edit-table">
       <thead>
         <tr>
           <th class="setting-col">{{ $t('admin.plans.setting') }}</th>
@@ -32,22 +32,22 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
         <tr>
           <td class="setting-label">{{ $t('admin.plans.defaultPlan') }}</td>
           <td v-for="plan in plans" :key="plan.id">
-            <va-icon name="fa-check" color="success" v-if="plan.is_default" />
-            <va-icon name="fa-x" color="danger" v-else />
+            <va-icon name="check" color="success" size="1.25rem" v-if="plan.is_default" />
+            <va-icon name="close" color="danger" size="1.25rem" v-else />
           </td>
         </tr>
         <tr>
           <td class="setting-label">{{ $t('admin.plans.enablePayment') }}</td>
           <td v-for="plan in plans" :key="plan.id">
-            <va-icon name="fa-check" color="success" v-if="plan.payment_enabled" />
-            <va-icon name="fa-x" color="danger" v-else />
+            <va-icon name="check" color="success" size="1.25rem" v-if="plan.payment_enabled" />
+            <va-icon name="close" color="danger" size="1.25rem" v-else />
           </td>
         </tr>
         <tr>
           <td class="setting-label">{{ $t('admin.plans.adminAccess') }}</td>
           <td v-for="plan in plans" :key="plan.id">
-            <va-icon name="fa-check" color="success" v-if="plan.admin_access" />
-            <va-icon name="fa-x" color="danger" v-else />
+            <va-icon name="check" color="success" size="1.25rem" v-if="plan.admin_access" />
+            <va-icon name="close" color="danger" size="1.25rem" v-else />
           </td>
         </tr>
         <tr>
@@ -61,8 +61,8 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
         <tr>
           <td class="setting-label">{{ $t('admin.plans.enableDomains') }}</td>
           <td v-for="plan in plans" :key="plan.id">
-            <va-icon name="fa-check" color="success" v-if="plan.domain_enabled" />
-            <va-icon name="fa-x" color="danger" v-else />
+            <va-icon name="check" color="success" size="1.25rem" v-if="plan.domain_enabled" />
+            <va-icon name="close" color="danger" size="1.25rem" v-else />
           </td>
         </tr>
         <tr>
@@ -269,45 +269,3 @@ export default {
   }
 }
 </script>
-
-<style lang="scss">
-.bulk-edit-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th, td {
-    padding: 8px 12px;
-    vertical-align: middle;
-    white-space: nowrap;
-  }
-
-  .setting-col {
-    min-width: 220px;
-    position: sticky;
-    left: 0;
-    background: var(--va-background-primary);
-    z-index: 1;
-  }
-
-  .plan-col {
-    min-width: 200px;
-  }
-
-  .setting-label {
-    position: sticky;
-    left: 0;
-    background: var(--va-background-primary);
-    z-index: 1;
-    font-weight: 500;
-  }
-
-  .section-header td {
-    background: var(--va-background-secondary);
-    padding: 6px 12px;
-  }
-
-  .pl-4 {
-    padding-left: 2rem !important;
-  }
-}
-</style>

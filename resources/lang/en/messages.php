@@ -347,7 +347,7 @@ return [
             'action' => 'Verify Email & Continue',
             'verify_apps' => 'Registering gives you access to: **:app_list**',
             'line2' => 'If you did not request this, you can safely ignore this email.',
-            'expiry' => 'This link will expire in 1 hour.',
+            'expiry' => 'This link will expire in :time.',
             'exists_subject' => 'You already have an account with :org',
             'exists_line1' => 'Someone asked to register with :org using this email address, but it already has an account.',
             'exists_action' => 'Sign in',

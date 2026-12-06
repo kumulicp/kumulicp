@@ -2,83 +2,87 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import CountryDropdown from '@/components/FormInputs/CountryDropdown.vue'
 import StateDropdown from '@/components/FormInputs/StateDropdown.vue'
-import { useForm } from '@inertiajs/vue3'
+import { Link, useForm } from '@inertiajs/vue3'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import PricePanel from '@/components/PricePanel.vue'
 import { countries } from '@/data/country_phone_codes.json'
 
 </script>
 <template>
-  <head>
+  <Head>
     <title>{{ domain.name }} {{ $t('organization.webDomains.registration') }} - Control Panel</title>
-  </head>
+  </Head>
   <va-card class="mb-4">
-    <va-card-title>{{ $t('organization.webDomains.registrationInfo') }}</va-card-title>
+    <settings-header :title="domain.name" :subtitle="$t('organization.webDomains.registrationInfo')" icon="app_registration">
+      <template #actions>
+        <Link href="/settings/domains/availability">
+          <va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('organization.webDomains.webDomainSetup') }}</va-button>
+        </Link>
+      </template>
+    </settings-header>
     <va-card-content>
-      <div class="row">
-        <div class="flex lg8">
-          <form @submit.prevent="form.post('/settings/domains/register/'+domain.name)">
-            <h5 class="h5">{{ $t('organization.webDomains.selectedDomainName') }}: <span class="va-text-secondary va-text-bold ml-2">{{ domain.name }}</span></h5>
-            <va-alert class="mb-3">
-              <template #icon>
-                <va-icon name="info" />
-              </template>
-              <strong>{{ $t('organization.webDomains.reviewInfoBelow') }}</strong>
-              {{ $t('organization.webDomains.autoPopulatedInfo') }}</va-alert
-            >
+      <form class="domain-register" @submit.prevent="form.post('/settings/domains/register/'+domain.name)">
+        <div class="domain-register__form">
+          <va-alert color="info" icon="info" class="w-full mb-2">
+            <strong>{{ $t('organization.webDomains.reviewInfoBelow') }}</strong>
+            {{ $t('organization.webDomains.autoPopulatedInfo') }}
+          </va-alert>
 
+          <settings-section icon="event_repeat" :title="$t('organization.webDomains.registration')" :description="$t('organization.webDomains.yearsMessage')">
             <va-select
-              v-model="form.years"
               v-if="!is_premium"
+              v-model="form.years"
               id="years"
+              class="full-width"
               :options="years"
               immediateValidation
-              class="mb-3"
               :label="$t('organization.webDomains.years')"
               :error="!!errors.years"
               :error-messages="$page.props.errors.years"
-              :messages="$t('organization.webDomains.yearsMessage')"
             />
+            <p v-else class="data-table__muted m-0">{{ $t('organization.webDomains.premiumDomain') }}</p>
+          </settings-section>
 
-            <va-input
-              v-model="form.organization_name"
-              class="mb-3"
-              :label="$t('organization.webDomains.organizationName')"
-              immediateValidation
-              :error="$page.props.errors.organization_name"
-              :error-messages="$page.props.errors.organization_name"
-            />
-
-            <va-input
-              v-model="form.email_address"
-              class="mb-3"
-              type="email"
-              :label="$t('organization.webDomains.organizationEmail')"
-              immediateValidation
-              :error="$page.props.errors.email_address"
-              :error-messages="$page.props.errors.email_address"
-              :messages="$t('organization.webDomains.organizationEmailMessage')"
-            />
-
+          <settings-section icon="badge" :title="$t('organization.webDomains.registrant')" :description="$t('organization.webDomains.organizationEmailMessage')">
+          <va-input
+            v-model="form.organization_name"
+            class="full-width"
+            :label="$t('organization.webDomains.organizationName')"
+            immediateValidation
+            :error="$page.props.errors.organization_name"
+            :error-messages="$page.props.errors.organization_name"
+          />
+          <va-input
+            v-model="form.email_address"
+            class="full-width" type="email"
+            :label="$t('organization.webDomains.organizationEmail')"
+            immediateValidation
+            :error="$page.props.errors.email_address"
+            :error-messages="$page.props.errors.email_address"
+          />
+            <div class="settings-section__row">
             <va-input
               v-model="form.first_name"
-              class="mb-3"
+              class="full-width"
               :label="$t('organization.webDomains.registrantFirstName')"
               immediateValidation
               :error="$page.props.errors.first_name"
               :error-messages="$page.props.errors.first_name"
             />
-
             <va-input
               v-model="form.last_name"
-              class="mb-3"
+              class="full-width"
               :label="$t('organization.webDomains.registrantLastName')"
               immediateValidation
               :error="$page.props.errors.last_name"
               :error-messages="$page.props.errors.last_name"
             />
-
+            </div>
             <va-input
               v-model="form.phone"
-              class="mb-3"
+              class="full-width"
               placeholder="(###) ### ####"
               :label="$t('organization.webDomains.phoneNumber')"
               immediateValidation
@@ -88,6 +92,7 @@ import { countries } from '@/data/country_phone_codes.json'
               <template #prepend>
                 <va-select
                   v-model="form.country_phone_code"
+                  class="domain-register__phone-code"
                   :options="phone_codes"
                   value-by="code"
                   text-by="code"
@@ -97,52 +102,57 @@ import { countries } from '@/data/country_phone_codes.json'
                 />
               </template>
             </va-input>
+          </settings-section>
 
-            <va-input
-              v-model="form.address_1"
-              class="mb-3"
-              :label="$t('organization.webDomains.addressLine1')"
-              immediateValidation
-              :error="$page.props.errors.address_1"
-              :error-messages="$page.props.errors.address_1"
-            />
-
-            <va-input
-              v-model="form.address_2"
-              class="mb-3"
-              :label="$t('organization.webDomains.addressLine2')"
-              immediateValidation
-              :error="$page.props.errors.address_2"
-              :error-messages="$page.props.errors.address_2"
-            />
-
+          <settings-section icon="home" :title="$t('organization.webDomains.address')">
+          <va-input
+            v-model="form.address_1"
+            class="full-width"
+            :label="$t('organization.webDomains.addressLine1')"
+            immediateValidation
+            :error="$page.props.errors.address_1"
+            :error-messages="$page.props.errors.address_1"
+          />
+          <va-input
+            v-model="form.address_2"
+            class="full-width"
+            :label="$t('organization.webDomains.addressLine2')"
+            immediateValidation
+            :error="$page.props.errors.address_2"
+            :error-messages="$page.props.errors.address_2"
+          />
+            <div class="settings-section__row">
             <va-input
               v-model="form.city"
-              class="mb-3"
+              class="full-width"
               :label="$t('organization.webDomains.city')"
               immediateValidation
-              :error="$page.props.errors.cira_language"
-              :error-messages="$page.props.errors.cira_language"
+              :error="$page.props.errors.city"
+              :error-messages="$page.props.errors.city"
             />
-
             <va-input
               v-model="form.postal_code"
-              class="mb-3"
+              class="full-width"
               :label="$t('organization.webDomains.zipPostalCode')"
               immediateValidation
               :error="$page.props.errors.postal_code"
               :error-messages="$page.props.errors.postal_code"
             />
+            </div>
+            <div class="settings-section__row">
+              <state-dropdown class="full-width" :country="form.country" v-model:state="form.state" />
+              <country-dropdown class="full-width" v-model:country="form.country" />
+            </div>
+          </settings-section>
 
-            <state-dropdown class="va-input mb-3" :country="form.country" v-model:state="form.state" />
-            <country-dropdown class="va-input mb-3" v-model:country="form.country" />
-            <div v-if="tld == 'ca'">
+          <settings-section v-if="tld == 'ca'" icon="gavel" :title="$t('organization.webDomains.ciraDetails')">
+            <div class="settings-section__row">
               <va-select
                 v-model="form.cira_legal_type"
+                class="full-width"
                 :options="cira_legal_type"
                 text-by="text"
                 value-by="value"
-                class="mb-3"
                 :label="$t('organization.webDomains.ciraLegalType')"
                 immediateValidation
                 :error="$page.props.errors.cira_legal_type"
@@ -150,58 +160,54 @@ import { countries } from '@/data/country_phone_codes.json'
               />
               <va-select
                 v-model="form.cira_language"
+                class="full-width"
                 :options="cira_language"
                 text-by="text"
                 value-by="value"
-                class="mb-3"
                 :label="$t('organization.webDomains.language')"
                 immediateValidation
                 :error="$page.props.errors.cira_language"
                 :error-messages="$page.props.errors.cira_language"
               />
-                <p class="mb-2" v-html="$t('organization.webDomains.ciraAgreement1')"></p>
-              <p class="mb-2" v-html="$t('organization.webDomains.ciraAgreement2')"></p>
-              <p class="mb-2" v-html="$t('organization.webDomains.ciraAgreement3')"></p>
             </div>
-            <div class="auth-layout__options d-flex align-center mb-4">
-              <va-checkbox
-                v-model="form.accept_terms"
-                id="acceptTerms"
-                class="mb-0"
-                immediateValidation
-                :error="$page.props.errors.accept_terms"
-                :error-messages="$page.props.errors.accept_terms"
-              >
-                <template #label>
-                  <div class="ml-2" v-html="$t('organization.webDomains.namecheapTerms')"></div>
-                </template>
-              </va-checkbox>
+            <div class="domain-register__legal">
+              <p v-html="$t('organization.webDomains.ciraAgreement1')"></p>
+              <p v-html="$t('organization.webDomains.ciraAgreement2')"></p>
+              <p v-html="$t('organization.webDomains.ciraAgreement3')"></p>
             </div>
-            <p></p>
-            <va-button id="submit" type="submit"
-              :disabled="form.processing"
-              class="my-0"
+          </settings-section>
+
+          <settings-section icon="handshake" :title="$t('organization.webDomains.terms')">
+            <va-checkbox
+              v-model="form.accept_terms"
+              id="acceptTerms"
+              immediateValidation
+              :error="$page.props.errors.accept_terms"
+              :error-messages="$page.props.errors.accept_terms"
             >
+              <template #label>
+                <span v-html="$t('organization.webDomains.namecheapTerms')"></span>
+              </template>
+            </va-checkbox>
+          </settings-section>
+
+          <settings-footer>
+            <va-button id="submit" type="submit" :disabled="form.processing">
               {{ $t('organization.webDomains.register') }}
             </va-button>
-          </form>
+          </settings-footer>
         </div>
-        <div class="flex lg4">
-          <div>
-            <div class="row text-center pricing">
-              <div class="flex lg12">
-                <div>
-                  <div class="va-title">{{ $t('organization.webDomains.totalPrice') }}</div>
-                  <h1 v-if="!is_premium" class="va-h3">{{ price }}</h1>
-                  <h1 v-else class="va-h1">${{ registration_price }}</h1>
-                  <p v-if="is_premium" class="va-text-bold va-text-secondary">{{ $t('organization.webDomains.premiumDomain') }}</p>
-                  <p>{{ $t('organization.webDomains.pricesInUsd') }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+
+        <aside class="domain-register__aside">
+          <price-panel
+            :label="$t('organization.webDomains.totalPrice')"
+            :price="is_premium ? '$' + registration_price : price"
+            :note="$t('organization.webDomains.pricesInUsd')"
+          >
+            <va-chip v-if="is_premium" size="small" color="warning">{{ $t('organization.webDomains.premiumDomain') }}</va-chip>
+          </price-panel>
+        </aside>
+      </form>
     </va-card-content>
   </va-card>
 </template>
@@ -366,30 +372,39 @@ export default {
   }
 }
 </script>
-<style lang="scss" scoped>
-  .row-equal .flex {
-    .va-card {
-      height: 100%;
+<style lang="scss">
+  .domain-register {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+
+    @media (min-width: 1200px) {
+      grid-template-columns: minmax(0, 1fr) 16rem;
     }
-  }
 
-  .va-button {
-    max-width: 80px;
-  }
+    &__aside {
+      order: -1;
 
-  .text-center-aligned {
-    text-align: center;
-  }
+      @media (min-width: 1200px) {
+        order: 0;
+        position: sticky;
+        top: 1rem;
+        align-self: start;
+      }
+    }
 
-  .full-width-button {
-    width: 100%;
-  }
+    &__phone-code {
+      width: 6.5rem;
+      margin-right: 0.5rem;
+    }
 
-  .pricing {
-    border-width: 1px;
-    border-color: var(--va-background-element);
-    border-style: solid;
-    border-radius: 5px;
-    box-shadow: 3px 3px 5px 3px var(--va-background-element);
+    &__legal {
+      font-size: 0.85rem;
+      color: var(--va-text-secondary);
+
+      p {
+        margin: 0 0 0.5rem;
+      }
+    }
   }
 </style>

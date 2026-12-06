@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useForm, Link } from '@inertiajs/vue3'
+import SettingsHeader from '@/components/SettingsHeader.vue'
+import PricePanel from '@/components/PricePanel.vue'
 import axios from 'axios'
 
 </script>
@@ -8,82 +10,65 @@ import axios from 'axios'
   <Head>
     <title>{{ $t('organization.webDomains.domainRegistration') }} - Control Panel</title>
   </Head>
-  <div class="web-domains-new-register">
-    <div class="row">
-      <div class="flex xs12">
-        <va-card>
-          <va-card-title>{{ $t('organization.webDomains.webDomainSetup') }}</va-card-title>
-          <va-card-content>
-            <va-alert v-if="showAlert" color="danger" class="mb-6" icon="info">{{ $t('organization.webDomains.availabilityError') }}</va-alert>
+  <va-card class="mb-4">
+    <settings-header
+      :title="$t('organization.webDomains.webDomainSetup')"
+      :subtitle="$t('organization.webDomains.registerDomainDesc')"
+      icon="travel_explore"
+    >
+      <template #actions>
+        <Link href="/settings/domains">
+          <va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('organization.webDomains.webDomains') }}</va-button>
+        </Link>
+      </template>
+    </settings-header>
+    <va-card-content>
+      <va-alert v-if="showAlert" color="danger" class="w-full mb-4" icon="info">{{ $t('organization.webDomains.availabilityError') }}</va-alert>
 
-            <div class="row justify-center">
-              <div class="flex xs6">
-                <form @submit.prevent="check">
-                  <va-button-group grow>
-                    <va-input
-                      v-model="form.domain_name"
-                      id="domainName"
-                      class="mb-4"
-                      immediateValidation
-                      placeholder="example.com"
-                      :error="error"
-                      :success="domain_available"
-                    >
-                      <template #append>
-                        <va-button id="checkAvailability" color="info" type="submit">{{ $t('organization.webDomains.checkAvailability') }}</va-button>
-                      </template>
-                    </va-input>
-                  </va-button-group>
-                  <div class="row justify-end mb-3">
-                    <p>{{ $t('organization.webDomains.unsupportedTlds') }} <Link href="/settings/domains/connect">{{ $t('organization.webDomains.hereLink') }}</Link>.</p>
-                  </div>
-                </form>
-              </div>
-            </div>
-            <div v-if="domain_available" class="row justify-center mb-3">
-              <div class="flex xs3">
-                <div>
-                  <div class="flex-col xs12 text-center">
-                    <va-icon name="fa-check-circle" size="100px" color="success" />
-                  </div>
+      <form class="domain-search" @submit.prevent="check">
+        <va-input
+          v-model="form.domain_name"
+          id="domainName"
+          class="domain-search__input"
+          :label="$t('organization.webDomains.domainName')"
+          placeholder="example.com"
+          immediateValidation
+          :error="error"
+          :success="domain_available"
+        >
+          <template #prependInner>
+            <va-icon name="search" />
+          </template>
+        </va-input>
+        <va-button id="checkAvailability" type="submit">{{ $t('organization.webDomains.checkAvailability') }}</va-button>
+      </form>
+      <p class="data-table__muted mt-2 mb-0">
+        {{ $t('organization.webDomains.unsupportedTlds') }} <Link href="/settings/domains/connect">{{ $t('organization.webDomains.hereLink') }}</Link>.
+      </p>
 
-                  <div class="flex-col xs12">
-                    <p class="va-h5 text-center">{{ message }}</p>
-                  </div>
-                </div>
-              </div>
-              <va-divider vertical />
-              <div class="flex xs3">
-                <div>
-                  <div class="row justify-center">
-                    <p class="va-h2">${{ price }}</p>
-                  </div>
-
-                  <div class="row justify-center">
-                    <p class="va-h5 text-center-aligned">{{ $t('organization.webDomains.forFirstYear') }}</p>
-                  </div>
-                  <div class="row justify-center">
-                    <p class="text-center-aligned">{{ $t('organization.webDomains.pricesInUsd') }}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div v-if="domain_available" class="row justify-center mb-3">
-              <va-button id="checkoutDomain" @click="form.post('/settings/domains/availability')" size="large">{{ $t('organization.webDomains.checkoutDomain') }}</va-button>
-            </div>
-            <template v-else-if="error">
-              <div class="row justify-center mb-3">
-                <va-icon name="fa-check-circle" size="100px" color="danger" />
-              </div>
-              <div class="row justify-center mb-3">
-                <h4>{{ message }}</h4>
-              </div>
-            </template>
-          </va-card-content>
-        </va-card>
+      <div v-if="domain_available" class="domain-result">
+        <div class="domain-result__status">
+          <va-icon name="check_circle" size="2.5rem" color="success" />
+          <p class="domain-result__message">{{ message }}</p>
+        </div>
+        <price-panel
+          class="domain-result__price"
+          :label="$t('organization.webDomains.forFirstYear')"
+          :price="'$' + price"
+          :note="$t('organization.webDomains.pricesInUsd')"
+        />
+        <div class="domain-result__action">
+          <va-button id="checkoutDomain" icon-right="arrow_forward" @click="form.post('/settings/domains/availability')">{{ $t('organization.webDomains.checkoutDomain') }}</va-button>
+        </div>
       </div>
-    </div>
-  </div>
+      <div v-else-if="error && message" class="domain-result">
+        <div class="domain-result__status">
+          <va-icon name="cancel" size="2.5rem" color="danger" />
+          <p class="domain-result__message">{{ message }}</p>
+        </div>
+      </div>
+    </va-card-content>
+  </va-card>
 </template>
 
 <script lang="ts">
@@ -130,25 +115,50 @@ export default {
 }
 </script>
 
-<style lang="scss" scoped>
-  .row-equal .flex {
-    .va-card {
-      height: 100%;
+<style lang="scss">
+  .domain-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    max-width: 40rem;
+
+    &__input {
+      flex: 1 1 16rem;
     }
   }
 
-  .va-button {
-    max-width: 200px;
-  }
+  .domain-result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem 2rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--va-background-border);
+    border-radius: 0.75rem;
 
-  .dashboard {
-    .va-card {
-      margin-bottom: 0 !important;
+    @media (min-width: 768px) {
+      grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
+    }
 
-      &__title {
-        display: flex;
-        justify-content: space-between;
-      }
+    &__status {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    &__message {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    &__action {
+      display: flex;
+      justify-content: flex-end;
+      grid-column: 1 / -1;
     }
   }
 </style>

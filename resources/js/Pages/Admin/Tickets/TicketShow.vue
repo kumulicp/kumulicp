@@ -2,7 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Link } from '@inertiajs/vue3'
 import TicketBadge from '@/components/tickets/TicketBadge.vue'
-import TicketHeader from '@/components/tickets/TicketHeader.vue'
+import SettingsHeader from '@/components/SettingsHeader.vue'
 import TicketPanel from '@/components/tickets/TicketPanel.vue'
 import TicketEditor from '@/components/tickets/TicketEditor.vue'
 import AttachmentPicker from '@/components/tickets/AttachmentPicker.vue'
@@ -13,21 +13,27 @@ import TicketTimeline from '@/components/tickets/TicketTimeline.vue'
   <Head>
     <title>{{ ticket.reference }} {{ ticket.subject }} - Control Panel</title>
   </Head>
-  <TicketHeader :title="ticket.subject" :eyebrow="ticket.reference">
-    <template #meta>
-      <TicketBadge :value="ticket.status.value" :label="ticket.status.label" />
-      <TicketBadge :value="ticket.priority.value" :label="ticket.priority.label" />
-      <va-chip v-for="tag in ticket.tags" :key="tag" size="small" outline>{{ tag }}</va-chip>
-      <span class="t-muted">
-        <template v-if="context.organization">{{ context.organization.name }} · </template>
-        <template v-if="ticket.app_instance"><Link :href="ticket.app_instance.url" class="t-app-link">{{ ticket.app_instance.label }}</Link> · </template>
-        {{ $t('tickets.supportAssignee') }}: {{ ticket.support_assignee?.name || $t('tickets.unassigned') }}
-      </span>
-    </template>
-    <template v-if="ticket.support_assignee?.id !== me && !ticket.merged_into" #actions>
-      <va-button preset="secondary" border-color="primary" @click="assignToMe">{{ $t('tickets.admin.assignToMe') }}</va-button>
-    </template>
-  </TicketHeader>
+  <va-card class="mb-4">
+    <settings-header :title="ticket.subject" icon="support_agent">
+      <template #subtitle>
+        <div class="t-ticket-meta">
+          <span class="t-ticket-meta__ref">{{ ticket.reference }}</span>
+          <TicketBadge :value="ticket.status.value" :label="ticket.status.label" />
+          <TicketBadge :value="ticket.priority.value" :label="ticket.priority.label" />
+          <va-chip v-for="tag in ticket.tags" :key="tag" size="small" outline>{{ tag }}</va-chip>
+          <span>
+            <template v-if="context.organization">{{ context.organization.name }} · </template>
+            <template v-if="ticket.app_instance"><Link :href="ticket.app_instance.url" class="t-app-link">{{ ticket.app_instance.label }}</Link> · </template>
+            {{ $t('tickets.supportAssignee') }}: {{ ticket.support_assignee?.name || $t('tickets.unassigned') }}
+          </span>
+        </div>
+      </template>
+      <template #actions>
+        <Link href="/admin/support/tickets"><va-button preset="secondary" border-color="primary" icon="arrow_back">{{ $t('tickets.admin.title') }}</va-button></Link>
+        <va-button v-if="ticket.support_assignee?.id !== me && !ticket.merged_into" @click="assignToMe">{{ $t('tickets.admin.assignToMe') }}</va-button>
+      </template>
+    </settings-header>
+  </va-card>
 
   <div class="t-page t-page--sidebar">
     <div class="t-col">
@@ -350,7 +356,7 @@ export default {
       mergeForm: useForm({ target_number: '' }),
       showMerge: false,
       showDelete: false,
-      slaColors: { ok: 'success', warning: 'warning', breached: 'danger', paused: 'secondary', met: 'success', missed: 'danger', none: 'secondary' },
+      slaColors: { ok: 'success', warning: 'warning', breached: 'danger', paused: 'textSecondary', met: 'success', missed: 'danger', none: 'textSecondary' },
       deliveryColors: { pending: 'warning', delivered: 'success', failed: 'danger' },
       replyForm: useForm({ body: '', internal: false }),
       form: this.makeForm(),

@@ -1,33 +1,40 @@
 <template>
-  <section id="instanceSettings" class="mb-4">
-    <h3 class="va-h4 mb-3">{{ $t('admin.instanceSettings.configuration') }}</h3>
+  <section id="instanceSettings" class="instance-settings">
+    <div class="instance-settings__legend">
+      <span class="instance-settings__legend-title">{{ $t('admin.instanceSettings.layersTitle') }}</span>
+      <span class="instance-settings__layers">
+        <template v-for="(layer, index) in layers" :key="layer.key">
+          <va-icon v-if="index > 0" name="chevron_right" size="1rem" class="va-text-secondary" :aria-label="$t('admin.instanceSettings.then')" />
+          <va-chip size="small" :color="layer.color" :outline="layer.outline">{{ layer.label }}</va-chip>
+        </template>
+      </span>
+      <va-button
+        id="layersHelp"
+        preset="plain"
+        size="small"
+        icon="help_outline"
+        class="instance-settings__help"
+        :aria-label="$t('admin.instanceSettings.layersHelp')"
+        :aria-expanded="showLayersNote"
+        @click="showLayersNote = !showLayersNote"
+      />
+      <p v-if="showLayersNote" class="instance-settings__note">{{ $t('admin.instanceSettings.layersNote') }}</p>
+    </div>
 
-    <va-card class="mb-3">
-      <va-card-title>{{ $t('admin.instanceSettings.layersTitle') }}</va-card-title>
-      <va-card-content>
-        <div class="mb-2">
-          <template v-for="(layer, index) in layers" :key="layer.key">
-            <span v-if="index > 0" class="va-text-secondary mx-1">{{ $t('admin.instanceSettings.then') }}</span>
-            <va-chip size="small" :color="layer.color" :outline="layer.outline">{{ layer.label }}</va-chip>
-          </template>
-        </div>
-        <p class="va-text-secondary">{{ $t('admin.instanceSettings.layersNote') }}</p>
-      </va-card-content>
-    </va-card>
-
-    <div class="row align-center mb-3">
-      <div class="flex flex-col sm6 md4">
-        <va-input v-model="query" id="settingsSearch" clearable :placeholder="$t('admin.instanceSettings.search')" :aria-label="$t('admin.instanceSettings.search')" />
-      </div>
-      <div class="flex flex-col">
-        <va-button-toggle
-          v-model="filter"
-          id="settingsFilter"
-          preset="secondary"
-          border-color="primary"
-          :options="filterOptions"
-          />
-      </div>
+    <div class="instance-settings__toolbar">
+      <va-input v-model="query" id="settingsSearch" class="instance-settings__search" clearable :placeholder="$t('admin.instanceSettings.search')" :aria-label="$t('admin.instanceSettings.search')">
+        <template #prependInner>
+          <va-icon name="search" size="small" />
+        </template>
+      </va-input>
+      <va-button-toggle
+        v-model="filter"
+        id="settingsFilter"
+        preset="secondary"
+        border-color="primary"
+        size="small"
+        :options="filterOptions"
+        />
     </div>
 
     <SettingsGroup
@@ -42,18 +49,16 @@
       @update-pin="updatePin"
       />
 
-    <va-card v-if="dirtyNames.length" class="settings-savebar" id="settingsSaveBar">
-      <va-card-content class="row align-center justify-space-between">
-        <div>
-          <b>{{ $t('admin.instanceSettings.unsavedCount', { count: dirtyNames.length }) }}</b>
-          <span class="va-text-secondary ml-2">{{ $t('admin.instanceSettings.saveNote') }}</span>
-        </div>
-        <div>
-          <va-button preset="secondary" class="mr-2" :disabled="saving" @click="discard">{{ $t('admin.instanceSettings.discard') }}</va-button>
-          <va-button id="saveSettings" :loading="saving" :disabled="saving" @click="save">{{ $t('common.save') }}</va-button>
-        </div>
-      </va-card-content>
-    </va-card>
+    <div v-if="dirtyNames.length" class="settings-savebar" id="settingsSaveBar">
+      <div>
+        <b>{{ $t('admin.instanceSettings.unsavedCount', { count: dirtyNames.length }) }}</b>
+        <span class="va-text-secondary ml-2">{{ $t('admin.instanceSettings.saveNote') }}</span>
+      </div>
+      <div class="settings-savebar__buttons">
+        <va-button preset="secondary" :disabled="saving" @click="discard">{{ $t('admin.instanceSettings.discard') }}</va-button>
+        <va-button id="saveSettings" :loading="saving" :disabled="saving" @click="save">{{ $t('common.save') }}</va-button>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -81,6 +86,7 @@ export default {
     return {
       filter: 'all',
       query: '',
+      showLayersNote: false,
       saving: false,
       ...this.fresh()
     }
@@ -107,8 +113,8 @@ export default {
         { key: 'pin', label: this.$t('admin.instanceSettings.sources.pin'), color: 'primary', outline: false },
         { key: 'activation', label: this.$t('admin.instanceSettings.sources.activation'), color: 'warning', outline: false },
         { key: 'customer', label: this.$t('admin.instanceSettings.sources.customer'), color: 'info', outline: false },
-        { key: 'plan', label: this.$t('admin.instanceSettings.sources.plan'), color: 'secondary', outline: true },
-        { key: 'default', label: this.$t('admin.instanceSettings.sources.default'), color: 'secondary', outline: true }
+        { key: 'plan', label: this.$t('admin.instanceSettings.sources.plan'), color: 'textSecondary', outline: true },
+        { key: 'default', label: this.$t('admin.instanceSettings.sources.default'), color: 'textSecondary', outline: true }
       ]
     }
   },
@@ -172,11 +178,80 @@ export default {
 </script>
 
 <style scoped>
+.instance-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Which value wins, as one line over the groups */
+.instance-settings__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--va-background-element);
+}
+
+.instance-settings__legend-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--va-text-secondary);
+}
+
+.instance-settings__layers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.instance-settings__help {
+  margin-left: auto;
+}
+
+.instance-settings__note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--va-text-secondary);
+}
+
+.instance-settings__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.instance-settings__search {
+  flex: 0 1 20rem;
+}
+
 /* The layout's bottom bar is fixed to the viewport, so a sticky bottom of 1rem would put this under it. VaLayout sets
    the height of that bar, as measured, on its root: clear it, with the same 1rem of room as before. */
 .settings-savebar {
   position: sticky;
   bottom: calc(var(--va-paddings-bottom-px, 0px) + 1rem);
   z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--va-background-border);
+  border-radius: 0.5rem;
+  background: var(--va-background-secondary);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+}
+
+.settings-savebar__buttons {
+  display: flex;
+  gap: 0.5rem;
 }
 </style>

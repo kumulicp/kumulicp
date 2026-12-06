@@ -8,11 +8,10 @@ use App\Ldap\LdapSupport;
 use App\Ldap\Models\Group;
 use App\Ldap\Models\OrganizationalUnit;
 use App\Ldap\Models\User as LdapUser;
-use App\Mail\CustomInvoice;
-use App\Mail\SubscriptionBilling;
+use App\Support\Billing\InvoiceDelivery;
+use App\Support\Billing\InvoiceNotifier;
 use App\Support\Facades\Organization;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Mail;
 
 class Users
 {
@@ -236,24 +235,19 @@ class Users
         return $members;
     }
 
-    public function notifyBillingManagers($invoice, string $type = 'subscription', ?string $description = '', ?string $price = '')
+    public function notifyBillingManagers($invoice, string $type = 'subscription', ?string $description = '', ?string $price = ''): InvoiceDelivery
     {
         $managers = Group::find(Dn::create($this->organization, 'controlcenter', 'Billing Managers'));
 
-        $billing_managers = [];
+        $addresses = [];
 
         if ($managers instanceof Group) {
-            $billing_managers = $managers->members()->get();
-            foreach ($billing_managers as $manager) {
-                if ($manager->getFirstAttribute('mail')) {
-                    if ($type === 'subscription') {
-                        Mail::to($manager->getFirstAttribute('mail'))->send(new SubscriptionBilling($invoice));
-                    } elseif ($type === 'custom') {
-                        Mail::to($manager->getFirstAttribute('mail'))->send(new CustomInvoice($invoice, $description, $price));
-                    }
-                }
+            foreach ($managers->members()->get() as $manager) {
+                $addresses[] = $manager->getFirstAttribute('mail');
             }
         }
+
+        return app(InvoiceNotifier::class)->notify($addresses, $type, $invoice, $description, $price);
     }
 
     public function updateAllUsersAccessType()
