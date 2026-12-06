@@ -40,6 +40,7 @@ class KubernetesApiClient
     protected const RESOURCES = [
         'v1' => [
             'Namespace' => ['namespaces', false],
+            'Node' => ['nodes', false],
             'Secret' => ['secrets', true],
             'ConfigMap' => ['configmaps', true],
             'ServiceAccount' => ['serviceaccounts', true],
@@ -153,6 +154,14 @@ class KubernetesApiClient
 
             return $this->result($http->get($this->path($resource, $namespace, $name)));
         });
+    }
+
+    /**
+     * A GET of a path the API serves that is not an object of a kind, such as a node's `proxy/stats/summary`.
+     */
+    public function getPath(string $path): array
+    {
+        return $this->request(fn (PendingRequest $http) => $this->result($http->get($path)), timeout: 60);
     }
 
     /**
