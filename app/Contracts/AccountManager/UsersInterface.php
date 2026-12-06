@@ -3,6 +3,7 @@
 namespace App\Contracts\AccountManager;
 
 use App\AppInstance;
+use App\Support\Billing\InvoiceDelivery;
 use App\User;
 
 interface UsersInterface
@@ -27,7 +28,16 @@ interface UsersInterface
 
     public function appBasicUsers(AppInstance $app_instance);
 
-    public function notifyBillingManagers($invoice);
+    /**
+     * Email an invoice to the organization's billing managers.
+     *
+     * Must not report success it cannot vouch for: the returned delivery says
+     * who was reached and who was not, and callers record an invoice as sent
+     * only from that.
+     *
+     * @param  string  $type  'subscription' (sent now) or 'custom' (queued)
+     */
+    public function notifyBillingManagers($invoice, string $type = 'subscription', ?string $description = '', ?string $price = ''): InvoiceDelivery;
 
     public function get(User $user);
 

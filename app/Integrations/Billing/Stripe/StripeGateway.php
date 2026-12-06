@@ -6,6 +6,7 @@ use App\Contracts\BillingContract;
 use App\Contracts\PlanContract;
 use App\Organization;
 use App\Services\Billing\SubscriptionRequestBuilder;
+use App\Support\Billing\InvoiceNotDelivered;
 use App\Support\Billing\SubscriptionLine;
 use App\Support\Billing\SubscriptionRequest;
 use App\Support\Facades\AccountManager;
@@ -142,26 +143,57 @@ class StripeGateway implements BillingContract
         ] : [];
     }
 
+    /**
+     * Email every invoice created since the last one that was sent.
+     *
+     * An invoice only counts as sent once it has reached at least one billing
+     * manager, and `invoice_sent_at` only ever moves forward to the date of an
+     * invoice that was actually delivered. Anything that goes wrong therefore
+     * leaves the organization due, and the next scheduled run picks up exactly
+     * where this one stopped; it can never skip an invoice.
+     *
+     * @throws InvoiceNotDelivered When an invoice reached nobody although there were recipients.
+     */
     public function sendInvoices(): void
     {
         $subscription = $this->organization->subscription('default');
-        // Check for all recent invoices to send to billing managers
-        $recent_invoices = $this->organization->invoices(false, ['limit' => 1, 'created' => ['gt' => (new Carbon($subscription->invoice_sent_at))->timestamp, 'lt' => now()->timestamp]]);
 
-        OrganizationFacade::setOrganization($this->organization);
-        $billing_managers_notified = false;
-        $invoice_num = 0;
-        foreach ($recent_invoices as $invoice) {
-            $billing_managers = AccountManager::users()->notifyBillingManagers($invoice);
-            $billing_managers_notified = true;
-            $invoice_num++;
+        // No checkpoint means no known starting point; NotifyBillingManagers never selects such an organization.
+        if (! $subscription || ! $subscription->invoice_sent_at) {
+            return;
         }
 
-        if ($billing_managers_notified) {
-            $subscription->invoice_sent_at = now();
-            $subscription->save();
+        $since = Carbon::parse($subscription->invoice_sent_at);
 
-            Log::info(__('actions.notify.bill', ['num' => $invoice_num]), ['organization_id' => $this->organization->id]);
+        $invoices = $this->organization
+            ->invoices(false, ['limit' => 100, 'created' => ['gt' => $since->timestamp, 'lt' => now()->timestamp]])
+            // Stripe lists newest first. Deliver oldest first so the checkpoint can only advance past invoices already delivered.
+            ->sortBy(fn ($invoice) => $invoice->date()->getTimestamp())
+            ->values();
+
+        OrganizationFacade::setOrganization($this->organization);
+
+        $sent = 0;
+        foreach ($invoices as $invoice) {
+            $delivery = AccountManager::users()->notifyBillingManagers($invoice);
+
+            if (! $delivery->hadRecipients()) {
+                Log::warning(__('actions.notify.no_billing_managers'), ['organization_id' => $this->organization->id, 'invoice_id' => $invoice->id]);
+
+                break;
+            }
+
+            if (! $delivery->wasDelivered()) {
+                throw InvoiceNotDelivered::for($this->organization, $invoice, $delivery);
+            }
+
+            $subscription->invoice_sent_at = $invoice->date();
+            $subscription->save();
+            $sent++;
+        }
+
+        if ($sent > 0) {
+            Log::info(__('actions.notify.bill', ['num' => $sent]), ['organization_id' => $this->organization->id]);
         }
     }
 
@@ -176,7 +208,8 @@ class StripeGateway implements BillingContract
         $recent_invoices = $this->organization->invoices(false, ['limit' => 1, 'created' => ['gt' => now()->subMinutes(10)->timestamp, 'lt' => now()->timestamp]]);
 
         foreach ($recent_invoices as $invoice) {
-            $billing_managers = AccountManager::users()->notifyBillingManagers($invoice, type: 'custom', description: $description, price: $stripe_price_format);
+            // The charge is already made, so a failed email is logged by the notifier and must not fail (and so repeat) the charge.
+            AccountManager::users()->notifyBillingManagers($invoice, type: 'custom', description: $description, price: $stripe_price_format);
         }
     }
 
