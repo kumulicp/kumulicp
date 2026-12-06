@@ -398,11 +398,21 @@ Rules that keep it honest:
    configuration, for any app, with `SettingField`, validated by the definition's own rules, passwords never sent
    back. Not yet traced, and to check first: what happens after a customer changes one (the fingerprint says the
    app is out of date; whether `Account\Applications@update` leads to the update, and who is told).
-6. **Cleanup.** Delete `legacy.ignored_pins` and the `settings` param, turn the guard into a throw in production,
-   remove the dead `FeaturesService::save()`. After the plugins' releases that declare their keys and use `Volumes`.
+6. **Cleanup.** Delete `legacy.ignored_overrides` and the `settings` param, turn the guard into a throw, remove the
+   dead `FeaturesService::save()`. After the plugins' releases that declare their keys and use `Volumes`.
+   *Built*: `IgnoredOverrides`, the `live_settings` parameter of the two aspects and the fold-back in
+   `AspectInputs` are gone; the two migrations of slice 2 are no-ops (the files stay, so the migrations table and the
+   files agree), and `remove_overrides_that_were_set_aside` deletes `legacy.ignored_overrides` from the rows (the
+   values were never read, and are not given back). The guard throws `UndeclaredSetting` where
+   `instance_settings.strict` (env `INSTANCE_SETTINGS_STRICT`) is on, and is off by default: turn it on when
+   `settings:audit` reports no unknown keys. `FeaturesService::save()` went with slice 4. **Deploy this only after the
+   release of slice 2 has gone out and its migrations have run in every environment.**
 7. **System settings, last, view only.** SSO (provider, slug, whether a client is set, never the secret),
    availability (since, previous status), maintenance, pending changes, the move flag, the plugin's keys. A
    structured view in place of the redacted raw one. Any action stays where it is (maintenance has its button).
+   *Built* (#369): `InstanceSettingsForm::system()` gives `sections` of labelled rows (text, flag, set or not, date) for the
+   core's own keys, and `keys` as stored for the rest (a plugin's, one nothing declares, one going away). The raw JSON
+   stays under it for support.
 
 0 and 1 are safe to merge on their own. 2 is the one with risk and the proof, and is much smaller than a data
 move: only the ignored pins move. 3 and 4 build on 1's registry and need 2 merged. 5 and 7 need 3's components.

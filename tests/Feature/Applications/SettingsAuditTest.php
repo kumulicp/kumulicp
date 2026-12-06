@@ -32,21 +32,18 @@ function auditedInstance(): App\AppInstance
             'a' => ['name' => 'a', 'status' => 'enabled', 'override' => true],
             'b' => ['name' => 'b', 'status' => 'enabled', 'settings' => []],
         ],
-        // What the migration set aside, because it was not read
-        'legacy' => ['ignored_overrides' => ['fixed-custom' => 'typed long ago']],
         'odd_key' => 1,
         'chart_storage' => 5,
     ]);
 }
 
-it('says which overrides were set aside, which values nothing reads, and which names nothing declares', function () {
+it('says which values nothing reads, and which names nothing declares', function () {
     $app_instance = auditedInstance();
     $id = $app_instance->id;
 
     $report = (new SettingsAudit)->run();
 
-    expect($report['ignored_overrides']['examples'])->toBe(["{$id}: fixed-custom"])
-        ->and($report['dead_values']['examples'])->toBe(["{$id}: plain"])
+    expect($report['dead_values']['examples'])->toBe(["{$id}: plain"])
         ->and($report['undeclared']['examples'])->toEqualCanonicalizing(["{$id}: ghost (configurations)", "{$id}: mystery (override)"]);
 });
 
@@ -125,7 +122,7 @@ it('has nothing to report for an instance that keeps only what is known and read
 
     $report = (new SettingsAudit)->run();
 
-    foreach (['ignored_overrides', 'dead_values', 'undeclared', 'both_layers', 'null_values', 'feature_overrides', 'release_names', 'legacy_volume_keys'] as $finding) {
+    foreach (['dead_values', 'undeclared', 'both_layers', 'null_values', 'feature_overrides', 'release_names', 'legacy_volume_keys'] as $finding) {
         expect($report[$finding]['count'])->toBe(0);
     }
 
@@ -143,7 +140,7 @@ it('changes nothing', function () {
 });
 
 it('prints the report, or all of it as JSON', function () {
-    $app_instance = auditedInstance();
+    auditedInstance();
 
     $this->artisan('settings:audit')
         ->expectsOutputToContain('odd_key')
@@ -152,6 +149,5 @@ it('prints the report, or all of it as JSON', function () {
     Artisan::call('settings:audit', ['--json' => true]);
     $report = json_decode(Artisan::output(), true);
 
-    expect($report)->toHaveKeys(['instances', 'keys', 'unknown_keys', 'feature_shapes', 'ignored_overrides'])
-        ->and($report['ignored_overrides']['examples'])->toBe(["{$app_instance->id}: fixed-custom"]);
+    expect($report)->toHaveKeys(['instances', 'keys', 'unknown_keys', 'feature_shapes', 'dead_values']);
 });

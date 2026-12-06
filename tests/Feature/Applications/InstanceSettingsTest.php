@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\InstanceSettings\InstanceSettings;
+use App\Support\InstanceSettings\UndeclaredSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Tests\Support\Applications\PrecedenceFixtures as Fixtures;
@@ -155,5 +156,32 @@ describe('writing a setting that nothing declares', function () {
         $app_instance->updateSetting('mystery', 2);
 
         Log::shouldHaveReceived('warning')->times(2);
+    });
+});
+
+describe('writing a setting that nothing declares, where it is refused', function () {
+    beforeEach(fn () => config(['instance_settings.strict' => true]));
+
+    it('refuses it, and writes nothing', function () {
+        $app_instance = Fixtures::instance();
+
+        expect(fn () => $app_instance->updateSetting('mystery.inner', 1))->toThrow(UndeclaredSetting::class, "'mystery'")
+            ->and($app_instance->fresh()->setting('mystery'))->toBeNull();
+    });
+
+    it('refuses the whole of a write that holds one', function () {
+        $app_instance = Fixtures::instance();
+
+        expect(fn () => $app_instance->updateSettings(['availability.since' => '2026-01-01', 'mystery' => 1]))->toThrow(UndeclaredSetting::class)
+            ->and($app_instance->fresh()->setting('availability.since'))->toBeNull();
+    });
+
+    it('takes a key of the core\'s, and one the profile declares', function () {
+        $app_instance = Fixtures::instance();
+
+        $app_instance->updateSetting('availability.since', '2026-01-01');
+        $app_instance->updateSetting('plugin_state.done', true);
+
+        expect($app_instance->fresh()->setting('plugin_state.done'))->toBeTrue();
     });
 });

@@ -71,8 +71,6 @@ final class InstanceSettings
         'expand_storage' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         'existing_claim' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
         'chart_storage' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
-        // Where what was set aside is kept, until a later release removes it (see IgnoredOverrides)
-        'legacy' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
     ];
 
     /** A key a profile declares is one word, so it is one key and not a path */
@@ -207,9 +205,12 @@ final class InstanceSettings
     }
 
     /**
-     * Says when a setting that nothing declares is written, and never refuses it: the plan's slice 1 only watches.
-     * A plugin's own key is the case it is for, until the plugin declares it (AppProfile::instanceSettings()). It
-     * says it once an hour for each key of each app, so that a key written on every release is one line.
+     * A setting that nothing declares is written: says so, and refuses it when the config says to
+     * (`instance_settings.strict`). A plugin's own key is the case it is for, until the plugin declares it
+     * (AppProfile::instanceSettings()). Not strict, it says it once an hour for each key of each app, so that a key
+     * written on every release is one line, and writes it all the same.
+     *
+     * @throws UndeclaredSetting when strict
      */
     public static function guard(AppInstance $app_instance, string $path): void
     {
@@ -223,7 +224,16 @@ final class InstanceSettings
             if (self::for($app_instance)->has($key)) {
                 return;
             }
+        } catch (Throwable) {
+            // What an app declares that cannot be read is not a reason to stop a write
+            return;
+        }
 
+        if (config('instance_settings.strict')) {
+            throw new UndeclaredSetting($key, $app_instance);
+        }
+
+        try {
             if (Cache::add("instance-settings.undeclared.{$app_instance->application_id}.{$key}", true, now()->addHour())) {
                 Log::warning("The setting '{$key}' is written to an app instance and is not declared by its app", [
                     'app_instance_id' => $app_instance->id,

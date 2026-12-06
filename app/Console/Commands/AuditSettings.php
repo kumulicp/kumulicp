@@ -18,7 +18,6 @@ class AuditSettings extends Command
 
     /** What each finding is, in the order they are printed */
     private const FINDINGS = [
-        'ignored_overrides' => 'Overrides that were not read, and were set aside when the rule changed (an override of a persistent configuration was not)',
         'dead_values' => 'Values in `configurations` of one that is neither persistent nor personalized (nothing reads them)',
         'undeclared' => 'Names in `override` or `configurations` that no profile or plan declares',
         'both_layers' => 'Names with both an override and a value of the instance\'s own',

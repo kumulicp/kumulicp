@@ -7,7 +7,6 @@ use App\AppPlan;
 use App\Integrations\Applications\AppFeature;
 use App\Support\Billing\PlanPriceBackfill;
 use App\Support\Facades\Application;
-use App\Support\InstanceSettings\IgnoredOverrides;
 use App\Support\InstanceSettings\InstanceSettings;
 use App\Support\InstanceSettings\InstanceSettingsForm;
 use App\Updates\Steps\FeatureActionStep;
@@ -149,26 +148,13 @@ class AspectInputs
      *
      * A name nothing declares is kept: something may read it, as the ERPNext plugin reads its `username`.
      *
-     * @param  bool  $live  false gives what it was before: everything held, the release's name too, and the overrides that
-     *                      were set aside (IgnoredOverrides) put back, which is how a fingerprint that was stamped is told
-     *                      from one that was not, whatever was moved since
-     * @param  array<int, string>  $drop  with $live false: the keys of `override` that the aspect left out then
      * @return array{configurations: array<string, mixed>, override: array<string, mixed>}
      */
-    public static function instanceConfigurations(AppInstance $app_instance, string $aspect, bool $live = true, array $drop = []): array
+    public static function instanceConfigurations(AppInstance $app_instance, string $aspect): array
     {
         $settings = (array) $app_instance->settings;
         $held = (array) Arr::get($settings, 'configurations');
         $overrides = (array) Arr::get($settings, 'override');
-
-        if (! $live) {
-            $overrides = array_merge($overrides, (array) Arr::get($settings, IgnoredOverrides::KEY));
-
-            return [
-                'configurations' => self::configurations($app_instance, $held, $aspect),
-                'override' => self::configurations($app_instance, Arr::except($overrides, $drop), $aspect),
-            ];
-        }
 
         return [
             'configurations' => self::configurations($app_instance, self::read($app_instance, $held), $aspect),
