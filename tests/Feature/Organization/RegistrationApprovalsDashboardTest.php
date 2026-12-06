@@ -176,14 +176,18 @@ it('says so when another administrator answered first', function () {
         ->assertSessionHasErrors(['approval' => __('messages.org_registration.approval_gone')]);
 });
 
-it('cannot answer another organization\'s registration', function () {
+it('cannot answer another organization\'s registration, and is told it is gone', function () {
     $other = Organization::factory()->create(['slug' => 'other']);
     $theirs = dashboardWaiting($other, 'theirs');
 
-    $this->post(route('organization.registration.approve', ['registration' => $theirs->id]))->assertNotFound();
-    $this->post(route('organization.registration.reject', ['registration' => $theirs->id]))->assertNotFound();
+    // The same answer as for one that was answered meanwhile, so it says nothing about other organizations
+    $this->from('/')->post(route('organization.registration.approve', ['registration' => $theirs->id]))
+        ->assertSessionHasErrors(['approval' => __('messages.org_registration.approval_gone')]);
+    $this->from('/')->post(route('organization.registration.reject', ['registration' => $theirs->id]))
+        ->assertSessionHasErrors(['approval' => __('messages.org_registration.approval_gone')]);
 
-    expect(OrgUserRegistration::where('id', $theirs->id)->exists())->toBeTrue();
+    expect(OrgUserRegistration::where('id', $theirs->id)->exists())->toBeTrue()
+        ->and(User::where('username', 'theirs')->exists())->toBeFalse();
 });
 
 it('cannot be answered by someone who is not an administrator', function () {

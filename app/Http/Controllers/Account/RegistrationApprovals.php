@@ -15,9 +15,13 @@ use Illuminate\Support\Facades\Gate;
  */
 class RegistrationApprovals extends Controller
 {
-    public function approve(OrgUserRegistration $registration)
+    public function approve(string $registration)
     {
-        $approvals = $this->approvalsFor($registration);
+        [$approvals, $registration] = $this->find($registration);
+        if (! $registration) {
+            return $this->gone();
+        }
+
         $name = $this->nameOf($registration);
 
         try {
@@ -31,9 +35,13 @@ class RegistrationApprovals extends Controller
         return back()->with('success', __('messages.org_registration.approved', ['name' => $name]));
     }
 
-    public function reject(OrgUserRegistration $registration)
+    public function reject(string $registration)
     {
-        $approvals = $this->approvalsFor($registration);
+        [$approvals, $registration] = $this->find($registration);
+        if (! $registration) {
+            return $this->gone();
+        }
+
         $name = $this->nameOf($registration);
 
         try {
@@ -46,17 +54,26 @@ class RegistrationApprovals extends Controller
     }
 
     /**
-     * Only an administrator of the organization the person registered with can answer. Someone else's
-     * registration is not found, as if it were not there.
+     * Only an administrator of the organization the person registered with can answer. There is no
+     * telling a registration that was answered meanwhile from one that is another organization's:
+     * neither is found, and the administrator is told it is gone, which it is as far as they can see.
+     *
+     * @return array{0: Approvals, 1: OrgUserRegistration|null}
      */
-    private function approvalsFor(OrgUserRegistration $registration): Approvals
+    private function find(string $id): array
     {
+        Gate::authorize('admin');
         $organization = auth()->user()->organization;
 
-        Gate::authorize('admin');
-        abort_unless($registration->organization_id === $organization->id, 404);
+        return [
+            new Approvals($organization),
+            OrgUserRegistration::where('organization_id', $organization->id)->find($id),
+        ];
+    }
 
-        return new Approvals($organization);
+    private function gone()
+    {
+        return back()->withErrors(['approval' => RegistrationCannotBeApproved::gone()->getMessage()]);
     }
 
     private function nameOf(OrgUserRegistration $registration): string
