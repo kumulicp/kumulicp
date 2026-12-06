@@ -113,6 +113,15 @@ describe('rules', function () {
     });
 });
 
+describe('rules for a plan', function () {
+    it('allow a blank where the definition says nothing, and take what it says as it is', function () {
+        expect(ConfigurationDefinition::rules(['type' => 'int'], true))->toBe(['nullable', 'integer'])
+            ->and(ConfigurationDefinition::rules(['type' => 'yaml'], true))->toBe(['nullable', 'array'])
+            ->and(ConfigurationDefinition::rules(['type' => 'bool'], true))->toBe(['boolean'])
+            ->and(ConfigurationDefinition::rules(['type' => 'int', 'validations' => 'integer|required|min:0'], true))->toBe(['integer', 'required', 'min:0']);
+    });
+});
+
 describe('casting', function () {
     it('keeps a value as its type keeps it', function () {
         expect(ConfigurationDefinition::cast(['type' => 'int'], '7'))->toBe(7)

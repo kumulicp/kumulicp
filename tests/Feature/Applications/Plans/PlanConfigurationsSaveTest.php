@@ -10,8 +10,8 @@ use Tests\Support\TestSupports;
 
 /**
  * What the plan's configuration page, and the bulk editor, store for each type of configuration
- * (docs/app-plan-settings-plan.md, Slice 0). It is written before anything changes, so that the form that replaces
- * the two keeps what they agree on and changes what they do not on purpose.
+ * (docs/app-plan-settings-plan.md, Slices 0 and 2). Written before the plan's form, to pin what the page and the
+ * bulk editor agreed on; what the form changed on purpose is set apart in the tests that say so.
  */
 beforeEach(function () {
     (new TestSupports)->seed();
@@ -51,10 +51,10 @@ describe('the plan page', function () {
         expect(planConfigurations($this))->toMatchArray(['text' => 'hello', 'count' => 3, 'flag' => false, 'kind' => 'a', 'blob' => ['a' => 1], 'map' => []]);
     });
 
-    it('stores JSON as an object, and an empty one as `{}`', function () {
+    it('stores JSON, and an empty object reads back as an empty list', function () {
         savePlan($this, ['configurations' => ['blob' => '{}']])->assertRedirect();
 
-        expect(DB::table('app_plans')->where('id', $this->plan->id)->value('settings'))->toContain('"blob":{}');
+        expect(planConfigurations($this)['blob'])->toBe([]);
     });
 
     it('turns away JSON that is not JSON, and stores nothing', function () {
@@ -90,32 +90,72 @@ describe('the plan page', function () {
             ->and($plan->setting('additionalConfigs.extra.type'))->toBe('string');
     });
 
-    // What the page does today and the plan's form changes on purpose (docs/app-plan-settings-plan.md, Slice 2)
-    describe('and does today what the plan\'s form changes', function () {
-        it('keeps a setting the plan adds as the text it was sent, not as its type', function () {
-            savePlan($this, [
-                'configurations' => ['extra' => '7'],
-                'additionalConfigs' => ['extra' => ['name' => 'extra', 'type' => 'int', 'persistent' => false]],
-            ])->assertRedirect();
+    it('keeps a value the request leaves out, as the plan holds it', function () {
+        savePlan($this, ['configurations' => ['text' => 'hello', 'count' => '9']])->assertRedirect();
+        savePlan($this, ['configurations' => ['text' => 'bye']])->assertRedirect();
 
-            expect($this->plan->fresh()->setting('configurations.extra'))->toBe('7');
-        });
+        expect(planConfigurations($this))->toMatchArray(['text' => 'bye', 'count' => 9]);
+    });
 
-        it('does not keep a setting of a type it has no rule for (yaml, json)', function () {
-            savePlan($this, [
-                'configurations' => ['extra' => ['A' => '1']],
-                'additionalConfigs' => ['extra' => ['name' => 'extra', 'type' => 'yaml', 'persistent' => false]],
-            ])->assertRedirect();
+    it('keeps a password the request leaves out', function () {
+        savePlan($this, ['configurations' => ['secret' => 'hunter2']])->assertRedirect();
+        $stored = planConfigurations($this)['secret'];
 
-            expect($this->plan->fresh()->setting('additionalConfigs.extra'))->toBeNull();
-        });
+        savePlan($this, ['configurations' => ['text' => 'hello']])->assertRedirect();
 
-        it('replaces a secret with the default when the request leaves it out', function () {
-            savePlan($this, ['configurations' => ['secret' => 'hunter2']])->assertRedirect();
-            savePlan($this, ['configurations' => ['text' => 'hello']])->assertRedirect();
+        expect(planConfigurations($this)['secret'])->toBe($stored);
+    });
 
-            expect(planConfigurations($this)['secret'])->toBe('');
-        });
+    it('stores a setting the plan adds as its type keeps it', function () {
+        savePlan($this, [
+            'configurations' => ['extra' => '7'],
+            'additionalConfigs' => ['extra' => ['name' => 'extra', 'type' => 'int', 'persistent' => false]],
+        ])->assertRedirect();
+
+        expect($this->plan->fresh()->setting('configurations.extra'))->toBe(7);
+    });
+
+    it('stores a setting the plan adds of type yaml or json', function () {
+        savePlan($this, [
+            'configurations' => ['extra' => ['A' => '1']],
+            'additionalConfigs' => ['extra' => ['name' => 'extra', 'type' => 'yaml', 'persistent' => false]],
+        ])->assertRedirect();
+
+        $plan = $this->plan->fresh();
+
+        expect($plan->setting('additionalConfigs.extra.type'))->toBe('yaml')
+            ->and($plan->setting('configurations.extra'))->toBe(['A' => '1']);
+    });
+
+    it('does not keep a setting the plan added once the request no longer has it', function () {
+        savePlan($this, [
+            'configurations' => ['extra' => 'x'],
+            'additionalConfigs' => ['extra' => ['name' => 'extra', 'type' => 'string', 'persistent' => false]],
+        ])->assertRedirect();
+        savePlan($this, ['configurations' => ['text' => 'hello']])->assertRedirect();
+
+        $plan = $this->plan->fresh();
+
+        expect($plan->setting('additionalConfigs.extra'))->toBeNull()->and(planConfigurations($this))->not->toHaveKey('extra');
+    });
+
+    it('turns away a setting the plan adds under a name its profile declares, or that is reserved or not a name', function (string $name) {
+        savePlan($this, [
+            'configurations' => [$name => 'x'],
+            'additionalConfigs' => [$name => ['name' => $name, 'type' => 'string', 'persistent' => false]],
+        ])->assertSessionHasErrors("additionalConfigs.{$name}");
+
+        expect($this->plan->fresh()->setting('additionalConfigs'))->toBeNull();
+    })->with(['text', 'chart.name', 'pvc', '9lives', 'two words']);
+
+    it('does not turn away a setting the plan already has, whatever it is named', function () {
+        $this->plan->updateSettings(['additionalConfigs' => ['text' => ['name' => 'text', 'type' => 'string', 'persistent' => false]]]);
+        $this->plan->save();
+
+        savePlan($this, [
+            'configurations' => ['text' => 'hello'],
+            'additionalConfigs' => ['text' => ['name' => 'text', 'type' => 'string', 'persistent' => false]],
+        ])->assertRedirect()->assertSessionHasNoErrors();
     });
 });
 
@@ -151,15 +191,16 @@ describe('the bulk editor', function () {
         expect($this->other->fresh()->setting('configurations.extra'))->toBe('x');
     });
 
-    describe('and does today what the plan\'s form changes', function () {
-        it('does not keep a setting of type enum that the plan adds, which the page does', function () {
-            $extra = ['extra' => ['name' => 'extra', 'type' => 'enum', 'persistent' => false, 'options' => [['text' => 'A', 'value' => 'a']]]];
+    it('keeps a setting of type enum that the plan adds, as the page does', function () {
+        $extra = ['extra' => ['name' => 'extra', 'type' => 'enum', 'persistent' => false, 'options' => [['text' => 'A', 'value' => 'a']]]];
 
-            saveBulk($this, ['extra' => 'a'], $extra)->assertRedirect();
-            expect($this->other->fresh()->setting('additionalConfigs.extra'))->toBeNull();
+        saveBulk($this, ['extra' => 'a'], $extra)->assertRedirect();
 
-            savePlan($this, ['configurations' => ['extra' => 'a'], 'additionalConfigs' => $extra])->assertRedirect();
-            expect($this->plan->fresh()->setting('additionalConfigs.extra.type'))->toBe('enum');
-        });
+        expect($this->other->fresh()->setting('additionalConfigs.extra.type'))->toBe('enum');
+    });
+
+    it('turns away a setting a plan adds under a name its profile declares', function () {
+        saveBulk($this, ['text' => 'x'], ['text' => ['name' => 'text', 'type' => 'string', 'persistent' => false]])
+            ->assertSessionHasErrors("plans.{$this->other->id}.additionalConfigs.text");
     });
 });
