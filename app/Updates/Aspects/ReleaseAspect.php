@@ -36,9 +36,8 @@ class ReleaseAspect extends Aspect
     /**
      * @param  bool  $with_images  false gives the fingerprint from before the images were part of it
      * @param  bool  $with_volumes  false gives the fingerprint from before the volumes were part of it
-     * @param  bool  $live_settings  false gives the fingerprint from before only what is read counted (see AspectInputs)
      */
-    public function fingerprint(AppInstance $app_instance, bool $with_images = true, bool $with_volumes = true, bool $live_settings = true): string
+    public function fingerprint(AppInstance $app_instance, bool $with_images = true, bool $with_volumes = true): string
     {
         $version = $app_instance->version;
         $plan = $app_instance->plan;
@@ -62,7 +61,7 @@ class ReleaseAspect extends Aspect
                 'plan_web' => $plan?->web_server_id,
                 'plan_database' => $plan?->database_server_id,
             ],
-            'instance' => AspectInputs::instanceConfigurations($app_instance, $this->key(), $live_settings),
+            'instance' => AspectInputs::instanceConfigurations($app_instance, $this->key()),
             'features' => AspectInputs::features($app_instance, $this->key()),
         ];
 

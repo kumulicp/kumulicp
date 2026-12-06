@@ -28,17 +28,14 @@ class SettingsAspect extends Aspect
         return $app_instance->usesOwnResources();
     }
 
-    /**
-     * @param  bool  $live_settings  false gives the fingerprint from before only what is read counted (see AspectInputs)
-     */
-    public function fingerprint(AppInstance $app_instance, bool $live_settings = true): string
+    public function fingerprint(AppInstance $app_instance): string
     {
         $plan = $app_instance->plan;
 
         return Fingerprint::of([
             'version_id' => $app_instance->version_id,
             'plan' => $plan ? ['id' => $plan->id, 'settings' => AspectInputs::planSettings($app_instance, $this->key())] : null,
-            'instance' => AspectInputs::instanceConfigurations($app_instance, $this->key(), $live_settings, ['pvc']),
+            'instance' => AspectInputs::instanceConfigurations($app_instance, $this->key()),
             'features' => AspectInputs::features($app_instance, $this->key()),
         ]);
     }

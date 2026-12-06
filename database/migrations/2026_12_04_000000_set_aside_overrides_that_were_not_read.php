@@ -1,48 +1,23 @@
 <?php
 
-use App\AppInstance;
-use App\Support\InstanceSettings\IgnoredOverrides;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
-// An override was read for a configuration that is not persistent, and was held and not read for one that is. Now it
-// is read for every configuration, and the ones that were never read would start to apply to the apps that hold them.
-// They are set aside under `legacy.ignored_overrides` (see IgnoredOverrides), so that every app is rendered as it was.
-// What was set aside is put back by down(), and removed by a later migration.
+// An override was read for a configuration that is not persistent, and was held and not read for one that is. It is
+// read for every configuration now, so the ones that were never read would have started to apply to the apps that
+// hold them: this migration set them aside, under `legacy.ignored_overrides`, in the release that changed the rule.
+//
+// It has done that everywhere it was going to, and the code it used is gone with the cleanup (docs/instance-settings-plan.md,
+// Slice 6). The file stays so that the migrations table still agrees with the files. An environment that has not yet
+// run it must run the release of the rule change first, and not this one.
 return new class extends Migration
 {
     public function up(): void
     {
-        $this->each(fn (AppInstance $app_instance) => IgnoredOverrides::setAside($app_instance));
+        // Done by the release of the rule change
     }
 
     public function down(): void
     {
-        $this->each(fn (AppInstance $app_instance) => IgnoredOverrides::putBack($app_instance));
-    }
-
-    /**
-     * @param  callable(AppInstance): ?array<string, mixed>  $change  the settings it is to have, or null for no change
-     */
-    private function each(callable $change): void
-    {
-        AppInstance::query()->whereNotNull('settings')->chunkById(100, function ($instances) use ($change) {
-            foreach ($instances as $app_instance) {
-                try {
-                    $settings = $change($app_instance);
-                } catch (Throwable $exception) {
-                    // An app whose profile cannot be read is left as it is, and the others go on
-                    Log::warning("Could not set aside the overrides of app instance {$app_instance->id}: {$exception->getMessage()}");
-
-                    continue;
-                }
-
-                if ($settings !== null) {
-                    // Not through the model: nothing else is saved, and nothing runs for it
-                    DB::table('app_instances')->where('id', $app_instance->id)->update(['settings' => json_encode($settings)]);
-                }
-            }
-        });
+        // What was set aside is removed by remove_overrides_that_were_set_aside
     }
 };

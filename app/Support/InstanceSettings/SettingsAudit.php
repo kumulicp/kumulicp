@@ -19,7 +19,7 @@ use Throwable;
  * as not read is not read:
  *
  *  - `override.<name>` is read for every configuration (it was not for a persistent one before the rule changed, and
- *    the ones that were not read were set aside, to `legacy.ignored_overrides`);
+ *    the ones that were not read were set aside, and have since been removed);
  *  - `configurations.<name>` is read only when it is persistent or personalized;
  *  - persistent is the profile's flag, or the plan's own for a configuration it adds; personalized is the profile's.
  *
@@ -49,7 +49,6 @@ final class SettingsAudit
             'profile_unavailable' => 0,
             'keys' => [],
             'unknown_keys' => [],
-            'ignored_overrides' => $this->finding(),
             'dead_values' => $this->finding(),
             'undeclared' => $this->finding(),
             'both_layers' => $this->finding(),
@@ -77,7 +76,7 @@ final class SettingsAudit
         ksort($report['feature_shapes']);
 
         // What is reported is how many instances, not which: the examples say which
-        foreach (['ignored_overrides', 'dead_values', 'undeclared', 'both_layers', 'null_values', 'feature_overrides', 'release_names', 'legacy_volume_keys'] as $finding) {
+        foreach (['dead_values', 'undeclared', 'both_layers', 'null_values', 'feature_overrides', 'release_names', 'legacy_volume_keys'] as $finding) {
             $report[$finding]['instances'] = count($report[$finding]['instances']);
         }
 
@@ -163,10 +162,6 @@ final class SettingsAudit
 
         if (Arr::has($settings, 'override.chart')) {
             $this->note($report['release_names'], $app_instance, 'override.chart');
-        }
-
-        foreach (array_keys((array) Arr::get($settings, IgnoredOverrides::KEY)) as $name) {
-            $this->note($report['ignored_overrides'], $app_instance, (string) $name);
         }
     }
 
