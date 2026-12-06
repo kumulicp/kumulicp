@@ -11,6 +11,7 @@ use App\Services\AppInstanceService;
 use App\Services\Application\AppPlanService;
 use App\Support\Facades\Application;
 use App\Support\Facades\Domain;
+use App\Support\InstanceSettings\PlanSettingsForm;
 use Illuminate\Support\Arr;
 use Tests\Support\Applications\DemoAppProfile;
 use Tests\Support\TestSupports;
@@ -36,8 +37,8 @@ it('manages applications via service', function () {
         'application_id' => $app->id,
     ]);
 
-    expect(Application::processConfigurations($app, $app_plan, [])['fake-config'])->toBeFalse();
-    expect(Application::processConfigurations($app, $app_plan, ['fake-config' => true])['fake-config'])->toBeTrue();
+    expect(PlanSettingsForm::values($app_plan, [], [])['fake-config'])->toBeFalse();
+    expect(PlanSettingsForm::values($app_plan, ['fake-config' => true], [])['fake-config'])->toBeTrue();
 
     expect(count(Application::configurations($app)))->toBe(4);
     expect(Application::profile($app)->configuration('fake-config'))->toBeArray();

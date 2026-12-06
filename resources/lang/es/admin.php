@@ -649,4 +649,7 @@ return [
             ],
         ],
     ],
+    'plan_settings' => [
+        'refused_name' => 'El plan no puede añadir un ajuste llamado :name: la aplicación ya tiene uno con ese nombre, o el nombre está reservado o no es válido.',
+    ],
 ];

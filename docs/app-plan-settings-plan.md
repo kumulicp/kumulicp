@@ -263,11 +263,23 @@ nothing here depends on it. `PlanSettingsForm` keeps the comparison in one place
    out of `InstanceSettingsForm`. `InstanceSettings`, `InstanceSettingsForm`, `CustomerSettings` and
    `ApplicationService::configurations()` read through it. Visible change: labels and groups on the instance page
    come from the table. No stored data changes.
-2. **`PlanSettingsForm`.** `Configurations@update` and `BulkEdit@update` call it; `processConfigurations()` and the
-   type→rule maps go. One cast: JSON is decoded to arrays from here. That is the same stored text for everything
-   except an empty object, which `json_decode($v, true)` turns into `[]`; so `cast()` keeps `{}` as an object (or
-   the audit shows no plan holds one), and slice 0's test proves the rendered values and fingerprints don't move. The row lock. The counts and the
+2. **`PlanSettingsForm`.** `Configurations@update`, `BulkEdit@update` and the values preview call it;
+   `processConfigurations()` and the type→rule maps go. One cast, and the page and the bulk editor agree: a setting
+   a plan adds is stored as its type keeps it (an `int` as a number), the types `yaml` and `json` are kept (the page
+   dropped them, and the bulk editor also dropped `enum`), and the request's definition wins in both. A name the
+   request leaves out keeps what the plan holds, and the default only when it holds none, so a password the request
+   omits is no longer replaced. A plan cannot add a setting under a profile's name, a reserved one or one that is
+   not a name (one it already has is left alone). JSON is decoded to arrays: a plan's settings are read back as
+   arrays whichever it was stored as, so what is read and fingerprinted does not move, and only the stored text of
+   an empty object changes (`{}` to `[]`). What is stored for the settings a plan adds is as it was, `value` and
+   `additional` included, since it is fingerprinted (`additionalConfigs` is a plan input of the release and settings
+   aspects): taking them out is a decision for the migration that re-stamps. The row lock. The counts and the
    instance list.
+
+   *Built* in three stacked branches: slice 0 (the tests that pin how the plan's pages save, and `settings:audit
+   --plans`), slice 1 (`ConfigurationDefinition`, `StandardSettings`, the strings in both languages) and slice 2
+   (`PlanSettingsForm`). The one definition is read by the instance page, the customer's page and the plan's
+   configurations; the instance page keeps its install-time and customer cards until slice 3 turns them into chips.
 3. **The components and the configuration page.** `SettingInput` out of `SettingField`; `SettingsEditor` out of
    `InstanceSettings` with the two modes; repeatable groups; the persistent/personalized chips and filters on
    both pages; `PlanConfigurations.vue` rebuilt; the add-a-setting modal. `arrayConfigs.ts` keeps its naming

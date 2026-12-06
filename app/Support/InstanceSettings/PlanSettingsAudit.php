@@ -2,7 +2,6 @@
 
 namespace App\Support\InstanceSettings;
 
-use App\AppInstance;
 use App\AppPlan;
 use App\Support\Facades\Application;
 use Illuminate\Support\Arr;
@@ -105,29 +104,10 @@ final class PlanSettingsAudit
      */
     private function inspectApps(AppPlan $plan, array $names, array &$report): void
     {
-        $apps = 0;
-        $keeping = [];
+        $keeping = PlanSettingsForm::keeping($plan, $names);
 
-        AppInstance::query()
-            ->where('plan_id', $plan->id)
-            ->where('status', '!=', AppInstance::STATUS_EXAMPLE)
-            ->lazyById()
-            ->each(function (AppInstance $app_instance) use ($names, &$apps, &$keeping) {
-                $apps++;
-                $own = array_merge(
-                    array_keys((array) Arr::get((array) $app_instance->settings, 'override', [])),
-                    array_keys((array) Arr::get((array) $app_instance->settings, 'configurations', [])),
-                );
-
-                foreach (array_unique(array_intersect($names, array_map('strval', $own))) as $name) {
-                    $keeping[$name] = ($keeping[$name] ?? 0) + 1;
-                }
-            });
-
-        ksort($keeping);
-
-        foreach ($keeping as $name => $count) {
-            $this->note($report['kept'], "plan {$plan->id}: {$name} kept by {$count} of {$apps} apps");
+        foreach ($keeping['own'] as $name => $count) {
+            $this->note($report['kept'], "plan {$plan->id}: {$name} kept by {$count} of {$keeping['apps']} apps");
         }
     }
 

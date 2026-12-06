@@ -61,17 +61,21 @@ final class ConfigurationDefinition
     /**
      * The rules a value of the definition is validated with: its own, and the one its type implies.
      *
+     * An app's pin is a value, so only text may be empty. A plan may keep a blank (`$blank`): one that declares no rules
+     * of its own is then allowed to be empty, whatever its type but a switch, and what it declares is taken as it is.
+     *
      * @param  array<string, mixed>  $definition
      * @return array<int, mixed>
      */
-    public static function rules(array $definition): array
+    public static function rules(array $definition, bool $blank = false): array
     {
         $type = (string) ($definition['type'] ?? 'string');
         $rules = $definition['validations'] ?? [];
         $rules = is_array($rules) ? $rules : array_filter(explode('|', (string) $rules));
 
-        // A pin is a value: only text can be empty
-        if (! in_array($type, self::STRING_TYPES, true)) {
+        if ($blank) {
+            $rules = $rules === [] && $type !== 'bool' ? ['nullable'] : $rules;
+        } elseif (! in_array($type, self::STRING_TYPES, true)) {
             $rules = array_values(array_filter($rules, fn ($rule) => $rule !== 'nullable'));
         }
 
