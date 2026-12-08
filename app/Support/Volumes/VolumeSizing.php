@@ -36,6 +36,12 @@ final class VolumeSizing
         return max($this->min_free, (int) ceil($provisioned * $this->headroom_ratio));
     }
 
+    /** Whether what is free in a claim of this size is less than it keeps */
+    public function low(float $used, int $provisioned): bool
+    {
+        return $provisioned > 0 && $provisioned - $used < $this->headroom($provisioned);
+    }
+
     /**
      * What the claim should ask for, or null when it should stay as it is.
      *

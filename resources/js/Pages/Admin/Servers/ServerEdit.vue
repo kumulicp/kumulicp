@@ -173,6 +173,21 @@ import { Link, useForm } from '@inertiajs/vue3'
       />
     </settings-section>
 
+    <settings-section v-if="has_volumes" icon="storage" :title="$t('admin.servers.volumes')" :description="$t('admin.servers.volumeSizingDescription')">
+      <va-select
+        id="volumeSizing"
+        v-model="volumeSizing"
+        :options="sizingOptions"
+        value-by="value"
+        text-by="text"
+        clearable
+        :label="$t('admin.volumes.sizing_label')"
+        :placeholder="$t('admin.servers.volumeSizingDefault')"
+        :error="!!$page.props.errors['settings.volume_sizing']"
+        :error-messages="$page.props.errors['settings.volume_sizing']"
+      />
+    </settings-section>
+
     <settings-section icon="tune" :title="$t('admin.servers.settings')" :description="server.description.settings || ''">
       <div v-for="(setting, index) in settings" :key="index" class="server-edit__setting">
         <va-input v-model="settings[index]['name']"
@@ -233,6 +248,10 @@ export default {
     errors: Object,
     can: Object,
     backup_servers: Object,
+    has_volumes: {
+      type: Boolean,
+      default: false
+    },
     app_server_options: {
       type: Array,
       default: () => []
@@ -277,6 +296,33 @@ export default {
         app_servers: this.server.app_servers ?? []
       }),
       testForm: useForm({})
+    }
+  },
+  computed: {
+    sizingOptions () {
+      return [
+        { value: 'quota', text: this.$t('admin.volumes.sizing_quota') },
+        { value: 'usage', text: this.$t('admin.volumes.sizing_usage') }
+      ]
+    },
+    // Kept with the other settings, as `volume_sizing`, so the free-form list shows it too
+    volumeSizing: {
+      get () {
+        return this.settings.find((setting) => setting.name === 'volume_sizing')?.value ?? null
+      },
+      set (value) {
+        const index = this.settings.findIndex((setting) => setting.name === 'volume_sizing')
+
+        if (!value) {
+          if (index >= 0) { this.removeSetting(index) }
+        } else if (index >= 0) {
+          this.settings[index].value = value
+        } else {
+          this.settings.push({ name: 'volume_sizing', value })
+        }
+
+        this.updateSettings()
+      }
     }
   },
   methods: {

@@ -369,6 +369,12 @@
       "descriptionHelp": "El texto completo que se lee al abrir el anuncio."
     },
     "servers": {
+      "volumes": "Volúmenes",
+      "volumesDescription": "Cómo se dimensionan los volúmenes de este servidor, y los que necesitan atención.",
+      "volumesNoProblems": "Ningún volumen de este servidor necesita atención.",
+      "volumesMore": "y {count} más",
+      "volumeSizingDefault": "Sigue el valor predeterminado",
+      "volumeSizingDescription": "Cómo se dimensiona en este servidor un volumen que sigue el almacenamiento del plan: por el almacenamiento del plan o por uso. La elección de un plan o de un volumen tiene prioridad. En blanco sigue el valor predeterminado.",
       "backupServer": "Servidor de copias de seguridad",
       "editBackupServer": "Editar servidor de copias de seguridad",
       "none": "Ninguno",
@@ -920,6 +926,8 @@
       "guaranteed_label": "Garantizado",
       "ceiling_label": "Hasta",
       "pending_size": "La suscripción ha crecido desde la última versión de este volumen. La próxima versión de la aplicación lo dejará en {size} Gi.",
+      "change_sizing": "Cambiar dimensionado",
+      "sizing_warning": "La próxima versión de la aplicación lo usará. Un volumen dimensionado por uso crece a medida que se llena, hasta lo que permite el plan; uno dimensionado por el almacenamiento del plan se crea tan grande como el plan permite. El reclamo no se reduce.",
       "edit_defaults": "Editar valores predeterminados",
       "plan_note": "Lo que recibe una aplicación de este plan cuando no dice nada. Una aplicación que ya usa un volumen conserva sus ajustes.",
       "plan_quota": "El tamaño sigue el almacenamiento del plan",

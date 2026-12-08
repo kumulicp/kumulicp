@@ -163,9 +163,10 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
           <div v-for="volume in volumes" :key="volume.name">
             <VolumeCard :volume="volume" id-prefix="volume-" :quota-text="$t(volume.sized_by_usage ? 'admin.volumes.usage_value' : 'admin.volumes.quota_value', { size: volume.effective.size })">
               <template v-if="volume.locked" #notice>{{ $t('admin.volumes.locked') }}</template>
-              <template v-if="!volume.locked || volume.can_change_claim" #actions>
+              <template v-if="!volume.locked || volume.can_change_claim || volume.can_change_sizing" #actions>
                 <va-button v-if="!volume.locked" :id="'set-up-' + volume.name" size="small" @click="openVolume(volume)">{{ $t('admin.volumes.set_up') }}</va-button>
                 <va-button v-if="volume.can_change_claim" :id="'change-claim-' + volume.name" size="small" preset="secondary" @click="openClaim(volume)">{{ $t('admin.volumes.change_claim') }}</va-button>
+                <va-button v-if="volume.locked && volume.can_change_sizing" :id="'change-sizing-' + volume.name" size="small" preset="secondary" @click="openSizing(volume)">{{ $t('admin.volumes.change_sizing') }}</va-button>
               </template>
             </VolumeCard>
           </div>
@@ -191,6 +192,16 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
       <template #footer>
         <va-button preset="secondary" @click="showVolumeModal = false">{{ $t('common.cancel') }}</va-button>
         <va-button id="saveVolume" :disabled="volumeForm.processing" @click="submitVolume">{{ $t('common.save') }}</va-button>
+      </template>
+    </va-modal>
+    <va-modal v-model="showSizingModal" hide-default-actions size="small" :title="$t('admin.volumes.change_sizing')">
+      <form v-if="editingVolume" id="sizingForm" @submit.prevent="submitSizing">
+        <p class="va-text-secondary mb-4">{{ $t('admin.volumes.sizing_warning') }}</p>
+        <va-select v-model="sizingForm.sizing" :options="sizingOptions" value-by="value" text-by="text" clearable :label="$t('admin.volumes.sizing_label')" :placeholder="$t('admin.volumes.sizing_' + editingVolume.effective.sizing)" :error="!!sizingForm.errors.sizing" :error-messages="sizingForm.errors.sizing" />
+      </form>
+      <template #footer>
+        <va-button preset="secondary" @click="showSizingModal = false">{{ $t('common.cancel') }}</va-button>
+        <va-button id="saveSizing" :disabled="sizingForm.processing" @click="submitSizing">{{ $t('common.save') }}</va-button>
       </template>
     </va-modal>
     <va-modal v-model="showClaimModal" hide-default-actions size="small" :title="$t('admin.volumes.change_claim')">
@@ -580,6 +591,8 @@ export default {
       showClaimModal: false,
       volumeForm: useForm({ enabled: true, size: null, storage_class: null, access_mode: null, sizing: null }),
       claimForm: useForm({ claim: '' }),
+      showSizingModal: false,
+      sizingForm: useForm({ sizing: null }),
       showRepair: false,
       showJson: false,
       confirmRepair: false,
@@ -664,6 +677,14 @@ export default {
     },
     submitClaim () {
       this.claimForm.put(this.volumeUrl() + '/claim', { onSuccess: () => { this.showClaimModal = false } })
+    },
+    submitSizing () {
+      this.sizingForm.put(this.volumeUrl() + '/sizing', { onSuccess: () => { this.showSizingModal = false } })
+    },
+    openSizing (volume) {
+      this.editingVolume = volume
+      this.sizingForm.defaults({ sizing: volume.own.sizing ?? null }).reset()
+      this.showSizingModal = true
     },
     openClaim (volume) {
       this.editingVolume = volume

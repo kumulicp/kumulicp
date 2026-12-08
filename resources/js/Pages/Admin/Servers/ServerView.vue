@@ -63,6 +63,25 @@ import SettingsSection from '@/components/SettingsSection.vue'
         </div>
       </settings-section>
 
+      <settings-section v-if="volumes" icon="storage" :title="$t('admin.servers.volumes')" :description="$t('admin.servers.volumesDescription')">
+        <dl class="settings-facts">
+          <dt>{{ $t('admin.volumes.sizing_label') }}</dt>
+          <dd>
+            {{ $t('admin.volumes.sizing_' + volumes.effective) }}
+            <span v-if="!volumes.own" class="va-text-secondary">({{ $t('admin.servers.volumeSizingDefault') }})</span>
+          </dd>
+        </dl>
+        <p v-if="!volumes.problems.length" class="data-table__muted m-0 mt-3">{{ $t('admin.servers.volumesNoProblems') }}</p>
+        <ul v-else class="mt-3">
+          <li v-for="(problem, index) in volumes.problems" :key="index" class="mb-2">
+            <Link :href="problem.url">{{ problem.app }}</Link>
+            <span class="va-text-secondary"> ({{ problem.organization }}) · {{ $t(problem.volume) }}</span>
+            <div>{{ problem.problem }}</div>
+          </li>
+          <li v-if="volumes.more > 0" class="va-text-secondary">{{ $t('admin.servers.volumesMore', { count: volumes.more }) }}</li>
+        </ul>
+      </settings-section>
+
       <settings-section icon="tune" :title="$t('admin.servers.settings')">
         <p v-if="!server.settings || !Object.keys(server.settings).length" class="data-table__muted m-0">—</p>
         <dl v-else class="settings-facts">
@@ -80,7 +99,8 @@ import SettingsSection from '@/components/SettingsSection.vue'
 export default {
   layout: (h, page) => h(AppLayout, [page]),
   props: {
-    server: Object
+    server: Object,
+    volumes: { type: Object, default: null }
   }
 }
 </script>

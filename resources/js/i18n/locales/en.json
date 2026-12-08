@@ -369,6 +369,12 @@
       "descriptionHelp": "The full text people read when they open the announcement."
     },
     "servers": {
+      "volumes": "Volumes",
+      "volumesDescription": "How the volumes on this server are sized, and the ones that need attention.",
+      "volumesNoProblems": "No volume on this server needs attention.",
+      "volumesMore": "and {count} more",
+      "volumeSizingDefault": "Follows the default",
+      "volumeSizingDescription": "How a volume that follows the plan's storage is sized on this server: by the plan's storage, or by use. A plan's or a volume's own choice comes first. Blank follows the default.",
       "details": "Details",
       "credentials": "Credentials",
       "credentialsDescription": "Used to authenticate with the server. Stored securely and never shown again after saving",
@@ -918,6 +924,8 @@
       "guaranteed_label": "Guaranteed",
       "ceiling_label": "Up to",
       "pending_size": "The subscription has grown since this volume was last released. The app's next release makes it {size} Gi.",
+      "change_sizing": "Change sizing",
+      "sizing_warning": "The next release of the app uses it. A volume that is sized by use is grown as it fills, up to what the plan allows; one sized by the plan's storage is made as big as the plan allows. The claim is not made smaller.",
       "edit_defaults": "Edit defaults",
       "plan_note": "What an app on this plan gets when it says nothing itself. An app already using a volume keeps the settings it has.",
       "plan_quota": "Size follows the plan's storage",

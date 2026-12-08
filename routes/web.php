@@ -245,6 +245,7 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         Route::put('', 'Admin\Organizations\Applications@update')->name('organizations.app.update');
                         Route::put('volumes/{volume}', 'Admin\Organizations\Applications@updateVolume')->name('organizations.app.update_volume');
                         Route::put('volumes/{volume}/claim', 'Admin\Organizations\Applications@updateVolumeClaim')->name('organizations.app.update_volume_claim');
+                        Route::put('volumes/{volume}/sizing', 'Admin\Organizations\Applications@updateVolumeSizing')->name('organizations.app.update_volume_sizing');
                         Route::put('domain', 'Admin\Organizations\Applications@updateDomain')->name('organizations.app.update_domain');
                         Route::put('maintenance', 'Admin\Organizations\Applications@maintenance')->name('organizations.app.maintenance');
                         Route::put('settings', 'Admin\Organizations\Applications@updateSettings')->name('organizations.app.update_instance_settings');

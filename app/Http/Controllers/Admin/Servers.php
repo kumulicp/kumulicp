@@ -8,6 +8,7 @@ use App\AppPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateServerRequest;
 use App\Server;
+use App\Support\Volumes\ServerVolumes;
 use App\Support\Facades\Action;
 use App\Support\Facades\ServerInterface;
 use Illuminate\Http\Request;
@@ -51,6 +52,7 @@ class Servers extends Controller
     public function show(Server $server)
     {
         return inertia()->render('Admin/Servers/ServerView', [
+            'volumes' => ServerVolumes::applies($server) ? ServerVolumes::summary($server) : null,
             'server' => [
                 'id' => $server->id,
                 'name' => $server->name,
@@ -128,6 +130,7 @@ class Servers extends Controller
         $has_config_test = method_exists($profile, 'configTest') && $profile->configTest();
 
         return inertia()->render('Admin/Servers/ServerEdit', [
+            'has_volumes' => ServerVolumes::applies($server),
             'server' => [
                 'id' => $server->id,
                 'name' => $server->name,

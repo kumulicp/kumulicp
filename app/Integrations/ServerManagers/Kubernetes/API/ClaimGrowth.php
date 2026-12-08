@@ -34,11 +34,14 @@ class ClaimGrowth extends Kubernetes
 
     public const MEASURED_AT = 'measured_at';
 
+    /** Why a volume that is low on space was not grown (`at_ceiling`, `refused`): gone when it has room, or is grown */
+    public const GROWTH_PROBLEM = 'growth_problem';
+
     /** Why it could not be read, for the admin's page: gone when it is */
     public const USAGE_PROBLEM = 'usage_problem';
 
     /** What is kept on a volume about what happened to it, and not what it is to be given */
-    public const OBSERVED = [self::CAPACITY, self::PROBLEM, self::MADE_AT, self::USED, self::MEASURED_AT, self::USAGE_PROBLEM];
+    public const OBSERVED = [self::CAPACITY, self::PROBLEM, self::MADE_AT, self::USED, self::MEASURED_AT, self::USAGE_PROBLEM, self::GROWTH_PROBLEM];
 
     /**
      * The claim, as the cluster has it, or null when it isn't there.
