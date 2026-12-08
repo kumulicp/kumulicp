@@ -42,7 +42,7 @@ describe('Plan Order', function () {
 
         visit('/admin/apps/demo_app/plans')
             ->assertSee('App Order A')
-            ->drag('tr:has-text("App Order C")', 'tr:has-text("App Order A")')
+            ->drag('tr:has-text("App Order C") .plans-list__handle', 'tr:has-text("App Order A")')
             ->click('button:has-text("Update Order")')
             ->assertSee('Plan order updated');
 
