@@ -20,6 +20,8 @@ use Tests\Support\TestSupports;
 beforeEach(function () {
     setupAccountManagerDriver('db');
     setupFakeServerInterfaces();
+    (new TestSupports)->seed();
+    $this->actingAs(User::find(1));
 });
 
 // A Nextcloud whose plan allows $allowed Gi (nothing more), with its claim at that size holding $used Gi
@@ -109,8 +111,6 @@ it('lists on the server what needs attention', function () {
 
 it('lets the server choose how its volumes are sized', function () {
     [$app_instance, $server] = stuckApp(5, 2.4);
-    $this->actingAs(User::find(1));
-    (new TestSupports)->seed();
 
     $this->get("/admin/server/servers/{$server->id}/edit")->assertInertia(fn ($page) => $page->where('has_volumes', true));
     expect(ServerVolumes::own($server))->toBeNull();
@@ -122,8 +122,6 @@ it('lets the server choose how its volumes are sized', function () {
 });
 
 it('lets the admin change how a volume that is in use is sized', function () {
-    $this->actingAs(User::find(1));
-    (new TestSupports)->seed();
     $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true]]]);
     $app_instance->forceFill(['status' => 'active'])->save();
     $url = "/admin/organizations/{$app_instance->organization_id}/apps/{$app_instance->id}/volumes/data/sizing";
