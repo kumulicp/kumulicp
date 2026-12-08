@@ -225,7 +225,6 @@
       "unsaved": "unsaved",
       "reset": "Reset",
       "override": "Override",
-      "notPinnable": "This setting cannot be overridden for this app.",
       "ignoredPin": "An override of this was set aside because the app never read it. It has no effect, and it can be removed.",
       "empty": "(empty)",
       "resetShows": "Reset shows: {value} ({source})",

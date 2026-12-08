@@ -43,11 +43,6 @@ class AppMaintenance
             return __('admin.organizations.apps.denied.maintenance_unsupported');
         }
 
-        // An app that is being updated, migrated or deleted is already being moved by a task
-        if ($app->status !== 'active') {
-            return __('admin.organizations.apps.denied.maintenance_not_active');
-        }
-
         if ($app->inMaintenance() === $enable) {
             return __($enable ? 'admin.organizations.apps.denied.maintenance_already_on' : 'admin.organizations.apps.denied.maintenance_already_off');
         }
@@ -55,10 +50,21 @@ class AppMaintenance
         return null;
     }
 
-    /** Starts the roll out that puts the app in, or takes it out of, maintenance mode */
-    public static function apply(AppInstance $app, bool $enable): void
+    /**
+     * Turns maintenance mode on or off, whatever state the app is in: it is how a broken upgrade or a
+     * misconfiguration is worked around, so it is never refused. The setting is all it takes. The release is
+     * rolled out again for it only when the app is active; an app that is unavailable or in the middle of a task
+     * has the setting picked up by its next release update, as every other setting is.
+     *
+     * @return bool Whether a roll out was started
+     */
+    public static function apply(AppInstance $app, bool $enable): bool
     {
         $app->updateSetting('maintenance.enabled', $enable);
+
+        if ($app->status !== 'active') {
+            return false;
+        }
 
         try {
             Action::execute(new ApplicationUpdate($app, ['release']));
@@ -70,5 +76,7 @@ class AppMaintenance
 
             throw $e;
         }
+
+        return true;
     }
 }

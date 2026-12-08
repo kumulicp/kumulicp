@@ -95,8 +95,6 @@
         size="small"
         preset="secondary"
         class="setting-field__action"
-        :disabled="!field.can_pin"
-        :title="field.can_pin ? '' : $t('admin.instanceSettings.notPinnable')"
         @click="start"
         >
         {{ $t('admin.instanceSettings.override') }}

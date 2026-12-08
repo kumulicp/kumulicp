@@ -56,7 +56,6 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
             id="toggleMaintenance"
             preset="secondary"
             icon="build"
-            :disabled="app.status !== 'active'"
             @click="showMaintenanceModal = true"
           >{{ maintenance.enabled ? $t('admin.apps.disableMaintenance') : $t('admin.apps.enableMaintenance') }}</va-button>
           <va-button id="deleteApp" preset="secondary" color="danger" icon="delete" @click="showDeleteAppModal = true">{{ $t('admin.apps.delete') }}</va-button>

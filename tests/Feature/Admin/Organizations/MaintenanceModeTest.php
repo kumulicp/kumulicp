@@ -13,7 +13,6 @@ use App\Support\Facades\Action;
 use App\Task;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery;
 use Tests\Support\TestSupports;
 use Tests\TestCase;
 
@@ -140,19 +139,23 @@ class MaintenanceModeTest extends TestCase
         $this->assertSame('active', $this->appInstance->fresh()->status);
     }
 
-    public function test_an_app_that_is_busy_is_refused()
+    public function test_an_app_that_is_not_active_has_the_setting_saved_without_a_roll_out()
     {
-        $this->appInstance->status = 'updating';
-        $this->appInstance->save();
+        foreach (['unavailable', 'updating'] as $status) {
+            $this->appInstance->status = $status;
+            $this->appInstance->save();
+            $this->appInstance->updateSetting('maintenance.enabled', false);
 
-        Action::shouldReceive('execute')->never();
+            Action::shouldReceive('execute')->never();
 
-        $this->actingAs($this->admin)
-            ->put($this->url('/maintenance'), ['enabled' => true])
-            ->assertRedirect($this->url('/edit'))
-            ->assertSessionHas('error', __('admin.organizations.apps.denied.maintenance_not_active'));
+            $this->actingAs($this->admin)
+                ->put($this->url('/maintenance'), ['enabled' => true])
+                ->assertRedirect($this->url('/edit'))
+                ->assertSessionHas('success', __('admin.organizations.apps.maintenance_saved_on', ['app' => 'Demo App Instance']));
 
-        $this->assertFalse($this->appInstance->fresh()->inMaintenance());
+            $this->assertTrue($this->appInstance->fresh()->inMaintenance());
+            $this->assertSame($status, $this->appInstance->fresh()->status);
+        }
     }
 
     public function test_an_app_on_a_server_that_does_not_deploy_charts_is_refused()

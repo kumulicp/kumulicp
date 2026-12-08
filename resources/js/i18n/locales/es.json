@@ -225,7 +225,6 @@
       "unsaved": "sin guardar",
       "reset": "Restablecer",
       "override": "Sustituir",
-      "notPinnable": "Este ajuste no se puede sustituir para esta aplicación.",
       "ignoredPin": "Una sustitución de este ajuste se apartó porque la aplicación nunca la leyó. No tiene efecto y se puede eliminar.",
       "empty": "(vacío)",
       "resetShows": "Al restablecer: {value} ({source})",

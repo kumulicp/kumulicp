@@ -344,9 +344,14 @@ class Applications extends Controller
         }
 
         try {
-            AppMaintenance::apply($app, $enable);
+            $rolledOut = AppMaintenance::apply($app, $enable);
         } catch (\Throwable $e) {
             return redirect($edit)->with('error', SafeErrorMessage::from($e));
+        }
+
+        // Not rolled out: the app isn't active, so the setting waits for its next release update
+        if (! $rolledOut) {
+            return redirect($edit)->with('success', __($enable ? 'admin.organizations.apps.maintenance_saved_on' : 'admin.organizations.apps.maintenance_saved_off', ['app' => $app->label]));
         }
 
         return redirect("/admin/organizations/{$organization->id}/apps/{$app->id}")
