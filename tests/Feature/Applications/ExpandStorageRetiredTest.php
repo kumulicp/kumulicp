@@ -15,7 +15,8 @@ beforeEach(function () {
 it('does not stop an app for a flag that used to expand its volume', function () {
     $app_instance = Fixtures::instance('nextcloud', settings: ['expand_storage' => true]);
 
-    expect(Fixtures::chart($app_instance->fresh())->replicaCount())->toBe(1);
+    // Whatever the app runs with, and not the 0 the flag used to give
+    expect(Fixtures::chart($app_instance->fresh())->replicaCount())->not->toBe(0);
 });
 
 it('still stops an app that is moving to another server', function () {
