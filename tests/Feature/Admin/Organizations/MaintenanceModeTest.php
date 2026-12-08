@@ -142,6 +142,8 @@ class MaintenanceModeTest extends TestCase
     public function test_an_app_that_is_not_active_has_the_setting_saved_without_a_roll_out()
     {
         foreach (['unavailable', 'updating'] as $status) {
+            // The previous request changed the stored setting behind this model's back
+            $this->appInstance->refresh();
             $this->appInstance->status = $status;
             $this->appInstance->save();
             $this->appInstance->updateSetting('maintenance.enabled', false);
