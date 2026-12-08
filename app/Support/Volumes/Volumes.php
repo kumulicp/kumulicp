@@ -24,7 +24,7 @@ use LogicException;
 class Volumes
 {
     /** What an instance can keep for a volume, in its settings under `volumes.<name>` */
-    public const FIELDS = ['enabled', 'size', 'storage_class', 'access_mode', 'claim'];
+    public const FIELDS = ['enabled', 'size', 'storage_class', 'access_mode', 'claim', 'sizing'];
 
     // What a profile can say about a volume; anything else is a typing mistake
     private const DEFINITION_KEYS = ['label', 'size', 'claim', 'optional', 'enabled', 'storage_class', 'access_mode'];

@@ -368,7 +368,7 @@ class Applications extends Controller
         }
 
         $validated = $request->validate(VolumesForm::settingsRules($found));
-        $volumes->assign($volume, Arr::only($validated, ['enabled', 'size', 'storage_class', 'access_mode']));
+        $volumes->assign($volume, Arr::only($validated, ['enabled', 'size', 'storage_class', 'access_mode', 'sizing']));
 
         return redirect($edit)->with('success', __('admin.volumes.updated', ['app' => $app->label]));
     }

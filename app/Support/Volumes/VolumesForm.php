@@ -74,6 +74,10 @@ final class VolumesForm
     public static function fields(AppInstance $app_instance, Volumes $volumes): array
     {
         $settings = $app_instance->settings ?? [];
+        // What is guaranteed and what is allowed bound the size of a volume that is sized by usage. For the admin's page only
+        $storage = Application::instance($app_instance)->storage();
+        $guaranteed = $storage->guaranteedStorage();
+        $ceiling = $storage->calculateTotalAppStorage();
 
         return collect($volumes->all())->map(fn (Volume $volume, string $name) => [
             'name' => $name,
@@ -86,14 +90,17 @@ final class VolumesForm
             'locked' => self::locked($volume),
             'can_change_claim' => self::canChangeClaim($app_instance, $volume),
             // Blank follows the plan
-            'own' => Arr::only(Arr::get($settings, "volumes.{$name}", []), ['enabled', 'size', 'storage_class', 'access_mode']),
+            'own' => Arr::only(Arr::get($settings, "volumes.{$name}", []), ['enabled', 'size', 'storage_class', 'access_mode', 'sizing']),
             'effective' => [
                 'enabled' => $volume->enabled(),
                 'size' => $volume->size(),
                 'storage_class' => $volume->storageClass(),
                 'access_mode' => $volume->accessMode(),
                 'claim' => $volume->claim(),
+                'sizing' => $volume->followsQuota() ? $volume->sizing() : null,
             ],
+            'guaranteed_gi' => $volume->followsQuota() ? $guaranteed : null,
+            'ceiling_gi' => $volume->followsQuota() ? $ceiling : null,
             // What the last release found of the claim it was given (ClaimGrowth)
             'claim_capacity' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::CAPACITY),
             'claim_problem' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::PROBLEM),
@@ -121,6 +128,8 @@ final class VolumesForm
             'size' => $volume->followsQuota() ? ['prohibited'] : $rules['size'],
             'storage_class' => $rules['storage_class'],
             'access_mode' => $rules['access_mode'],
+            // How it is sized is the quota volume's: any other has the size it was given
+            'sizing' => $volume->followsQuota() ? VolumeRules::sizingRules() : ['prohibited'],
         ];
     }
 

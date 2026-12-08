@@ -13,6 +13,9 @@ final class VolumeRules
 {
     public const ACCESS_MODES = ['ReadWriteOnce', 'ReadWriteMany', 'ReadWriteOncePod', 'ReadOnlyMany'];
 
+    /** How a volume that follows the quota is sized: by the subscription, or by what it holds */
+    public const SIZINGS = ['quota', 'usage'];
+
     // Names of claims and storage classes are DNS subdomain names
     private const NAME = '/^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/';
 
@@ -43,6 +46,16 @@ final class VolumeRules
         }
 
         return $prefixed;
+    }
+
+    /**
+     * Blank follows the plan, then the server.
+     *
+     * @return array<int, mixed>
+     */
+    public static function sizingRules(): array
+    {
+        return ['nullable', Rule::in(self::SIZINGS)];
     }
 
     /**

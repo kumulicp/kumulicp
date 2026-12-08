@@ -185,7 +185,8 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
         <va-switch v-model="volumeForm.enabled" class="mb-4" :label="$t('admin.volumes.enabled')" />
         <va-input v-if="!editingVolume.follows_quota" v-model="volumeForm.size" type="number" min="1" class="mb-4" :label="$t('admin.volumes.size')" :placeholder="String(editingVolume.effective.size)" :error="!!volumeForm.errors.size" :error-messages="volumeForm.errors.size" />
         <va-input v-model="volumeForm.storage_class" class="mb-4" :label="$t('admin.volumes.storage_class')" :placeholder="editingVolume.effective.storage_class" :error="!!volumeForm.errors.storage_class" :error-messages="volumeForm.errors.storage_class" />
-        <va-select v-model="volumeForm.access_mode" class="mb-2" :options="editingVolume.access_modes" clearable :label="$t('admin.volumes.access_mode')" :placeholder="editingVolume.effective.access_mode" />
+        <va-select v-model="volumeForm.access_mode" class="mb-4" :options="editingVolume.access_modes" clearable :label="$t('admin.volumes.access_mode')" :placeholder="editingVolume.effective.access_mode" />
+        <va-select v-if="editingVolume.follows_quota" v-model="volumeForm.sizing" class="mb-2" :options="sizingOptions" value-by="value" text-by="text" clearable :label="$t('admin.volumes.sizing_label')" :placeholder="$t('admin.volumes.sizing_' + editingVolume.effective.sizing)" :error="!!volumeForm.errors.sizing" :error-messages="volumeForm.errors.sizing" :messages="[$t('admin.volumes.sizing_help')]" />
       </form>
       <template #footer>
         <va-button preset="secondary" @click="showVolumeModal = false">{{ $t('common.cancel') }}</va-button>
@@ -514,6 +515,12 @@ export default {
     }
   },
   computed: {
+    sizingOptions () {
+      return [
+        { value: 'quota', text: this.$t('admin.volumes.sizing_quota') },
+        { value: 'usage', text: this.$t('admin.volumes.sizing_usage') }
+      ]
+    },
     serverRows () {
       return [
         { type: 'database', label: this.$t('admin.apps.databaseServer'), name: this.app.database_server },
@@ -571,7 +578,7 @@ export default {
       editingVolume: null,
       showVolumeModal: false,
       showClaimModal: false,
-      volumeForm: useForm({ enabled: true, size: null, storage_class: null, access_mode: null }),
+      volumeForm: useForm({ enabled: true, size: null, storage_class: null, access_mode: null, sizing: null }),
       claimForm: useForm({ claim: '' }),
       showRepair: false,
       showJson: false,
@@ -647,7 +654,8 @@ export default {
         enabled: true,
         ...(volume.follows_quota ? {} : { size: volume.own.size ?? null }),
         storage_class: volume.own.storage_class ?? null,
-        access_mode: volume.own.access_mode ?? null
+        access_mode: volume.own.access_mode ?? null,
+        sizing: volume.follows_quota ? (volume.own.sizing ?? null) : null
       }).reset()
       this.showVolumeModal = true
     },
