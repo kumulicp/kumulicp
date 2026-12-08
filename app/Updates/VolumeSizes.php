@@ -4,9 +4,10 @@ namespace App\Updates;
 
 use App\AppInstance;
 use App\Services\AppInstance\AppStorageService;
-use App\Support\Facades\Subscription;
+use App\Services\SubscriptionService;
 use App\Support\Volumes\Volumes;
 use Closure;
+use Illuminate\Support\Facades\Facade;
 
 /**
  * Notes when a volume that follows the quota has fallen behind the subscription: new users with access to the
@@ -31,7 +32,7 @@ class VolumeSizes
             return [];
         }
 
-        $behind = $this->withoutLeavingPlans(function () use ($app_instance) {
+        $behind = $this->withSubscriptionOf($app_instance, function () use ($app_instance) {
             // What a release is sized by is the stored quota, which nothing else keeps up to date
             (new AppStorageService($app_instance))->refreshQuota();
 
@@ -46,21 +47,28 @@ class VolumeSizes
     }
 
     /**
-     * What the storage of an app is made of (its users, its plan) is worked out from the app and its own
-     * organization, not from the one that is set: a scan goes through many, and one of them must not be left set.
-     * The plans that are worked out for the subscription here are not left in it either, as an organization's
-     * plan may be changed after.
+     * What the storage of an app is made of (its users, its plan) is worked out from a subscription of the app's
+     * own organization, put in the place of the current one while it is done: a scan goes through many
+     * organizations, and the subscription that is set once, for the first organization that asks for it, must
+     * be neither theirs nor made here, as an organization's plan may be changed after.
      */
-    private function withoutLeavingPlans(Closure $work): mixed
+    private function withSubscriptionOf(AppInstance $app_instance, Closure $work): mixed
     {
-        $had = array_keys(Subscription::get());
+        $container = app();
+        $current = $container->resolved('subscription') ? $container->make('subscription') : null;
+
+        $container->instance('subscription', new SubscriptionService($app_instance->organization));
+        Facade::clearResolvedInstance('subscription');
 
         try {
             return $work();
         } finally {
-            foreach (array_diff(array_keys(Subscription::get()), $had) as $key) {
-                Subscription::forget($key);
+            if ($current) {
+                $container->instance('subscription', $current);
+            } else {
+                $container->forgetInstance('subscription');
             }
+            Facade::clearResolvedInstance('subscription');
         }
     }
 }
