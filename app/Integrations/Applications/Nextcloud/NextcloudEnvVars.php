@@ -83,6 +83,7 @@ class NextcloudEnvVars extends EnvVar
             'USE_LDAP' => 'true',
             'LDAP_HOST' => config('ldap.connections.default.hosts.0'),
             'LDAP_PORT' => config('ldap.connections.default.port'),
+            'LDAP_TLS' => $app_instance->configuration('ldap-tls') ? '1' : '0',
             'LDAP_ADMIN' => $admin_dn,
             'LDAP_AGENT_PASSWORD' => $secretpw,
             'LDAP_BASE' => $base_dn,

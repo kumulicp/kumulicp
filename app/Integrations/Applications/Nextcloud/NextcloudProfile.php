@@ -445,6 +445,14 @@ class NextcloudProfile extends AppProfile
             'persistent' => false,
             'validations' => 'nullable|boolean',
         ],
+        // Dev only: whether Nextcloud uses TLS (StartTLS) for its LDAP connection (ldapTLS)
+        'ldap-tls' => [
+            'name' => 'ldap-tls',
+            'type' => 'bool',
+            'default' => true,
+            'persistent' => false,
+            'validations' => 'boolean',
+        ],
         'oidc-scope' => [
             'name' => 'oidc-scope',
             'type' => 'string',
