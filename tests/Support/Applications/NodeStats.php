@@ -61,9 +61,10 @@ class NodeStats
      * @param  array<string, mixed>  $volumes  the instance's own volume settings, over `data` being on
      * @param  array<string, string>  $requested  what each claim asks for, by name (30Gi when not said)
      * @param  bool  $refuse  the cluster does not allow a claim to be changed
+     * @param  int  $stats_status  what the nodes answer to being asked for their volumes
      * @return array{0: AppInstance, 1: \App\Server}
      */
-    public static function app(array $claims, array $measured, array $volumes = [], array $requested = [], bool $refuse = false): array
+    public static function app(array $claims, array $measured, array $volumes = [], array $requested = [], bool $refuse = false, int $stats_status = 200): array
     {
         $app_instance = VolumeFixtures::instance('nextcloud', settings: [
             'storage_quota' => 30,
@@ -82,10 +83,14 @@ class NodeStats
 
         $namespace = VolumeClaims::chartFor($app_instance)->namespace();
 
-        Http::fake(function (Request $request) use ($claims, $measured, $requested, $refuse, $namespace) {
+        Http::fake(function (Request $request) use ($claims, $measured, $requested, $refuse, $namespace, $stats_status) {
             $url = $request->url();
 
             if (str_contains($url, '/proxy/stats/summary')) {
+                if ($stats_status !== 200) {
+                    return Http::response(['message' => 'forbidden'], $stats_status);
+                }
+
                 return Http::response(self::summary(array_map(fn ($volume) => [...$volume, 'pvcRef' => ['name' => $volume['claim'], 'namespace' => $namespace]], $measured)));
             }
 

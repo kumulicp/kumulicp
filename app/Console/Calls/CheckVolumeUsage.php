@@ -24,7 +24,8 @@ use Throwable;
  *
  * A server that does not answer, or does not allow the read, is logged and left: the others go on. A volume
  * that is not found among what the nodes report (the app is stopped, or its storage class is not measured)
- * keeps what it had, and `measured_at` says how old that is.
+ * keeps what it had, and `measured_at` says how old that is. What kept a volume from being read is kept on it
+ * too (`usage_problem`), for the admin's page, and goes when it is read.
  */
 class CheckVolumeUsage
 {
@@ -55,7 +56,16 @@ class CheckVolumeUsage
         }
 
         $reader = VolumeUsage::forServer($server);
-        $usage = $reader->collect();
+
+        try {
+            $usage = $reader->collect();
+        } catch (Throwable $exception) {
+            foreach ($instances as $app_instance) {
+                $this->unreadable($app_instance);
+            }
+
+            throw $exception;
+        }
 
         foreach ($reader->errors as $node => $error) {
             Log::warning("Could not read the volume usage of node {$node} of server {$server->id}: {$error}");
@@ -89,18 +99,31 @@ class CheckVolumeUsage
         $volumes = Volumes::for($app_instance);
         $claims = (new VolumeClaims($reader->api()))->resolve($volumes, $namespace, (string) $chart->chartName());
         $writes = [];
+        $problems = [];
 
         foreach ($claims as $name => $claim) {
-            if ($claim === null || ! isset($usage["{$namespace}/{$claim}"])) {
+            if ($claim === null) {
+                $problems[$name] = __('admin.volumes.usage_claim_unknown');
+
                 continue;
             }
+
+            if (! isset($usage["{$namespace}/{$claim}"])) {
+                // With a node that did not answer, the claim may be on it
+                $problems[$name] = $reader->errors ? __('admin.volumes.usage_unreadable') : __('admin.volumes.usage_not_reported');
+
+                continue;
+            }
+
+            $problems[$name] = null;
 
             $writes["volumes.{$name}.".ClaimGrowth::USED] = VolumeUsage::gibibytes($usage["{$namespace}/{$claim}"]['used_bytes']);
             $writes["volumes.{$name}.".ClaimGrowth::MEASURED_AT] = now()->toIso8601String();
         }
 
+        $this->note($app_instance, $problems, $writes);
+
         if ($writes) {
-            SettingsSnapshot::apply($app_instance, $writes);
             $this->grow($app_instance, $reader, $volumes, $claims, $namespace, $writes);
         }
 
@@ -183,6 +206,41 @@ class CheckVolumeUsage
             }
 
             SettingsSnapshot::apply($app_instance, ["volumes.{$name}.claim_problem" => $problem]);
+        }
+    }
+
+    /**
+     * Every enabled volume of an instance, when the nodes could not be read at all.
+     */
+    private function unreadable(AppInstance $app_instance): void
+    {
+        try {
+            $names = array_keys(array_filter(Volumes::for($app_instance)->all(), fn ($volume) => $volume->enabled()));
+            $this->note($app_instance, array_fill_keys($names, __('admin.volumes.usage_unreadable')));
+        } catch (Throwable $exception) {
+            Log::warning("Could not note the volume usage problem of app instance {$app_instance->id}: {$exception->getMessage()}");
+        }
+    }
+
+    /**
+     * Keeps what was read, and what kept a volume from being read: written only when it is not what the
+     * volume has, so that a problem that stays does not make a write every time.
+     *
+     * @param  array<string, string|null>  $problems  by volume: null for one that was read
+     * @param  array<string, mixed>  $writes  path => value
+     */
+    private function note(AppInstance $app_instance, array $problems, array $writes = []): void
+    {
+        foreach ($problems as $name => $problem) {
+            $path = "volumes.{$name}.".ClaimGrowth::USAGE_PROBLEM;
+
+            if ($app_instance->setting($path) !== $problem) {
+                $writes[$path] = $problem;
+            }
+        }
+
+        if ($writes) {
+            SettingsSnapshot::apply($app_instance, $writes);
         }
     }
 }
