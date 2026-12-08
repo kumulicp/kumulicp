@@ -11,7 +11,8 @@ describe('Fake Payment Subscription', function () {
 
         // allAvailable() filters by org_type matching the organization's type ('superaccount').
         // The current plan must also match so the "Change Plan" button appears (count > 1).
-        $this->organization->plan->update(['org_type' => 'superaccount']);
+        // Not $plan->update(): org_type is not mass assignable, so that would silently change nothing.
+        Plan::whereKey($this->organization->plan_id)->update(['org_type' => 'superaccount']);
 
         // Set billing driver to 'fake' so FakePaymentMethod widget is rendered
         // and FakeBillingGateway (app-level) handles updateDefaultPaymentMethod.
