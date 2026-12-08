@@ -1,6 +1,6 @@
 # Volume sizing by what is used, not by what the plan allows
 
-Status: phases 1 to 3 are built and open as a stack (below). Phase 0, which needs a real cluster, and phase 4 are not done. Builds on the volumes stack (#314 to #318), #330, and the instance-settings slices, all merged.
+Status: phases 1 to 4 are built and open as a stack (below). Phase 0, which needs a real cluster, is not done. Builds on the volumes stack (#314 to #318), #330, and the instance-settings slices, all merged.
 
 ## As built
 
@@ -8,16 +8,22 @@ Status: phases 1 to 3 are built and open as a stack (below). Phase 0, which need
 |---|---|---|
 | 1. Measure | kumulicp/kumulicp#382 | `CheckVolumeUsage` (every 15 minutes), `VolumeUsage`, `VolumeClaims`; `used_gi` and `measured_at` on the volume and the admin card; RBAC sample |
 | 2. Grow by usage | kumulicp/kumulicp#383 | `VolumeSizing`, `config/volumes.php`, `AppStorageService::guaranteedStorage()`, `ClaimGrowth::resize()`; the job grows a claim that is filling up |
-| 3. Decouple from the ceiling | kumulicp/kumulicp#384 | `Volume::sizing()`, `Volume::sizedByUsage()`; a new volume is made with what the app is guaranteed; no `expand_storage` for such an app; fallback for a volume that can't be measured |
+| 3. Decouple from the ceiling | kumulicp/kumulicp#384 | `Volume::sizing()`, `Volume::sizedByUsage()`; a new volume is made with what the app is guaranteed; no `expand_storage` for such an app; fallback for a volume that can't be measured. Also: the admin card's notices (`usage_problem`, `pending_size`), the `sizing` choice on the set-up and plan modals, and `VolumeSizes` (below) |
+| 4a. Alerts and the server page | `volume-sizing/4-alerts` | `growth_problem` (`at_ceiling`, `refused`) on the card, the `VolumeGrowthStuck` notification to the control panel admins, the sizing of an in-use volume, `volume_sizing` select and the volumes that need attention on the server page |
+| 4b. Retire `expand_storage` | `volume-sizing/5-retire-expand-storage` | The flag and its replica count are gone; the stored quota is refreshed before a release and an upgrade; a migration removes the flag |
 
 Where the code differs from what is written below:
 
 - **Initial size** is `min(quota, max(guaranteed, volumes.initial_gi))`, with `initial_gi` 10 Gi, so a small plan is not made with a claim too small to start on.
-- **The switch** is `volume_sizing` on the server (the free-form server settings editor), `volumes.<name>.sizing` on a plan or an instance (read from settings; **no form yet**), or `VOLUMES_SIZING`. The default is `quota`. It is per server, not per storage class.
-- **An unmeasurable storage class** is handled per volume, not per class: a volume sized by usage that has run for `volumes.unmeasured_after_minutes` (2 h) with no reading is given the ceiling, and says so. The server page does not show it yet.
+- **The switch** is `volume_sizing` on the server (a select on its edit page, kept with its settings), `volumes.<name>.sizing` on a plan or an instance (a select on the plan's volume modal, on the set-up modal, and, for a volume that is in use, a "Change sizing" action), or `VOLUMES_SIZING`. The default is `quota`. It is per server, not per storage class.
+- **An unmeasurable storage class** is handled per volume, not per class: a volume sized by usage that has run for `volumes.unmeasured_after_minutes` (2 h) with no reading is given the ceiling, and says so. The server page lists it, with the other volumes that need attention.
+- **The job grows any volume that follows the quota** that it can measure, whatever its sizing: a volume sized by the quota whose claim is behind the ceiling is also grown while it is low on space. Sizing by usage is what makes a new volume start small.
+- **A stale quota.** What a release sizes a volume by is the stored `storage_quota`, which only an upgrade used to refresh. A release (and an upgrade) now refreshes it first, and `VolumeSizes` notes a release as out of date (`UpdateDrift::invalidate()`) when a volume sized by the quota is behind the subscription. It is looked at when apps are scanned for drift, when an organization's users are created, deleted or have their permissions changed, and when its subscription is updated. The size is not part of the release fingerprint, so a grow by the job is not drift.
 - **Old volumes** (`made_at` set, no size of their own) stay sized by the quota, even on a server moved to `usage`: asking for less than the claim has fails its release.
 - **The size is written before the claim is patched**, and put back if the cluster refuses, so that a release in between is never asked to make a claim smaller.
-- **Not built:** the admin and organization notifications, the `templated` StatefulSet case (none of the volumes that follow the quota are), the `sizing` form fields, and phase 4's cleanup of `expand_storage` (it is still set for an app that is sized by the quota).
+- **Notifications:** the control panel admins are notified once when a volume that is low on space is as big as the subscription allows, or the cluster would not grow its claim. The organization is not notified at 90% of the ceiling (not built).
+- **`expand_storage`** is retired: nothing sets it, `HelmChart::replicaCount()` does not read it, and a migration removes it (the apps it had stopped are out of date for a release, which starts them). An upgrade task that still finds it set starts the app. There is no "Resize offline" action: a storage class that can only expand while the volume is not in use is not handled, and its claim shows `claim_problem` / `growth_problem` as a refused grow.
+- **Not built:** the `templated` StatefulSet case (none of the volumes that follow the quota are), the organization's notice, and the offline resize.
 - **Phase 0 is still to do** before a server is moved: that the deployer may read `nodes/proxy` and patch claims, and that Longhorn grows a bound claim while it is in use.
 
 ## The problem
