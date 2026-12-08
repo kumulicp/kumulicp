@@ -4,6 +4,7 @@ namespace App\Updates\Steps;
 
 use App\Actions\ActionResult;
 use App\AppInstance;
+use App\Services\AppInstance\AppStorageService;
 use App\Support\Facades\Application;
 use App\Task;
 use App\Updates\UpdateStep;
@@ -50,6 +51,10 @@ class ReleaseStep extends UpdateStep
 
     public function handle(Task $task, AppInstance $app_instance): ActionResult
     {
+        // A volume that follows the quota is made as big as the subscription gives now, not as it did when
+        // someone last looked: new users and a changed plan do not write the quota themselves
+        (new AppStorageService($app_instance))->refreshQuota();
+
         Application::instance($app_instance)->connect('web')->update();
 
         return ActionResult::wait();

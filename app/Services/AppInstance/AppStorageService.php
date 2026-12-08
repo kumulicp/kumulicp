@@ -101,6 +101,23 @@ class AppStorageService
         return (int) $total;
     }
 
+    /**
+     * Keeps the stored quota what the subscription gives now: new users and a changed plan change it, and it is
+     * what a release sizes a volume that follows the quota by. Written only when it differs.
+     *
+     * @return bool whether it changed
+     */
+    public function refreshQuota(): bool
+    {
+        if ($this->app_instance->livesInParentVolume()) {
+            return false;
+        }
+
+        $stored = (int) $this->app_instance->setting('storage_quota');
+
+        return $this->updateQuota() !== $stored;
+    }
+
     public function updateQuota()
     {
         if ($this->app_instance->livesInParentVolume()) {

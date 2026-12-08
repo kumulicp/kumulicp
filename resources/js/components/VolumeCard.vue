@@ -20,6 +20,7 @@ interface Volume {
   measured_at?: string | null
   usage_problem?: string | null
   guaranteed_gi?: number | null
+  pending_size?: number | null
   ceiling_gi?: number | null
 }
 
@@ -82,6 +83,9 @@ defineProps<{
       <p v-else class="va-text-secondary">{{ $t('admin.volumes.not_enabled') }}</p>
       <va-alert v-if="volume.effective.claim && volume.claim_problem" color="warning" class="mt-3">
         {{ volume.claim_problem }}
+      </va-alert>
+      <va-alert v-if="volume.effective.enabled && volume.pending_size" color="info" class="mt-3">
+        {{ $t('admin.volumes.pending_size', { size: volume.pending_size }) }}
       </va-alert>
       <va-alert v-if="volume.effective.enabled && volume.usage_problem" color="warning" class="mt-3">
         {{ volume.usage_problem }}

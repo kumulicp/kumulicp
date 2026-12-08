@@ -116,6 +116,28 @@ final class Volume
         return $size;
     }
 
+    /**
+     * What the next release gives this volume, when that is more than the last one did: the quota has grown
+     * (new users, a bigger plan) and the claim has not caught up. A volume sized by what it holds is grown as it
+     * fills, not by a release; and one that has not been released with a size has nothing to be behind.
+     */
+    public function behind(): ?int
+    {
+        if (! $this->followsQuota() || ! $this->enabled() || $this->volumes->releaseStorage() || $this->sizedByUsage()) {
+            return null;
+        }
+
+        $given = (int) $this->own('size');
+
+        if ($given <= 0 || $this->volumes->quota() <= 0) {
+            return null;
+        }
+
+        $size = $this->size();
+
+        return $size > $given ? $size : null;
+    }
+
     public function storageClass(): string
     {
         return (string) ($this->own('storage_class') ?? $this->plan('storage_class') ?? $this->definition['storage_class'] ?? '');

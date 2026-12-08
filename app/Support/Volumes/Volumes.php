@@ -119,6 +119,24 @@ class Volumes
     }
 
     /**
+     * The volumes a release would make bigger than the last one did, by name, with the size it would give.
+     *
+     * @return array<string, int>
+     */
+    public function behind(): array
+    {
+        $found = [];
+
+        foreach ($this->volumes as $name => $volume) {
+            if (($size = $volume->behind()) !== null) {
+                $found[$name] = $size;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * What the release the chart belongs to was given, when that is not the instance's own.
      */
     public function releaseStorage(): ?int

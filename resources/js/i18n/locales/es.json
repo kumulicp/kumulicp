@@ -919,6 +919,7 @@
       "sizing_help": "Por uso: se crea con lo que el plan garantiza y crece a medida que se llena, hasta el almacenamiento del plan. En blanco sigue al plan y luego al servidor.",
       "guaranteed_label": "Garantizado",
       "ceiling_label": "Hasta",
+      "pending_size": "La suscripción ha crecido desde la última versión de este volumen. La próxima versión de la aplicación lo dejará en {size} Gi.",
       "edit_defaults": "Editar valores predeterminados",
       "plan_note": "Lo que recibe una aplicación de este plan cuando no dice nada. Una aplicación que ya usa un volumen conserva sus ajustes.",
       "plan_quota": "El tamaño sigue el almacenamiento del plan",

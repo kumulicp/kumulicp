@@ -917,6 +917,7 @@
       "sizing_help": "By use: made with what the plan guarantees, then grown as it fills, up to the plan's storage. Blank follows the plan, then the server.",
       "guaranteed_label": "Guaranteed",
       "ceiling_label": "Up to",
+      "pending_size": "The subscription has grown since this volume was last released. The app's next release makes it {size} Gi.",
       "edit_defaults": "Edit defaults",
       "plan_note": "What an app on this plan gets when it says nothing itself. An app already using a volume keeps the settings it has.",
       "plan_quota": "Size follows the plan's storage",

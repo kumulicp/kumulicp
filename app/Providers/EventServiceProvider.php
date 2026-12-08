@@ -24,6 +24,7 @@ use App\Listeners\SendEmailVerificationNotification;
 use App\Listeners\SweepTicketAssignees;
 use Illuminate\Support\Facades\Event;
 use App\Listeners\ClearMailboxAliases;
+use App\Listeners\ScanVolumeSizes;
 use App\Listeners\StoreRecoveryEmail;
 use Illuminate\Support\ServiceProvider;
 
@@ -44,6 +45,11 @@ class EventServiceProvider extends ServiceProvider
         Event::listen(UserUpdated::class, SyncLDAP::class);
         Event::listen(UserDeleted::class, SyncLDAP::class);
         Event::listen(UserStorageUpdated::class, UpdateUserStorage::class);
+
+        // The users of an app are part of the storage it is given
+        Event::listen(UserCreated::class, ScanVolumeSizes::class);
+        Event::listen(UserPermissionsUpdated::class, ScanVolumeSizes::class);
+        Event::listen(UserDeleted::class, ScanVolumeSizes::class);
 
         Event::listen(AppInstanceSubscriptionChanged::class, NextcloudUpdateGroupFolderStorageQuota::class);
 

@@ -78,6 +78,7 @@ final class VolumesForm
         $storage = Application::instance($app_instance)->storage();
         $guaranteed = $storage->guaranteedStorage();
         $ceiling = $storage->calculateTotalAppStorage();
+        $behind = $volumes->behind();
 
         return collect($volumes->all())->map(fn (Volume $volume, string $name) => [
             'name' => $name,
@@ -99,6 +100,8 @@ final class VolumesForm
                 'claim' => $volume->claim(),
                 'sizing' => $volume->followsQuota() ? $volume->sizing() : null,
             ],
+            // What the next release makes the volume, when the subscription has grown since the last one
+            'pending_size' => $behind[$name] ?? null,
             'guaranteed_gi' => $volume->followsQuota() ? $guaranteed : null,
             'ceiling_gi' => $volume->followsQuota() ? $ceiling : null,
             // What the last release found of the claim it was given (ClaimGrowth)
