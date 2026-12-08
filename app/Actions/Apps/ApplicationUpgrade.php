@@ -12,7 +12,6 @@ use App\Notifications\ApplicationUpgraded;
 use App\Services\AppInstance\AppStorageService;
 use App\Support\Facades\Action as ActionFacade;
 use App\Support\Facades\Application;
-use App\Support\Volumes\Volumes;
 use App\Task;
 use App\Updates\UpdateDrift;
 use App\Updates\UpdateSteps;
@@ -84,6 +83,10 @@ class ApplicationUpgrade extends NativeAction
             return ActionResult::wait();
         }
 
+        // A volume that follows the quota is made as big as the subscription gives now, and grown while the app
+        // runs: it is never stopped to expand (docs/volume-sizing-plan.md)
+        (new AppStorageService($task->app_instance))->refreshQuota();
+
         if (Application::profile($app_instance->application->slug)->activationType($app_instance->get()) == 'job' && $parent_app = Application::instance($app_instance->parent)) {
             $parent_app->connect('web')->update();
         } else {
@@ -95,22 +98,6 @@ class ApplicationUpgrade extends NativeAction
         // once the upgrade is done
 
         AppInstanceSubscriptionChanged::dispatch($task->app_instance);
-
-        // Check if upgrade required. An app that lives in its parent's volume has no quota of its own: the parent's
-        // counts it, and the parent's own upgrade expands the volume
-        $app_storage_service = new AppStorageService($task->app_instance);
-        $calculated_storage = $app_storage_service->calculateTotalAppStorage();
-        $app_storage_quota = $app_instance->setting('storage_quota');
-
-        if (! $task->app_instance->livesInParentVolume() && $calculated_storage > $app_storage_quota) {
-            // Setting expand_storage to true triggers protocol to expand storage in kubernetes, with the app stopped.
-            // Not for an app whose volumes are sized by what they hold: CheckVolumeUsage grows their claims while it runs
-            if (! Volumes::for($app_instance)->sizedByUsage()) {
-                $app_instance->updateSetting('expand_storage', true);
-            }
-
-            $app_instance->updateSetting('storage_quota', $calculated_storage);
-        }
 
         return ActionResult::wait();
     }
@@ -168,13 +155,10 @@ class ApplicationUpgrade extends NativeAction
             ? Application::instance($parent_app)->connect('web')
             : $app_instance->connect('web');
 
+        // Stopped to expand its volume by an upgrade from before that was retired: started again
         if ($app_instance->setting('expand_storage')) {
-            if ($task->updated_at < now()->subMinutes(5)) {
-                $app_instance->updateSetting('expand_storage', false);
-
-                // Run another update to restore app
-                $server->update();
-            }
+            $app_instance->updateSetting('expand_storage', false);
+            $server->update();
 
             return ActionResult::wait();
         }
