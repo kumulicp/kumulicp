@@ -4,7 +4,6 @@ namespace App\Updates;
 
 use App\AppInstance;
 use App\Services\AppInstance\AppStorageService;
-use App\Support\Facades\Organization as OrganizationFacade;
 use App\Support\Facades\Subscription;
 use App\Support\Volumes\Volumes;
 use Closure;
@@ -32,7 +31,7 @@ class VolumeSizes
             return [];
         }
 
-        $behind = $this->asOrganization($app_instance, function () use ($app_instance) {
+        $behind = $this->withoutLeavingPlans(function () use ($app_instance) {
             // What a release is sized by is the stored quota, which nothing else keeps up to date
             (new AppStorageService($app_instance))->refreshQuota();
 
@@ -47,24 +46,18 @@ class VolumeSizes
     }
 
     /**
-     * What the storage of an app is made of (its users, its plan's prices) is worked out for the organization
-     * that is set, so it is set for the app's, and what was there is put back: a scan goes through many.
+     * What the storage of an app is made of (its users, its plan) is worked out from the app and its own
+     * organization, not from the one that is set: a scan goes through many, and one of them must not be left set.
+     * The plans that are worked out for the subscription here are not left in it either, as an organization's
+     * plan may be changed after.
      */
-    private function asOrganization(AppInstance $app_instance, Closure $work): mixed
+    private function withoutLeavingPlans(Closure $work): mixed
     {
-        $previous = OrganizationFacade::account();
         $had = array_keys(Subscription::get());
 
         try {
-            OrganizationFacade::setOrganization($app_instance->organization);
-
             return $work();
         } finally {
-            if ($previous) {
-                OrganizationFacade::setOrganization($previous);
-            }
-
-            // Not left in the subscription as it was worked out here: an organization's plan may be changed after
             foreach (array_diff(array_keys(Subscription::get()), $had) as $key) {
                 Subscription::forget($key);
             }
