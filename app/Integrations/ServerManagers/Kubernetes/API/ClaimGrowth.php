@@ -95,11 +95,16 @@ class ClaimGrowth extends Kubernetes
         $capacity = self::gibibytes(Arr::get($found, 'status.capacity.storage')) ?? $requested;
 
         if ($requested !== null && $size > $requested) {
+            // The claim's own spec goes back with the new size. Rancher's client replaces a manifest's top-level keys
+            // with a PUT, so a spec of only the size would clear the access modes, volume and class, which a claim
+            // can't change once it is made (and the API refuses).
+            $spec = array_replace_recursive((array) Arr::get($found, 'spec', []), ['resources' => ['requests' => ['storage' => "{$size}Gi"]]]);
+
             $result = $this->api()->apply([
                 'apiVersion' => 'v1',
                 'kind' => 'PersistentVolumeClaim',
                 'metadata' => ['name' => $claim, 'namespace' => $namespace],
-                'spec' => ['resources' => ['requests' => ['storage' => "{$size}Gi"]]],
+                'spec' => $spec,
             ], $namespace);
 
             if (! $result['success']) {
