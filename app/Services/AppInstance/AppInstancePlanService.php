@@ -12,7 +12,6 @@ use App\Support\AccountManager\UserManager;
 use App\Support\Facades\Action;
 use App\Support\Facades\Application;
 use App\Support\Facades\FastCache;
-use App\Support\Facades\Organization as OrganizationFacade;
 use App\Support\Facades\Subscription;
 use App\Support\Facades\Tenancy;
 use Illuminate\Support\Arr;
@@ -65,8 +64,10 @@ class AppInstancePlanService
 
     private function baseSubscription(): BasePlanService
     {
-        // The current account's base subscription may be a dry run of a plan change, so prefer it
-        if (OrganizationFacade::account()?->is($this->organization)) {
+        // The current account's base subscription may be a dry run of a plan change, so prefer it. It is the
+        // subscription's own organization that says whose it is: it is set once, when the subscription is first
+        // used, so it is not always the account (a job has none, or sets one for each app it goes through)
+        if (Subscription::getFacadeRoot()->organization?->is($this->organization)) {
             return Subscription::base();
         }
 

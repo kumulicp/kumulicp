@@ -5,12 +5,14 @@ use App\Events\Users\UserDeleted;
 use App\Jobs\Updates\ScanInstancesForDrift;
 use App\Listeners\ScanVolumeSizes;
 use App\Services\AppInstance\AppStorageService;
+use App\Support\Facades\Subscription;
 use App\Support\Volumes\Volumes;
 use App\Support\Volumes\VolumesForm;
 use App\Updates\Aspects\ReleaseAspect;
 use App\Updates\UpdateDrift;
 use App\Updates\VolumeSizes;
 use App\UpdateState;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\Applications\VolumeFixtures as Fixtures;
 
@@ -87,6 +89,19 @@ it('is looked for when the apps are scanned for what is out of date', function (
     ScanInstancesForDrift::dispatchSync([$app_instance->id]);
 
     expect(UpdateState::where('app_instance_id', $app_instance->id)->first()->drift_detected_at)->not->toBeNull();
+});
+
+it('is looked for in a job, which has no organization of its own until the scan sets one', function () {
+    $app_instance = releasedAt(1, 1);
+    $expected = allowed($app_instance);
+
+    // What a queued job starts with: nothing resolved, no current organization, and the subscription used before
+    // the scan sets the organization of the app it goes through
+    app()->forgetScopedInstances();
+    Facade::clearResolvedInstances();
+    Subscription::get();
+
+    expect(app(VolumeSizes::class)->check(AppInstance::find($app_instance->id)))->toBe(['data' => $expected]);
 });
 
 it('is looked for when the users of an organization change', function () {
