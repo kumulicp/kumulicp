@@ -34,8 +34,11 @@ class ClaimGrowth extends Kubernetes
 
     public const MEASURED_AT = 'measured_at';
 
+    /** Why it could not be read, for the admin's page: gone when it is */
+    public const USAGE_PROBLEM = 'usage_problem';
+
     /** What is kept on a volume about what happened to it, and not what it is to be given */
-    public const OBSERVED = [self::CAPACITY, self::PROBLEM, self::MADE_AT, self::USED, self::MEASURED_AT];
+    public const OBSERVED = [self::CAPACITY, self::PROBLEM, self::MADE_AT, self::USED, self::MEASURED_AT, self::USAGE_PROBLEM];
 
     /**
      * The claim, as the cluster has it, or null when it isn't there.
