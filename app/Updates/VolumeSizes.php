@@ -53,7 +53,7 @@ class VolumeSizes
     private function asOrganization(AppInstance $app_instance, Closure $work): mixed
     {
         $previous = OrganizationFacade::account();
-        $had_plan = array_key_exists($app_instance->id, Subscription::get());
+        $had = array_keys(Subscription::get());
 
         try {
             OrganizationFacade::setOrganization($app_instance->organization);
@@ -64,9 +64,9 @@ class VolumeSizes
                 OrganizationFacade::setOrganization($previous);
             }
 
-            // Not left in the subscription as it was worked out here
-            if (! $had_plan) {
-                Subscription::forget($app_instance->id);
+            // Not left in the subscription as it was worked out here: an organization's plan may be changed after
+            foreach (array_diff(array_keys(Subscription::get()), $had) as $key) {
+                Subscription::forget($key);
             }
         }
     }

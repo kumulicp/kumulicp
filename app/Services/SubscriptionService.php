@@ -76,10 +76,10 @@ class SubscriptionService
         return $this->plans[$app_instance->id];
     }
 
-    /** Lets the plan of an app be worked out again the next time it is asked for */
-    public function forget(int $app_instance_id): void
+    /** Lets a plan ('base', or an app instance's id) be worked out again the next time it is asked for */
+    public function forget(int|string $name): void
     {
-        unset($this->plans[$app_instance_id]);
+        unset($this->plans[$name]);
     }
 
     public function get()
