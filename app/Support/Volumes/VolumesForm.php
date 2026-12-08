@@ -98,6 +98,7 @@ final class VolumesForm
             // How full it was when CheckVolumeUsage last read it. Only the admin's page is given this
             'used_gi' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::USED),
             'measured_at' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::MEASURED_AT),
+            'usage_problem' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::USAGE_PROBLEM),
             'access_modes' => VolumeRules::ACCESS_MODES,
         ])->values()->all();
     }
