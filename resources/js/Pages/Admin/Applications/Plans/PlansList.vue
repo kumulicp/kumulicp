@@ -126,6 +126,7 @@ import draggable from 'vuedraggable'
       <table class="data-table data-table--hoverable">
         <thead>
           <tr>
+            <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.plans.changeOrder') }}</span></th>
             <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.plans.bulkEdit') }}</span></th>
             <th class="data-table__shrink">{{ $t('admin.plans.default') }}</th>
             <th>{{ $t('admin.plans.name') }}</th>
@@ -134,9 +135,12 @@ import draggable from 'vuedraggable'
             <th class="data-table__shrink"><span class="sr-only">{{ $t('admin.plans.clone') }}</span></th>
           </tr>
         </thead>
-        <draggable v-model="order.plans" tag="tbody" item-key="id">
+        <draggable v-model="order.plans" tag="tbody" item-key="id" handle=".plans-list__handle">
           <template #item="{ element }">
             <tr class="plans-list__row">
+              <td class="data-table__shrink">
+                <va-icon name="drag_indicator" size="1.25rem" color="textSecondary" class="plans-list__handle" :title="$t('admin.plans.changeOrder')" />
+              </td>
               <td class="data-table__shrink">
                 <va-checkbox
                   :id="'plan-checkbox-'+element.id"
@@ -293,8 +297,9 @@ export default {
 </script>
 <style lang="scss">
   .plans-list {
-    &__row {
+    &__handle {
       cursor: grab;
+      vertical-align: middle;
     }
 
     &__order {
