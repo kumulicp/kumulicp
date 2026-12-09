@@ -24,7 +24,7 @@ use LogicException;
 class Volumes
 {
     /** What an instance can keep for a volume, in its settings under `volumes.<name>` */
-    public const FIELDS = ['enabled', 'size', 'storage_class', 'access_mode', 'claim'];
+    public const FIELDS = ['enabled', 'size', 'storage_class', 'access_mode', 'claim', 'sizing'];
 
     // What a profile can say about a volume; anything else is a typing mistake
     private const DEFINITION_KEYS = ['label', 'size', 'claim', 'optional', 'enabled', 'storage_class', 'access_mode'];
@@ -95,6 +95,45 @@ class Volumes
     public function quota(): int
     {
         return (int) Application::instance($this->app_instance)->storage()->totalAppStorage();
+    }
+
+    /**
+     * What a volume that is sized by what it holds is made with, in Gi: what the app is guaranteed, and at least
+     * `volumes.initial_gi`, so that a small plan is not made with a claim too small to start on.
+     */
+    public function floor(): int
+    {
+        return max((int) Application::instance($this->app_instance)->storage()->guaranteedStorage(), (int) config('volumes.initial_gi', 10));
+    }
+
+    /**
+     * Whether every volume that follows the quota, and is on, is sized by what it holds, and there is one: an
+     * upgrade that raises the quota then has nothing to expand with the app stopped, as CheckVolumeUsage grows
+     * the claims while it runs.
+     */
+    public function sizedByUsage(): bool
+    {
+        $following = array_filter($this->volumes, fn (Volume $volume) => $volume->enabled() && $volume->followsQuota());
+
+        return $following !== [] && array_filter($following, fn (Volume $volume) => ! $volume->sizedByUsage()) === [];
+    }
+
+    /**
+     * The volumes a release would make bigger than the last one did, by name, with the size it would give.
+     *
+     * @return array<string, int>
+     */
+    public function behind(): array
+    {
+        $found = [];
+
+        foreach ($this->volumes as $name => $volume) {
+            if (($size = $volume->behind()) !== null) {
+                $found[$name] = $size;
+            }
+        }
+
+        return $found;
     }
 
     /**

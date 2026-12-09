@@ -5,6 +5,7 @@ namespace App\Actions\Organizations;
 use App\Actions\Action;
 use App\Enums\TaskStatus;
 use App\Jobs\Applications\UpdateLDAPGroups;
+use App\Jobs\Updates\ScanInstancesForDrift;
 use App\Notifications\SubscriptionUpdatedNotification;
 use App\Organization;
 use App\Services\AppInstance\PendingAppChanges;
@@ -101,6 +102,11 @@ class SubscriptionUpdate extends Action
                     UpdateLDAPGroups::dispatch($app);
                 }
             }
+        }
+
+        // What the plans give the apps may have changed: a volume that follows the quota may be behind it now
+        foreach ($task->organization->app_instances->pluck('id')->chunk(ScanInstancesForDrift::BATCH) as $ids) {
+            ScanInstancesForDrift::dispatch($ids->values()->all());
         }
 
         if (! $subscription->anyPending()) {

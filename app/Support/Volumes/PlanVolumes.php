@@ -15,7 +15,7 @@ use Illuminate\Support\Arr;
  */
 final class PlanVolumes
 {
-    private const FIELDS = ['enabled', 'size', 'storage_class', 'access_mode'];
+    private const FIELDS = ['enabled', 'size', 'storage_class', 'access_mode', 'sizing'];
 
     /**
      * @return array<string, array<string, mixed>> the profile's definitions, by name
@@ -65,6 +65,8 @@ final class PlanVolumes
             'size' => ($definition['size'] ?? null) === 'quota' && ! $sets_sizes ? ['prohibited'] : $rules['size'],
             'storage_class' => $rules['storage_class'],
             'access_mode' => $rules['access_mode'],
+            // Only a volume that follows the quota is sized by what it holds
+            'sizing' => ($definition['size'] ?? null) === 'quota' ? VolumeRules::sizingRules() : ['prohibited'],
         ];
     }
 

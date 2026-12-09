@@ -74,24 +74,36 @@ final class VolumesForm
     public static function fields(AppInstance $app_instance, Volumes $volumes): array
     {
         $settings = $app_instance->settings ?? [];
+        // What is guaranteed and what is allowed bound the size of a volume that is sized by usage. For the admin's page only
+        $storage = Application::instance($app_instance)->storage();
+        $guaranteed = $storage->guaranteedStorage();
+        $ceiling = $storage->calculateTotalAppStorage();
+        $behind = $volumes->behind();
 
         return collect($volumes->all())->map(fn (Volume $volume, string $name) => [
             'name' => $name,
             'label' => $volume->label(),
             'optional' => $volume->optional(),
             'follows_quota' => $volume->followsQuota(),
+            // Made with what the app is guaranteed and grown as it is used, not made as big as the quota
+            'sized_by_usage' => $volume->sizedByUsage(),
             'takes_claim' => $volume->takesClaim(),
             'locked' => self::locked($volume),
             'can_change_claim' => self::canChangeClaim($app_instance, $volume),
             // Blank follows the plan
-            'own' => Arr::only(Arr::get($settings, "volumes.{$name}", []), ['enabled', 'size', 'storage_class', 'access_mode']),
+            'own' => Arr::only(Arr::get($settings, "volumes.{$name}", []), ['enabled', 'size', 'storage_class', 'access_mode', 'sizing']),
             'effective' => [
                 'enabled' => $volume->enabled(),
                 'size' => $volume->size(),
                 'storage_class' => $volume->storageClass(),
                 'access_mode' => $volume->accessMode(),
                 'claim' => $volume->claim(),
+                'sizing' => $volume->followsQuota() ? $volume->sizing() : null,
             ],
+            // What the next release makes the volume, when the subscription has grown since the last one
+            'pending_size' => $behind[$name] ?? null,
+            'guaranteed_gi' => $volume->followsQuota() ? $guaranteed : null,
+            'ceiling_gi' => $volume->followsQuota() ? $ceiling : null,
             // What the last release found of the claim it was given (ClaimGrowth)
             'claim_capacity' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::CAPACITY),
             'claim_problem' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::PROBLEM),
@@ -119,6 +131,8 @@ final class VolumesForm
             'size' => $volume->followsQuota() ? ['prohibited'] : $rules['size'],
             'storage_class' => $rules['storage_class'],
             'access_mode' => $rules['access_mode'],
+            // How it is sized is the quota volume's: any other has the size it was given
+            'sizing' => $volume->followsQuota() ? VolumeRules::sizingRules() : ['prohibited'],
         ];
     }
 

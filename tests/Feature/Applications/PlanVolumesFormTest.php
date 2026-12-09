@@ -141,3 +141,19 @@ describe('the generic app', function () {
         expect($volume->followsQuota())->toBeFalse()->and($volume->size())->toBe(6);
     });
 });
+
+it('gives the plan\'s volume that follows the quota a sizing, and forgets it when it is blank', function () {
+    $app_instance = Fixtures::instance('nextcloud');
+
+    $this->put(planVolumeUrl($app_instance, 'data'), ['sizing' => 'usage'])->assertSessionHasNoErrors();
+    expect(Volumes::for($app_instance->fresh())->get('data')->sizing())->toBe('usage');
+
+    $this->put(planVolumeUrl($app_instance, 'data'), ['sizing' => null])->assertSessionHasNoErrors();
+    expect(Volumes::for($app_instance->fresh())->get('data')->sizing())->toBe('quota');
+});
+
+it('does not take a sizing for a volume that has a size of its own', function () {
+    $app_instance = Fixtures::instance('nextcloud');
+
+    $this->put(planVolumeUrl($app_instance, 'redis-master'), ['sizing' => 'usage'])->assertSessionHasErrors('sizing');
+});

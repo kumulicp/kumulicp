@@ -5,6 +5,7 @@ interface VolumeEffective {
   storage_class: string
   access_mode: string | null
   claim?: string | null
+  sizing?: string | null
 }
 
 interface Volume {
@@ -18,6 +19,9 @@ interface Volume {
   used_gi?: number | null
   measured_at?: string | null
   usage_problem?: string | null
+  guaranteed_gi?: number | null
+  pending_size?: number | null
+  ceiling_gi?: number | null
 }
 
 // What a volume is given, as one outlined card in a grid of them. What can be done with it (set it up, change
@@ -42,6 +46,16 @@ defineProps<{
       <dl v-if="volume.effective.enabled" class="volume-card__details">
         <dt>{{ $t('admin.volumes.size_label') }}</dt>
         <dd>{{ volume.follows_quota ? quotaText : `${volume.effective.size} Gi` }}</dd>
+        <template v-if="volume.effective.sizing">
+          <dt>{{ $t('admin.volumes.sizing_label') }}</dt>
+          <dd>{{ $t('admin.volumes.sizing_' + volume.effective.sizing) }}</dd>
+        </template>
+        <template v-if="volume.effective.sizing === 'usage' && volume.guaranteed_gi !== null && volume.guaranteed_gi !== undefined">
+          <dt>{{ $t('admin.volumes.guaranteed_label') }}</dt>
+          <dd>{{ volume.guaranteed_gi }} Gi</dd>
+          <dt>{{ $t('admin.volumes.ceiling_label') }}</dt>
+          <dd>{{ volume.ceiling_gi }} Gi</dd>
+        </template>
         <dt>{{ $t('admin.volumes.storage_class') }}</dt>
         <dd>{{ volume.effective.storage_class || $t('admin.volumes.default') }}</dd>
         <template v-if="volume.effective.access_mode">
@@ -69,6 +83,9 @@ defineProps<{
       <p v-else class="va-text-secondary">{{ $t('admin.volumes.not_enabled') }}</p>
       <va-alert v-if="volume.effective.claim && volume.claim_problem" color="warning" class="mt-3">
         {{ volume.claim_problem }}
+      </va-alert>
+      <va-alert v-if="volume.effective.enabled && volume.pending_size" color="info" class="mt-3">
+        {{ $t('admin.volumes.pending_size', { size: volume.pending_size }) }}
       </va-alert>
       <va-alert v-if="volume.effective.enabled && volume.usage_problem" color="warning" class="mt-3">
         {{ volume.usage_problem }}

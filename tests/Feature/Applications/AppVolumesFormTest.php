@@ -190,3 +190,31 @@ describe('the claim it is changed to', function () {
         $this->put(volumeUrl($app_instance, 'data', '/claim'), ['claim' => 'restored-data'])->assertSessionHasErrors('claim');
     });
 });
+
+it('lets the admin choose how a volume that follows the quota is sized, while it is set up', function () {
+    $app_instance = Fixtures::instance('nextcloud');
+
+    $this->put(volumeUrl($app_instance, 'data'), ['enabled' => true, 'sizing' => 'usage'])->assertSessionHasNoErrors();
+
+    expect(Volumes::for($app_instance->fresh())->get('data')->sizing())->toBe('usage');
+});
+
+it('does not take a sizing that is not one, or for a volume that has a size of its own', function () {
+    $app_instance = Fixtures::instance('nextcloud');
+
+    $this->put(volumeUrl($app_instance, 'data'), ['enabled' => true, 'sizing' => 'always'])->assertSessionHasErrors('sizing');
+    $this->put(volumeUrl($app_instance, 'redis-master'), ['enabled' => true, 'sizing' => 'usage'])->assertSessionHasErrors('sizing');
+});
+
+it('shows the admin how a volume is sized, and what it is guaranteed and allowed', function () {
+    $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true, 'sizing' => 'usage']]]);
+
+    $this->get("/admin/organizations/{$app_instance->organization_id}/apps/{$app_instance->id}/edit")
+        ->assertInertia(fn ($page) => $page
+            ->where('volumes.0.effective.sizing', 'usage')
+            ->where('volumes.0.own.sizing', 'usage')
+            ->has('volumes.0.guaranteed_gi')
+            ->has('volumes.0.ceiling_gi')
+            ->where('volumes.1.effective.sizing', null)
+            ->where('volumes.1.guaranteed_gi', null));
+});

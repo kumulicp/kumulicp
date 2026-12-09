@@ -6,6 +6,7 @@ return [
         'claim_unchecked' => 'No se pudo comprobar el reclamo :claim: el clúster no respondió',
         'claim_missing' => 'No se encontró el reclamo :claim en :namespace',
         'claim_not_grown' => 'No se pudo ampliar el reclamo :claim a :size Gi: puede que su clase de almacenamiento no lo permita',
+        'usage_unmeasured' => 'No se puede leer su uso, así que se le dio lo que permite la suscripción',
         'usage_claim_unknown' => 'No se puede leer cuánto ocupa este volumen: no se pudo determinar su reclamo. Indica el reclamo para medirlo.',
         'usage_not_reported' => 'El clúster no informa de cuánto ocupa este volumen. Su aplicación puede estar detenida, o su clase de almacenamiento puede no informarlo.',
         'usage_unreadable' => 'No se puede leer cuánto ocupa este volumen: no se pudo acceder a los nodos del clúster. Comprueba que el servidor puede leer nodes y nodes/proxy.',

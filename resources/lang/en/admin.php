@@ -6,6 +6,7 @@ return [
         'claim_unchecked' => 'The claim :claim could not be checked: the cluster did not answer',
         'claim_missing' => 'The claim :claim was not found in :namespace',
         'claim_not_grown' => 'The claim :claim could not be grown to :size Gi: its storage class may not allow it',
+        'usage_unmeasured' => 'Its use can not be read, so it was given what the subscription allows',
         'usage_claim_unknown' => 'How full this volume is can\'t be read: its claim could not be told. Name the claim to measure it.',
         'usage_not_reported' => 'The cluster does not report how full this volume is. Its app may be stopped, or its storage class may not report it.',
         'usage_unreadable' => 'How full this volume is can\'t be read: the cluster\'s nodes could not be reached. Check that the server may read nodes and nodes/proxy.',

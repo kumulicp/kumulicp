@@ -5,6 +5,7 @@ namespace App\Jobs\Updates;
 use App\AppInstance;
 use App\Updates\AutoUpdates;
 use App\Updates\UpdateDrift;
+use App\Updates\VolumeSizes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -34,6 +35,9 @@ class ScanInstancesForDrift implements ShouldQueue
         foreach ($instances as $instance) {
             // One instance that can't be worked out mustn't stop the others being looked at
             try {
+                // A volume that follows the quota may have fallen behind it, which a fingerprint does not show
+                app(VolumeSizes::class)->check($instance);
+
                 $drifted = $drift->refresh($instance, $this->change_id);
 
                 // What an admin has said is updated on its own, if anything (see UpdatePolicy)
