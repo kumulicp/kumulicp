@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\InstanceSettings\ConfigurationDefinition;
 use App\Support\InstanceSettings\CustomerSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
@@ -60,6 +61,17 @@ describe('what the plan chose', function () {
         $app_instance = chooseEditable($app_instance, ['custom' => false]);
 
         expect(SettingValue::for($app_instance, 'custom')->value)->toBe('plan-custom');
+    });
+
+    it('is validated, and so kept, when the customer saves their page', function () {
+        $app_instance = Fixtures::instance();
+        $rules = fn ($instance) => array_keys(ApplicationFacade::validateConfigurations($instance->application, true, $instance->plan));
+
+        expect($rules($app_instance))->toContain('configurations.custom')->not->toContain('configurations.plain');
+
+        $app_instance = chooseEditable($app_instance, ['plain' => true, 'custom' => false]);
+
+        expect($rules($app_instance))->toContain('configurations.plain')->not->toContain('configurations.custom');
     });
 
     it('is what the customer\'s page offers', function () {

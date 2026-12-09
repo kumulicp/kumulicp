@@ -271,7 +271,8 @@ class ApplicationService
         $validations = [];
 
         foreach ($options as $name => $option) {
-            if (! $personalized || Arr::get($option, 'personalized', false)) {
+            // A plan may open a setting to the customer that the profile does not, so ask the plan too
+            if (! $personalized || ConfigurationDefinition::personalized((array) $option, $plan, (string) $name)) {
                 $rules = Arr::get($option, 'validations', '');
 
                 if ($option['type'] === 'yaml') {
