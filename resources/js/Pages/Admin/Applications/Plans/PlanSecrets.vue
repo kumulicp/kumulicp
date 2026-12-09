@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
+import SettingsFooter from '@/components/SettingsFooter.vue'
+import SettingsSection from '@/components/SettingsSection.vue'
 import { useForm } from '@inertiajs/vue3'
 import { useToast } from 'vuestic-ui'
 import axios from 'axios'
@@ -11,11 +13,12 @@ import axios from 'axios'
     <title>{{ $t('admin.plans.secrets') }} - Control Panel</title>
   </Head>
   <form @submit.prevent="submit">
-    <h3 class="va-h3">{{ $t('admin.plans.secrets') }}</h3>
-    <p class="mb-4">{{ $t('admin.plans.secretsDescription') }}</p>
-    <p v-if="form.secrets.length === 0" class="mb-4">{{ $t('admin.plans.noSecrets') }}</p>
-    <div v-for="(secret, index) in form.secrets" :key="secret.key" class="row align-center mb-2">
-      <div class="flex xs12 md4">
+    <settings-section stacked icon="lock" :title="$t('admin.plans.secrets')" :description="$t('admin.plans.secretsDescription')">
+      <template #actions>
+        <va-button preset="secondary" border-color="primary" size="small" icon="add" @click="addSecret">{{ $t('admin.plans.addSecret') }}</va-button>
+      </template>
+      <p v-if="form.secrets.length === 0" class="va-text-secondary">{{ $t('admin.plans.noSecrets') }}</p>
+      <div v-for="(secret, index) in form.secrets" :key="secret.key" class="plan-secret">
         <va-input
           v-model="secret.name"
           :label="$t('admin.plans.secretName')"
@@ -24,8 +27,6 @@ import axios from 'axios'
           :error-messages="errors[`secrets.${index}.name`]"
           placeholder="MY_SECRET"
           />
-      </div>
-      <div class="flex xs12 md8">
         <va-input
           v-model="secret.value"
           :type="secret.revealed ? 'text' : 'password'"
@@ -55,16 +56,14 @@ import axios from 'axios'
               <va-icon :name="secret.copied ? 'fa-check' : 'fa-copy'" :color="secret.copied ? 'success' : undefined" />
             </va-button>
           </template>
-          <template #append>
-            <va-button color="backgroundSecondary" @click="removeSecret(index)" :title="$t('admin.plans.removeSecret')">
-              <va-icon name="entypo-cancel" color="danger" />
-            </va-button>
-          </template>
         </va-input>
+        <va-button preset="plain" color="danger" icon="delete" class="plan-secret__remove" :title="$t('admin.plans.removeSecret')" :aria-label="$t('admin.plans.removeSecret')" @click="removeSecret(index)" />
       </div>
-    </div>
-    <va-button class="mr-2 mb-2" @click="addSecret">{{ $t('admin.plans.addSecret') }}</va-button>
-    <va-button type="submit" id="submit" class="mr-2 mb-2" :disabled="form.processing">{{ $t('common.update') }}</va-button>
+    </settings-section>
+
+    <settings-footer>
+      <va-button type="submit" id="submit" :disabled="form.processing" :loading="form.processing">{{ $t('common.update') }}</va-button>
+    </settings-footer>
   </form>
 </template>
 
@@ -145,3 +144,24 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.plan-secret {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--va-background-border);
+}
+
+.plan-secret:first-of-type {
+  border-top: none;
+}
+
+@media (min-width: 768px) {
+  .plan-secret {
+    grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr) auto;
+  }
+}
+</style>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import BulkEditLayout from './BulkEditLayout.vue'
+import SettingInput from '@/components/Settings/SettingInput.vue'
 import { useForm } from '@inertiajs/vue3'
 import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
 
@@ -47,21 +48,17 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
             </tr>
 
             <!-- Feature-specific settings -->
-            <template v-if="feature.settings?.length">
-              <template v-for="(setting, index) in feature.settings" :key="index">
-                <tr>
-                  <td class="setting-label pl-4">{{ setting.label }}</td>
-                  <td v-for="plan in plans" :key="plan.id">
-                    <va-input
-                      v-model="form.plans[plan.id].features[feature.value].settings[setting.name]"
-                      immediateValidation
-                      :type="setting.secret ? 'password' : 'text'"
-                      :autocomplete="setting.secret ? 'new-password' : undefined"
-                      :placeholder="setting.secret && plan.settings?.features?.[feature.value]?.secrets_set?.[setting.name] ? $t('admin.plans.secretValueSet') : ''"
-                    />
-                  </td>
-                </tr>
-              </template>
+            <template v-for="setting in Object.values(feature.settings ?? {})" :key="setting.name">
+              <tr>
+                <td class="setting-label pl-4">{{ setting.label }}</td>
+                <td v-for="plan in plans" :key="plan.id">
+                  <SettingInput
+                    v-model="form.plans[plan.id].features[feature.value].settings[setting.name]"
+                    :field="setting"
+                    :placeholder="setting.secret && plan.settings?.features?.[feature.value]?.secrets_set?.[setting.name] ? $t('admin.plans.secretValueSet') : ''"
+                  />
+                </td>
+              </tr>
             </template>
 
             <!-- Price and product ID, for each currency -->
@@ -138,10 +135,8 @@ export default {
       for (const feature of Object.values(this.features)) {
         const existing = plan.settings?.features?.[feature.value] ?? {}
         const settingsMap: Record<string, any> = {}
-        if (feature.settings?.length) {
-          for (const s of feature.settings) {
-            settingsMap[s.name] = existing.settings?.[s.name] ?? ''
-          }
+        for (const s of Object.values(feature.settings ?? {}) as any[]) {
+          settingsMap[s.name] = existing.settings?.[s.name] ?? ''
         }
         planFeatures[feature.value] = {
           status: existing.status ?? 'disabled',

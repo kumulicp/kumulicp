@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import BulkEditLayout from './BulkEditLayout.vue'
-import YamlEditor from '@/components/YamlEditor.vue'
+import SettingInput from '@/components/Settings/SettingInput.vue'
+import { headline } from '@/services/arrayConfigs'
 import { useForm } from '@inertiajs/vue3'
 
 </script>
@@ -16,69 +17,29 @@ import { useForm } from '@inertiajs/vue3'
           <tr>
             <th class="setting-col">
               <div>{{ $t('admin.plans.configurations') }}</div>
-              <div class="va-text-secondary" style="font-size:0.8em;font-weight:normal">{{ $t('admin.plans.persistentSetting') }}</div>
             </th>
             <th v-for="plan in plans" :key="plan.id" class="plan-col">{{ plan.name }}</th>
           </tr>
         </thead>
         <tbody>
-          <template v-for="(config, key) in configList" :key="key">
-            <tr>
+          <template v-for="section in sections" :key="section.id">
+            <tr class="bulk-edit__group-row">
+              <th :colspan="plans.length + 1" scope="colgroup">{{ section.title }}</th>
+            </tr>
+            <tr v-for="[key, config] in section.configs" :key="key">
               <td class="setting-label">
-                <div>{{ config.name }}</div>
-                <div class="va-text-secondary" style="font-size:0.8em">{{ config.persistent }}</div>
+                <div>{{ config.label || config.name }}</div>
+                <code v-if="(config.label || config.name) !== config.name" class="va-text-secondary" style="font-size:0.8em">{{ config.name }}</code>
+                <div v-if="config.persistent"><va-chip size="small" color="warning">{{ $t('admin.plans.activationChip') }}</va-chip></div>
               </td>
               <td v-for="plan in plans" :key="plan.id" :id="'config-' + plan.id + '-' + config.name">
-                <va-input
-                  v-if="config.type === 'string'"
+                <SettingInput
+                  :ref="el => setInputRef(plan.id, config.name, el)"
                   v-model="form.plans[plan.id].configurations[config.name]"
-                  immediateValidation
-                />
-                <va-input
-                  v-else-if="config.type === 'int'"
-                  v-model="form.plans[plan.id].configurations[config.name]"
-                  type="number"
-                  min="0"
-                  immediateValidation
-                />
-                <va-checkbox
-                  v-else-if="config.type === 'bool'"
-                  v-model="form.plans[plan.id].configurations[config.name]"
-                  immediateValidation
-                />
-                <YamlEditor
-                  v-else-if="config.type === 'yaml'"
-                  :ref="el => setYamlEditorRef(plan.id, config.name, el)"
-                  v-model="form.plans[plan.id].configurations[config.name]"
-                  :error-messages="errors && errors['plans.' + plan.id + '.configurations.' + config.name]"
-                />
-                <va-input
-                  v-else-if="config.type === 'json'"
-                  v-model="form.plans[plan.id].configurations[config.name]"
-                  immediateValidation
-                />
-                <va-input
-                  v-else-if="config.type === 'password'"
-                  v-model="form.plans[plan.id].configurations[config.name]"
-                  type="password"
-                  immediateValidation
+                  :field="config"
+                  :min="config.type === 'int' ? 0 : undefined"
+                  :errors="errors && errors['plans.' + plan.id + '.configurations.' + config.name]"
                   :placeholder="$t('admin.plans.leavePasswordBlank')"
-                />
-                <va-select
-                  v-else-if="config.type === 'enum'"
-                  v-model="form.plans[plan.id].configurations[config.name]"
-                  :options="config.options"
-                  value-by="value"
-                  text-by="text"
-                  searchable
-                  immediateValidation
-                />
-                <va-textarea
-                  v-else-if="config.type === 'textarea'"
-                  v-model="form.plans[plan.id].configurations[config.name]"
-                  immediateValidation
-                  class="full-width"
-                  max-rows="6"
                 />
                 <va-button
                   v-if="config.additional"
@@ -147,6 +108,10 @@ export default {
     plans: Array,
     plan_ids: Array,
     config_schema: Object,
+    groups: {
+      type: Array,
+      default: () => []
+    },
     errors: Object
   },
   data () {
@@ -184,33 +149,45 @@ export default {
         plan_ids: this.plan_ids,
         plans: plansMap
       }),
-      yamlEditorRefs: {},
-      firstInvalidYamlConfig: null
+      inputRefs: {},
+      firstInvalidConfig: null
+    }
+  },
+  computed: {
+    // The settings in the instance page's groups, in the order they first appear
+    sections () {
+      const titles = Object.fromEntries(this.groups.map(group => [group.id, group.title]))
+      const entries = Object.entries(this.configList)
+      const ids = [...new Set([...this.groups.map(group => group.id), ...entries.map(([, config]) => config.group ?? 'general')])]
+
+      return ids
+        .map(id => ({ id, title: titles[id] ?? headline(id), configs: entries.filter(([, config]) => (config.group ?? 'general') === id) }))
+        .filter(section => section.configs.length)
     }
   },
   mounted () {
     this.scrollToFirstError()
   },
   methods: {
-    setYamlEditorRef (planId, name, el) {
+    setInputRef (planId, name, el) {
       const key = planId + '.' + name
       if (el) {
-        this.yamlEditorRefs[key] = el
+        this.inputRefs[key] = el
       } else {
-        delete this.yamlEditorRefs[key]
+        delete this.inputRefs[key]
       }
     },
     submit () {
-      this.firstInvalidYamlConfig = null
+      this.firstInvalidConfig = null
 
-      for (const [key, editor] of Object.entries(this.yamlEditorRefs)) {
-        if (! editor.applyChanges() && ! this.firstInvalidYamlConfig) {
-          this.firstInvalidYamlConfig = key
+      for (const [key, editor] of Object.entries(this.inputRefs)) {
+        if (! editor.applyChanges() && ! this.firstInvalidConfig) {
+          this.firstInvalidConfig = key
         }
       }
 
-      if (this.firstInvalidYamlConfig) {
-        const [planId, ...nameParts] = this.firstInvalidYamlConfig.split('.')
+      if (this.firstInvalidConfig) {
+        const [planId, ...nameParts] = this.firstInvalidConfig.split('.')
         const el = document.getElementById('config-' + planId + '-' + nameParts.join('.'))
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
         return
@@ -237,7 +214,9 @@ export default {
         name: this.newConfig.name,
         type: this.newConfig.type,
         persistent: this.newConfig.persistent,
-        additional: true
+        additional: true,
+        label: headline(this.newConfig.name),
+        group: this.newConfig.name.includes('-') ? this.newConfig.name.split('-')[0] : 'general'
       }
 
       // For each plan, add an entry in additionalConfigs and a null configurations value
@@ -263,3 +242,13 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.bulk-edit__group-row th {
+  padding: 0.75rem 1rem 0.375rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: left;
+  background: var(--va-background-element);
+}
+</style>
