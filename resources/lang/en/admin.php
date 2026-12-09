@@ -753,4 +753,7 @@ return [
             ],
         ],
     ],
+    'plan_settings' => [
+        'refused_name' => 'The plan cannot add a setting named :name: the app already has one by that name, or the name is reserved or is not valid.',
+    ],
 ];

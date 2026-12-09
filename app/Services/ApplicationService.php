@@ -21,7 +21,6 @@ use App\Services\Application\AppPlanService;
 use App\Support\Facades\Organization as OrganizationFacade;
 use App\Support\Facades\Subscription;
 use App\Support\InstanceSettings\ConfigurationDefinition;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
@@ -295,43 +294,6 @@ class ApplicationService
         }
 
         return $rules;
-    }
-
-    public function processConfigurations(Application $app, AppPlan $plan, $configs)
-    {
-        $options = $this->profileFor($plan)->configurations();
-
-        foreach ($options as $name => $option) {
-            if (Arr::has($configs, $name)) {
-                switch ($option['type']) {
-                    case 'int':
-                        $configs[$name] = (int) $configs[$name];
-                        break;
-                    case 'bool':
-                        $configs[$name] = in_array($configs[$name], [true, 1, '1', 'on']);
-                        break;
-                    case 'json':
-                        $configs[$name] = json_decode(str_replace(["\n", "\t", "\r"], '', $configs[$name]));
-                        break;
-                    case 'password':
-                        if (Arr::get($configs, $name, null)) {
-                            try {
-                                Crypt::decryptString($configs[$name]);
-                            } catch (DecryptException $e) {
-                                $configs[$name] = Crypt::encryptString($configs[$name]);
-                            }
-                        } else {
-                            $configs[$name] = $plan->setting("configurations.$name");
-                        }
-                        break;
-                    default:
-                }
-            } else {
-                $configs[$name] = $option['default'];
-            }
-        }
-
-        return $configs;
     }
 
     public function persistentConfigurations(Application $app, AppPlan $plan)

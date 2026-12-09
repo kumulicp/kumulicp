@@ -7,6 +7,7 @@ use App\AppPlan;
 use App\Http\Controllers\Controller;
 use App\Support\ExampleAppInstance;
 use App\Support\Facades\Application as ApplicationFacade;
+use App\Support\InstanceSettings\PlanSettingsForm;
 use App\Support\PlanBreadcrumbs;
 use App\Support\PlanValuesPreview;
 use App\Support\Volumes\PlanVolumes;
@@ -95,36 +96,12 @@ class Configurations extends Controller
     {
         abort_unless($plan->hasFullSettings(), 404);
 
-        $validateConfigurations = ApplicationFacade::validateConfigurations($app, false, $plan);
+        $configurations = (array) $request->input('configurations', []);
+        $input = (array) $request->input('additionalConfigs', []);
 
-        $validationTypes = [
-            'string' => 'nullable|string',
-            'bool' => 'boolean',
-            'textarea' => 'nullable|string',
-            'password' => 'nullable|string',
-            'int' => 'nullable|integer',
-            'enum' => 'nullable|string',
-        ];
+        $validated = $request->validate(PlanSettingsForm::rules($plan, $configurations, $input));
 
-        $validateAdditionalConfigurations = [];
-        $additionalConfigs = [];
-        // The request wins so array items renumbered after a removal take their new definition
-        $mergedAdditionalConfigs = array_merge($plan->additionalConfigs(), $request->input('additionalConfigs', []));
-
-        foreach ($mergedAdditionalConfigs as $config) {
-            if (array_key_exists($config['type'], $validationTypes) && Arr::has($request->configurations, $config['name'])) {
-                $validateAdditionalConfigurations["configurations.{$config['name']}"] = $validationTypes[$config['type']];
-                $additionalConfigs[$config['name']] = $config;
-            }
-        }
-
-        $validated = $request->validate(array_merge($validateConfigurations, $validateAdditionalConfigurations));
-
-        $plan->updateSettings([
-            'configurations' => Arr::has($validated, 'configurations') ? ApplicationFacade::processConfigurations($app, $plan, $validated['configurations']) : [],
-            'additionalConfigs' => $additionalConfigs,
-        ]);
-        $plan->save();
+        PlanSettingsForm::apply($plan, (array) Arr::get($validated, 'configurations', []), PlanSettingsForm::additional($plan, $configurations, $input));
 
         return redirect("/admin/apps/{$app->slug}/plans/{$plan->id}/configurations")->with('success', __('admin.applications.plans.configurations_updated', ['plan' => $plan->name]));
     }

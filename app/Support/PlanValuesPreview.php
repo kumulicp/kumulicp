@@ -8,6 +8,7 @@ use App\AppPlan;
 use App\Integrations\ServerManagers\Kubernetes\Charts\HelmChart;
 use App\Services\AppInstanceService;
 use App\Support\Facades\Application as ApplicationFacade;
+use App\Support\InstanceSettings\PlanSettingsForm;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -114,15 +115,10 @@ class PlanValuesPreview
             }
         }
 
-        $profile_names = array_keys(ApplicationFacade::profileFor($plan)->configurations());
-        $known = array_merge($profile_names, array_keys($additional));
+        $known = array_merge(array_keys(ApplicationFacade::profileFor($plan)->configurations()), array_keys($additional));
 
         // Profile configs the form left out keep their saved value; removed additional configs drop out, as they do on save.
-        $processed = ApplicationFacade::processConfigurations(
-            $app,
-            $preview,
-            array_merge(Arr::only($plan->setting('configurations', []), $profile_names), Arr::only($configurations, $known)),
-        );
+        $processed = PlanSettingsForm::values($preview, Arr::only($configurations, $known), $additional);
 
         $preview->updateSettings([
             'configurations' => $processed,
