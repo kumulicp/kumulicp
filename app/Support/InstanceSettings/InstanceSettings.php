@@ -68,7 +68,7 @@ final class InstanceSettings
         ApplicationWebMove::QUIESCE_SETTING => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         'managed_externally' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         'storage_quota' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
-        'expand_storage' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
+        'expand_storage' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
         'existing_claim' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
         'chart_storage' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],
         // Where what was set aside is kept, until a later release removes it (see IgnoredOverrides)
