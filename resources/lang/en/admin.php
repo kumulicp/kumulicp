@@ -2,6 +2,10 @@
 
 return [
     'volumes' => [
+        'data' => 'Data',
+        'redis_master' => 'Redis master',
+        'redis_replica' => 'Redis replica',
+        'mariadb' => 'MariaDB',
         'claim_not_bound' => 'The claim :claim is :phase, not bound',
         'claim_unchecked' => 'The claim :claim could not be checked: the cluster did not answer',
         'claim_missing' => 'The claim :claim was not found in :namespace',

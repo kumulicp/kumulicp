@@ -2,6 +2,10 @@
 
 return [
     'volumes' => [
+        'data' => 'Datos',
+        'redis_master' => 'Redis maestro',
+        'redis_replica' => 'Réplica de Redis',
+        'mariadb' => 'MariaDB',
         'claim_not_bound' => 'El reclamo :claim está :phase, no vinculado',
         'claim_unchecked' => 'No se pudo comprobar el reclamo :claim: el clúster no respondió',
         'claim_missing' => 'No se encontró el reclamo :claim en :namespace',
