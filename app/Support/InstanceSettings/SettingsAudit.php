@@ -230,7 +230,7 @@ final class SettingsAudit
             }
 
             $persistent = (bool) Arr::get((array) $definition, 'persistent', false) || (bool) Arr::get((array) $addition, 'persistent', false);
-            $personalized = (bool) Arr::get((array) $definition, 'personalized', false);
+            $personalized = is_array($definition) && ConfigurationDefinition::personalized($definition, $app_instance->plan, $name);
 
             if ($has_own && ! $persistent && ! $personalized) {
                 $this->note($report['dead_values'], $app_instance, $name);

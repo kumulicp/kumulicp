@@ -61,7 +61,7 @@ final class SettingValue
 
         $persistent = (bool) Arr::get($definition, 'persistent', false)
             || (bool) Arr::get((array) $plan?->additionalConfigs(), "{$name}.persistent", false);
-        $personalized = (bool) Arr::get($definition, 'personalized', false);
+        $personalized = ConfigurationDefinition::personalized($definition, $plan, $name);
 
         $layers = [
             self::PIN => Arr::has($settings, "override.{$name}") ? ['value' => Arr::get($settings, "override.{$name}")] : null,

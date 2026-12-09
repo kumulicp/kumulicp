@@ -305,6 +305,11 @@ nothing here depends on it. `PlanSettingsForm` keeps the comparison in one place
    do (a feature's settings show in the bulk editor whichever way the feature declares them; they were skipped for
    the usual map form). The bulk editor was already on `PlanSettingsForm` from slice 2.
 6. **Plan-level control.** "Customers can change this", then (after the audit) "fixed for every app".
+   *Built* in `claude/plan-settings-6-control` (the first of the two): "Customers can change this" on each of the
+   profile's settings on the plan page. The plan stores only the choices that differ from the profile's
+   (`settings.customerEditable.<name>`); `ConfigurationDefinition::personalized()` is the one place that reads it,
+   for `SettingValue`, the registry, the customer's page and the audit. The activation form still offers the profile's
+   own flag. "Fixed for every app" is not built: it waits on open question 1.
 7. **Profiles.** Labels, descriptions and groups where the table is wrong; the detector's groups; the page for
    plugin authors.
 

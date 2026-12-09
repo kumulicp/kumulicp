@@ -4,7 +4,6 @@ namespace App\Support\InstanceSettings;
 
 use App\AppInstance;
 use App\Support\Facades\Application;
-use Illuminate\Support\Arr;
 
 /**
  * The configurations of an app that the customer may change on their page (docs/instance-settings-plan.md, Slice 5):
@@ -116,7 +115,7 @@ final class CustomerSettings
         $declared = [];
 
         foreach (Application::profileFor($app_instance)->configurations() as $name => $definition) {
-            if (Arr::get((array) $definition, 'personalized', false)) {
+            if (ConfigurationDefinition::personalized((array) $definition, $app_instance->plan, (string) $name)) {
                 $declared[(string) $name] = ConfigurationDefinition::normalize((string) $name, (array) $definition);
             }
         }

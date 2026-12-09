@@ -193,8 +193,9 @@ final class InstanceSettings
         // The profile's definition, else the plan's: the profile's wins for a name both have
         $source = is_array($definition) ? $definition : $added;
         $persistent = (bool) Arr::get((array) $definition, 'persistent', false) || (bool) Arr::get((array) $added, 'persistent', false);
-        // Only the profile's flag is read, as AppInstanceService::configuration() reads it
-        $personalized = (bool) Arr::get((array) $definition, 'personalized', false);
+        // The plan's choice, else the profile's flag, as SettingValue reads it. A configuration only the plan adds is not
+        // the customer's
+        $personalized = is_array($definition) && ConfigurationDefinition::personalized($definition, $this->app_instance->plan, $name);
 
         return [
             'definition' => $source,
