@@ -42,6 +42,10 @@ describe('a standard name', function () {
         ['image-pullPolicy', 'image'],
         ['mariadb', 'services'],
         ['externalDatabase-enabled', 'services'],
+        ['civicrm-mail-domain', 'mail'],
+        ['mail-fromAddress', 'mail'],
+        ['nextcloud-php-memory-limit', 'php'],
+        ['preview-max-x', 'preview'],
     ]);
 
     it('has no group when it is one only this app has', function () {
@@ -56,8 +60,25 @@ describe('a standard name', function () {
             ->and(StandardSettings::description('nextcloud-trusted-domains'))->toBeNull();
     });
 
+    it('is named by what every app means by it when an app puts its own name in front', function () {
+        expect(StandardSettings::label('nextcloud-mail-smtp-host'))->toBe(StandardSettings::label('mail-smtp-host'))
+            ->and(StandardSettings::label('civicrm-mail-smtp-host'))->toBe('SMTP host')
+            ->and(StandardSettings::label('nextcloud-php-upload-limit'))->toBe('PHP upload limit')
+            ->and(StandardSettings::description('civicrm-mail-fromAddress'))->not->toBeNull();
+    });
+
+    it('has a label in both languages for the settings the apps share', function (string $name) {
+        foreach (['en', 'es'] as $locale) {
+            app()->setLocale($locale);
+
+            expect(StandardSettings::label($name))->not->toBeNull("no {$locale} label for {$name}");
+        }
+
+        app()->setLocale('en');
+    })->with(['oidc-scope', 'cronjob-image', 'startupProbe-enabled', 'preview-max-memory', 'php-memory-limit']);
+
     it('is in the groups the pages have a title for', function () {
-        foreach (['scaling', 'cronjob', 'resources', 'ingress', 'signin', 'mail', 'probes', 'storage', 'image', 'services'] as $group) {
+        foreach (['scaling', 'cronjob', 'resources', 'ingress', 'signin', 'mail', 'probes', 'storage', 'image', 'services', 'php', 'preview'] as $group) {
             expect(Lang::has("admin.instance_settings.groups.{$group}"))->toBeTrue("no title for the group {$group}");
         }
     });

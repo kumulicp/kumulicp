@@ -574,6 +574,8 @@ return [
             'storage' => 'Almacenamiento',
             'image' => 'Imagen',
             'services' => 'Servicios',
+            'php' => 'PHP',
+            'preview' => 'Vistas previas de imágenes',
         ],
         'blurbs' => [
             'install' => 'Se fijan al activar la aplicación. El plan ya no los cambia.',
@@ -653,6 +655,155 @@ return [
             'redis' => [
                 'label' => 'Caché (Redis)',
                 'description' => 'Los ajustes del Redis que se instala con la aplicación. Se fijan al activar la aplicación.',
+            ],
+            'cronjob-enabled' => [
+                'label' => 'Tarea programada',
+                'description' => 'Si se ejecuta la tarea programada de la app.',
+            ],
+            'cronjob-image' => [
+                'label' => 'Imagen de la tarea programada',
+                'description' => 'La imagen de contenedor que ejecuta la tarea programada.',
+            ],
+            'cronjob-resources-requests-cpu' => ['label' => 'CPU solicitada de la tarea programada'],
+            'cronjob-resources-requests-memory' => ['label' => 'Memoria solicitada de la tarea programada'],
+            'cronjob-resources-limits-cpu' => ['label' => 'Límite de CPU de la tarea programada'],
+            'cronjob-resources-limits-memory' => ['label' => 'Límite de memoria de la tarea programada'],
+            'startupProbe-enabled' => [
+                'label' => 'Comprobación de arranque',
+                'description' => 'Si el clúster espera a que la app responda antes de darla por iniciada.',
+            ],
+            'startupProbe-initialDelaySeconds' => [
+                'label' => 'Espera de la comprobación de arranque',
+                'description' => 'Segundos de espera tras iniciar la app antes de la primera comprobación.',
+            ],
+            'startupProbe-periodSeconds' => [
+                'label' => 'Intervalo de la comprobación de arranque',
+                'description' => 'Segundos entre comprobaciones de arranque.',
+            ],
+            'startupProbe-timeoutSeconds' => [
+                'label' => 'Tiempo límite de la comprobación de arranque',
+                'description' => 'Segundos que puede tardar una comprobación de arranque antes de darla por fallida.',
+            ],
+            'customReadinessProbe-failureThreshold' => ['label' => 'Fallos de disponibilidad'],
+            'customReadinessProbe-initialDelaySeconds' => ['label' => 'Espera de la comprobación de disponibilidad'],
+            'customReadinessProbe-periodSeconds' => ['label' => 'Intervalo de la comprobación de disponibilidad'],
+            'customReadinessProbe-successThreshold' => ['label' => 'Aciertos de disponibilidad'],
+            'customReadinessProbe-timeoutSeconds' => ['label' => 'Tiempo límite de la comprobación de disponibilidad'],
+            'probe-path' => [
+                'label' => 'Ruta de la comprobación de estado',
+                'description' => 'La dirección que consulta el clúster para saber si la app está sana.',
+            ],
+            'externalDatabase-enabled' => [
+                'label' => 'Base de datos externa',
+                'description' => 'Si la app usa una base de datos que no se instala con ella.',
+            ],
+            'persistence-enabled' => [
+                'label' => 'Almacenamiento persistente',
+                'description' => 'Si la app guarda sus archivos en un volumen.',
+            ],
+            'ingress-annotations' => ['label' => 'Anotaciones del ingress'],
+            'ingress-className' => ['label' => 'Clase del ingress'],
+            'ingress-annotation-router_middlewares' => [
+                'label' => 'Middlewares del enrutador',
+                'description' => 'Los middlewares que el enrutador aplica a las peticiones a la app.',
+            ],
+            'ldap-tls' => [
+                'label' => 'LDAP sobre TLS',
+                'description' => 'Si la app se conecta al directorio mediante TLS.',
+            ],
+            'ldap-starttls' => [
+                'label' => 'LDAP StartTLS',
+                'description' => 'Si la app mejora su conexión al directorio con StartTLS.',
+            ],
+            'oidc-scope' => [
+                'label' => 'Ámbitos del inicio de sesión',
+                'description' => 'Lo que la app pide al panel de control sobre la persona que inicia sesión.',
+            ],
+            'oidc-auto-provision' => [
+                'label' => 'Crear cuentas en el primer inicio de sesión',
+                'description' => 'Si la app crea una cuenta la primera vez que una persona inicia sesión.',
+            ],
+            'oidc-mode' => ['label' => 'Modo de inicio de sesión'],
+            'oidc-login-type' => ['label' => 'Tipo de inicio de sesión'],
+            'oidc-client-scope' => ['label' => 'Ámbitos del inicio de sesión'],
+            'oidc-username-claim' => ['label' => 'Declaración del nombre de usuario'],
+            'oidc-email-claim' => ['label' => 'Declaración del correo'],
+            'oidc-default-roles' => [
+                'label' => 'Roles predeterminados',
+                'description' => 'Los roles que recibe una persona cuando la app crea su cuenta.',
+            ],
+            'oidc-mapping-user-id' => ['label' => 'Declaración del ID de usuario'],
+            'oidc-mapping-email' => ['label' => 'Declaración del correo'],
+            'oidc-mapping-name' => ['label' => 'Declaración del nombre visible'],
+            'oidc-multiple-backends' => [
+                'label' => 'Permitir otros métodos de inicio de sesión',
+                'description' => 'Si las personas pueden seguir iniciando sesión con las cuentas propias de la app.',
+            ],
+            'mail-enabled' => [
+                'label' => 'Enviar correo',
+                'description' => 'Si la app envía correo mediante el servidor de correo del panel de control.',
+            ],
+            'mail-domain' => ['label' => 'Dominio de correo'],
+            'mail-fromAddress' => [
+                'label' => 'Dirección del remitente',
+                'description' => 'La dirección de la que procede el correo de la app.',
+            ],
+            'mail-smtp-host' => ['label' => 'Servidor SMTP'],
+            'mail-smtp-port' => ['label' => 'Puerto SMTP'],
+            'mail-smtp-secure' => ['label' => 'Cifrado SMTP'],
+            'mail-smtp-authtype' => ['label' => 'Autenticación SMTP'],
+            'mail-smtp-name' => ['label' => 'Usuario SMTP'],
+            'mail-smtp-password' => ['label' => 'Contraseña SMTP'],
+            'php-memory-limit' => [
+                'label' => 'Límite de memoria de PHP',
+                'description' => 'La mayor cantidad de memoria que puede usar una petición.',
+            ],
+            'php-upload-limit' => [
+                'label' => 'Límite de subida de PHP',
+                'description' => 'El archivo más grande que una persona puede subir.',
+            ],
+            'php-opcache-memory-consumption' => ['label' => 'Memoria de opcache de PHP'],
+            'preview-max-x' => [
+                'label' => 'Ancho de las vistas previas',
+                'description' => 'El ancho máximo de una vista previa de imagen, en píxeles.',
+            ],
+            'preview-max-y' => [
+                'label' => 'Alto de las vistas previas',
+                'description' => 'El alto máximo de una vista previa de imagen, en píxeles.',
+            ],
+            'preview-max-filesize-image' => [
+                'label' => 'Imagen más grande con vista previa',
+                'description' => 'El archivo de imagen más grande, en MB, que tiene vista previa.',
+            ],
+            'preview-max-memory' => [
+                'label' => 'Memoria de las vistas previas',
+                'description' => 'La mayor memoria, en MB, que puede usar crear una vista previa.',
+            ],
+            'preview-concurrency-new' => [
+                'label' => 'Vistas previas nuevas a la vez',
+                'description' => 'Cuántas vistas previas nuevas se crean al mismo tiempo.',
+            ],
+            'preview-concurrency-all' => [
+                'label' => 'Todas las vistas previas a la vez',
+                'description' => 'Cuántas vistas previas se crean al mismo tiempo, nuevas y antiguas.',
+            ],
+            'imaginary-enabled' => [
+                'label' => 'Servicio de imágenes (Imaginary)',
+                'description' => 'Si las vistas previas las crea un servicio de imágenes aparte.',
+            ],
+            'imaginary-replicaCount' => ['label' => 'Réplicas del servicio de imágenes'],
+            'metrics-enabled' => [
+                'label' => 'Métricas',
+                'description' => 'Si la app publica métricas para su monitorización.',
+            ],
+            'metrics-https' => ['label' => 'Métricas por HTTPS'],
+            'rbac-enabled' => [
+                'label' => 'Permisos del clúster (RBAC)',
+                'description' => 'Si el chart crea los roles que la app necesita en el clúster.',
+            ],
+            'nextcloud-strategy-type' => [
+                'label' => 'Estrategia de actualización',
+                'description' => 'Cómo una versión nueva reemplaza a la que se ejecuta: Recreate detiene primero las copias antiguas, RollingUpdate las reemplaza una a una.',
             ],
         ],
     ],

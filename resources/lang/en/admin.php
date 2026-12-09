@@ -671,6 +671,8 @@ return [
             'storage' => 'Storage',
             'image' => 'Image',
             'services' => 'Services',
+            'php' => 'PHP',
+            'preview' => 'Image previews',
         ],
         'blurbs' => [
             'install' => 'Fixed when the app was activated. The plan no longer changes them.',
@@ -750,6 +752,155 @@ return [
             'redis' => [
                 'label' => 'Cache (Redis)',
                 'description' => 'The settings of the Redis that is installed with the app. Fixed when the app is activated.',
+            ],
+            'cronjob-enabled' => [
+                'label' => 'Scheduled job',
+                'description' => 'Whether the scheduled job of the app runs.',
+            ],
+            'cronjob-image' => [
+                'label' => 'Scheduled job image',
+                'description' => 'The container image the scheduled job runs.',
+            ],
+            'cronjob-resources-requests-cpu' => ['label' => 'Scheduled job CPU request'],
+            'cronjob-resources-requests-memory' => ['label' => 'Scheduled job memory request'],
+            'cronjob-resources-limits-cpu' => ['label' => 'Scheduled job CPU limit'],
+            'cronjob-resources-limits-memory' => ['label' => 'Scheduled job memory limit'],
+            'startupProbe-enabled' => [
+                'label' => 'Startup check',
+                'description' => 'Whether the cluster waits for the app to answer before it counts it as started.',
+            ],
+            'startupProbe-initialDelaySeconds' => [
+                'label' => 'Startup check delay',
+                'description' => 'Seconds to wait after the app starts before the first check.',
+            ],
+            'startupProbe-periodSeconds' => [
+                'label' => 'Startup check interval',
+                'description' => 'Seconds between startup checks.',
+            ],
+            'startupProbe-timeoutSeconds' => [
+                'label' => 'Startup check timeout',
+                'description' => 'Seconds a startup check may take before it counts as failed.',
+            ],
+            'customReadinessProbe-failureThreshold' => ['label' => 'Readiness failures'],
+            'customReadinessProbe-initialDelaySeconds' => ['label' => 'Readiness check delay'],
+            'customReadinessProbe-periodSeconds' => ['label' => 'Readiness check interval'],
+            'customReadinessProbe-successThreshold' => ['label' => 'Readiness successes'],
+            'customReadinessProbe-timeoutSeconds' => ['label' => 'Readiness check timeout'],
+            'probe-path' => [
+                'label' => 'Health check path',
+                'description' => 'The address the cluster asks to see whether the app is healthy.',
+            ],
+            'externalDatabase-enabled' => [
+                'label' => 'External database',
+                'description' => 'Whether the app uses a database that is not installed with it.',
+            ],
+            'persistence-enabled' => [
+                'label' => 'Persistent storage',
+                'description' => 'Whether the app keeps its files on a volume.',
+            ],
+            'ingress-annotations' => ['label' => 'Ingress annotations'],
+            'ingress-className' => ['label' => 'Ingress class'],
+            'ingress-annotation-router_middlewares' => [
+                'label' => 'Router middlewares',
+                'description' => 'The middlewares the router applies to requests to the app.',
+            ],
+            'ldap-tls' => [
+                'label' => 'LDAP over TLS',
+                'description' => 'Whether the app connects to the directory over TLS.',
+            ],
+            'ldap-starttls' => [
+                'label' => 'LDAP StartTLS',
+                'description' => 'Whether the app upgrades its connection to the directory with StartTLS.',
+            ],
+            'oidc-scope' => [
+                'label' => 'Sign-in scopes',
+                'description' => 'What the app asks the control panel to tell it about the person who signs in.',
+            ],
+            'oidc-auto-provision' => [
+                'label' => 'Create accounts on first sign-in',
+                'description' => 'Whether the app makes an account for a person the first time they sign in.',
+            ],
+            'oidc-mode' => ['label' => 'Sign-in mode'],
+            'oidc-login-type' => ['label' => 'Sign-in type'],
+            'oidc-client-scope' => ['label' => 'Sign-in scopes'],
+            'oidc-username-claim' => ['label' => 'Username claim'],
+            'oidc-email-claim' => ['label' => 'Email claim'],
+            'oidc-default-roles' => [
+                'label' => 'Default roles',
+                'description' => 'The roles a person gets when the app makes their account.',
+            ],
+            'oidc-mapping-user-id' => ['label' => 'User ID claim'],
+            'oidc-mapping-email' => ['label' => 'Email claim'],
+            'oidc-mapping-name' => ['label' => 'Display name claim'],
+            'oidc-multiple-backends' => [
+                'label' => 'Allow other sign-in methods',
+                'description' => 'Whether people can still sign in with the app\'s own accounts.',
+            ],
+            'mail-enabled' => [
+                'label' => 'Send mail',
+                'description' => 'Whether the app sends mail through the control panel\'s mail server.',
+            ],
+            'mail-domain' => ['label' => 'Mail domain'],
+            'mail-fromAddress' => [
+                'label' => 'From address',
+                'description' => 'The address the mail of the app comes from.',
+            ],
+            'mail-smtp-host' => ['label' => 'SMTP host'],
+            'mail-smtp-port' => ['label' => 'SMTP port'],
+            'mail-smtp-secure' => ['label' => 'SMTP encryption'],
+            'mail-smtp-authtype' => ['label' => 'SMTP authentication'],
+            'mail-smtp-name' => ['label' => 'SMTP username'],
+            'mail-smtp-password' => ['label' => 'SMTP password'],
+            'php-memory-limit' => [
+                'label' => 'PHP memory limit',
+                'description' => 'The most memory one request may use.',
+            ],
+            'php-upload-limit' => [
+                'label' => 'PHP upload limit',
+                'description' => 'The largest file a person may upload.',
+            ],
+            'php-opcache-memory-consumption' => ['label' => 'PHP opcache memory'],
+            'preview-max-x' => [
+                'label' => 'Preview width',
+                'description' => 'The widest an image preview is made, in pixels.',
+            ],
+            'preview-max-y' => [
+                'label' => 'Preview height',
+                'description' => 'The tallest an image preview is made, in pixels.',
+            ],
+            'preview-max-filesize-image' => [
+                'label' => 'Largest image to preview',
+                'description' => 'The biggest image file, in MB, that gets a preview.',
+            ],
+            'preview-max-memory' => [
+                'label' => 'Preview memory',
+                'description' => 'The most memory, in MB, making a preview may use.',
+            ],
+            'preview-concurrency-new' => [
+                'label' => 'New previews at once',
+                'description' => 'How many new previews are made at the same time.',
+            ],
+            'preview-concurrency-all' => [
+                'label' => 'All previews at once',
+                'description' => 'How many previews are made at the same time, new and old.',
+            ],
+            'imaginary-enabled' => [
+                'label' => 'Image service (Imaginary)',
+                'description' => 'Whether previews are made by a separate image service.',
+            ],
+            'imaginary-replicaCount' => ['label' => 'Image service replicas'],
+            'metrics-enabled' => [
+                'label' => 'Metrics',
+                'description' => 'Whether the app publishes metrics for monitoring.',
+            ],
+            'metrics-https' => ['label' => 'Metrics over HTTPS'],
+            'rbac-enabled' => [
+                'label' => 'Cluster permissions (RBAC)',
+                'description' => 'Whether the chart creates the roles the app needs in the cluster.',
+            ],
+            'nextcloud-strategy-type' => [
+                'label' => 'Update strategy',
+                'description' => 'How a new release replaces the running one: Recreate stops the old copies first, RollingUpdate replaces them one by one.',
             ],
         ],
     ],

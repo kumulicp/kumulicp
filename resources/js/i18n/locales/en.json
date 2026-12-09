@@ -765,7 +765,7 @@
       "featureKeepOwn": "{n} app has its own setting | {n} apps have their own",
       "featureKeepersTitle": "Apps that override {name}",
       "customerEditable": "Customers can change this",
-      "customerEditableNote": "The customer sees it on their own page. An admin's override of an app still wins.",
+      "customerEditableNote": "Settings marked \"Customers can change this\" appear on the customer's own app page. An admin's override of a single app still wins.",
       "keepersNone": "No app keeps its own value of this setting.",
       "keepersFailed": "The list could not be loaded.",
       "addArrayItem": "Add {name}",
