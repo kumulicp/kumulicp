@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
-import YamlEditor from '@/components/YamlEditor.vue'
+import SettingInput from '@/components/Settings/SettingInput.vue'
 import VolumeCard from '@/components/VolumeCard.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
 import { useForm } from '@inertiajs/vue3'
 import axios from 'axios'
 import { stringify } from 'yaml'
-import { buildRows, newArrayItem, parseArrayConfigName, removalMap } from '@/services/arrayConfigs'
+import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } from '@/services/arrayConfigs'
 
 </script>
 <template>
@@ -44,9 +44,18 @@ import { buildRows, newArrayItem, parseArrayConfigName, removalMap } from '@/ser
       </template>
       <div class="config-editor" :class="{ 'config-editor--with-preview': previewOpen }">
         <form class="config-editor__form" @submit.prevent="submit">
-          <div class="plan-config">
-            <template v-for="(row, rowIndex) in rows" :key="row.key">
-              <h4 v-if="row.kind === 'groupStart'" class="plan-config__group">{{ row.title }}</h4>
+          <div class="plan-config__toolbar">
+            <va-input v-model="query" id="plan-config-search" class="plan-config__search" clearable :placeholder="$t('admin.plans.searchSettings')" :aria-label="$t('admin.plans.searchSettings')">
+              <template #prependInner><va-icon name="search" size="small" color="secondary" /></template>
+            </va-input>
+            <va-switch v-model="onlyPersistent" size="small" :label="$t('admin.plans.onlyActivationSettings')" />
+          </div>
+          <p v-if="! sections.length" class="va-text-secondary">{{ $t('admin.plans.noSettingsMatch') }}</p>
+
+          <section v-for="section in sections" :key="section.id" :id="'plan-group-' + section.id" class="plan-config">
+            <h4 class="plan-config__group">{{ section.title }}</h4>
+            <template v-for="(row, rowIndex) in section.rows" :key="row.key">
+              <h5 v-if="row.kind === 'groupStart'" class="plan-config__subgroup">{{ row.title }}</h5>
               <div v-else-if="row.kind === 'itemStart'" class="plan-config__item-start array-item">
                 <va-button
                   v-if="row.removable"
@@ -63,130 +72,34 @@ import { buildRows, newArrayItem, parseArrayConfigName, removalMap } from '@/ser
               </div>
               <div v-else class="plan-config__row" :class="{ 'array-item': row.grouped }" :id="'config-' + row.config.name">
                 <div class="plan-config__label">
-                  <span class="plan-config__name">{{ row.label }}</span>
-                  <span class="data-table__sub">{{ $t('admin.plans.persistentSetting') }}: {{ row.config.persistent }}</span>
+                  <span class="plan-config__name">{{ rowLabel(row) }}</span>
+                  <code v-if="rowLabel(row) !== row.config.name" class="plan-config__code">{{ row.config.name }}</code>
+                  <div class="plan-config__chips">
+                    <va-chip v-if="row.config.persistent" size="small" color="warning">{{ $t('admin.plans.activationChip') }}</va-chip>
+                    <va-chip v-if="keptBy(row.config.name)" size="small" outline color="primary" class="cursor-pointer" role="button" tabindex="0" @click="showKeepers(row.config)" @keyup.enter="showKeepers(row.config)">
+                      {{ $t('admin.plans.keepOwn', keptBy(row.config.name)) }}
+                    </va-chip>
+                  </div>
                 </div>
                 <div class="plan-config__field">
-                <va-input
-                  v-if="row.config.type == 'string'"
-                  v-model="form['configurations'][row.config.name]"
-                  immediateValidation
-                  class="pb-1"
-                  >
-                  <template #appendInner>
-                    <va-icon
-                      v-if="canResetToDefault(row.config)"
-                      name="fa-rotate-left"
-                      size="small"
-                      color="primary"
-                      class="cursor-pointer"
-                      role="button"
-                      :title="$t('admin.plans.resetToDefault')"
-                      @click="resetToDefault(row.config)"
-                      />
-                  </template>
-                </va-input>
-                <va-input
-                  v-if="row.config.type == 'int'"
-                  v-model="form['configurations'][row.config.name]"
-                  immediateValidation
-                  type="number"
-                  min="0"
-                  class="pb-1"
-                  >
-                  <template #appendInner>
-                    <va-icon
-                      v-if="canResetToDefault(row.config)"
-                      name="fa-rotate-left"
-                      size="small"
-                      color="primary"
-                      class="cursor-pointer"
-                      role="button"
-                      :title="$t('admin.plans.resetToDefault')"
-                      @click="resetToDefault(row.config)"
-                      />
-                  </template>
-                </va-input>
-                <div v-if="row.config.type == 'bool'" class="bool-row">
-                  <va-checkbox
+                  <SettingInput
+                    :ref="el => setInputRef(row.config.name, el)"
                     v-model="form['configurations'][row.config.name]"
-                    immediateValidation
-                    class="pb-1"
-                    />
-                  <va-icon
+                    :field="row.config"
+                    :errors="fieldErrors(row.config.name)"
+                    :min="row.config.type === 'int' ? 0 : undefined"
+                    :placeholder="$t('admin.plans.leavePasswordBlank')"
+                  />
+                  <div v-if="row.config.description" class="plan-config__description va-text-secondary">{{ row.config.description }}</div>
+                  <va-button
                     v-if="canResetToDefault(row.config)"
-                    name="fa-rotate-left"
+                    preset="plain"
                     size="small"
-                    color="primary"
-                    class="cursor-pointer"
-                    role="button"
+                    icon="fa-rotate-left"
+                    class="plan-config__reset"
                     :title="$t('admin.plans.resetToDefault')"
                     @click="resetToDefault(row.config)"
-                    />
-                </div>
-                <YamlEditor
-                  v-if="row.config.type == 'yaml'"
-                  :ref="el => setYamlEditorRef(row.config.name, el)"
-                  v-model="form['configurations'][row.config.name]"
-                  class="pb-1"
-                  :error-messages="errors && errors['configurations.' + row.config.name]"
-                  />
-                <va-input
-                  v-if="row.config.type == 'json'"
-                  v-model="form['configurations'][row.config.name]"
-                  immediateValidation
-                  class="pb-1"
-                  />
-                <va-input
-                  v-if="row.config.type == 'password'"
-                  v-model="form['configurations'][row.config.name]"
-                  immediateValidation
-                  type="password"
-                  class="pb-1"
-                  :placeholder="$t('admin.plans.leavePasswordBlank')"
-                  />
-                <va-select
-                  v-if="row.config.type == 'enum'"
-                  v-model="form['configurations'][row.config.name]"
-                  immediateValidation
-                  :options="row.config.options"
-                  value-by="value"
-                  text-by="text"
-                  searchable
-                  >
-                  <template #appendInner>
-                    <va-icon
-                      v-if="canResetToDefault(row.config)"
-                      name="fa-rotate-left"
-                      size="small"
-                      color="primary"
-                      class="cursor-pointer"
-                      role="button"
-                      :title="$t('admin.plans.resetToDefault')"
-                      @click.stop="resetToDefault(row.config)"
-                      />
-                  </template>
-                </va-select>
-                <va-textarea
-                  v-if="row.config.type == 'textarea'"
-                  v-model="form['configurations'][row.config.name]"
-                  immediateValidation
-                  class="full-width"
-                  max-rows="15"
-                  >
-                  <template #appendInner>
-                    <va-icon
-                      v-if="canResetToDefault(row.config)"
-                      name="fa-rotate-left"
-                      size="small"
-                      color="primary"
-                      class="cursor-pointer"
-                      role="button"
-                      :title="$t('admin.plans.resetToDefault')"
-                      @click="resetToDefault(row.config)"
-                      />
-                  </template>
-                </va-textarea>
+                  >{{ $t('admin.plans.resetToDefault') }}</va-button>
                 </div>
                 <va-button
                   v-if="row.removable"
@@ -199,9 +112,9 @@ import { buildRows, newArrayItem, parseArrayConfigName, removalMap } from '@/ser
                   @click="removeConfig(row.config.name)"
                 />
               </div>
-              <div v-if="hasSeparatorAfter(rowIndex)" class="plan-config__separator"></div>
+              <div v-if="hasSeparatorAfter(section.rows, rowIndex)" class="plan-config__separator"></div>
             </template>
-          </div>
+          </section>
 
           <!-- A setting this plan has that the app's version does not -->
           <div v-if="showAddNewConfigOptions" class="plan-config__new">
@@ -265,6 +178,17 @@ import { buildRows, newArrayItem, parseArrayConfigName, removalMap } from '@/ser
       </div>
     </settings-section>
   </div>
+  <va-modal v-model="keepersOpen" hide-default-actions size="small" :title="keepersFor ? $t('admin.plans.keepersTitle', { name: keepersFor.label || keepersFor.name }) : ''">
+    <va-progress-circle v-if="keepersLoading" indeterminate size="small" />
+    <p v-else-if="keepersFailed" class="va-text-danger">{{ $t('admin.plans.keepersFailed') }}</p>
+    <p v-else-if="! keepers.length" class="va-text-secondary">{{ $t('admin.plans.keepersNone') }}</p>
+    <ul v-else class="plan-config__keepers">
+      <li v-for="keeper in keepers" :key="keeper.id">
+        <a :href="keeper.url">{{ keeper.label || '#' + keeper.id }}</a>
+        <va-chip size="small" outline>{{ $t(keeper.kind === 'pin' ? 'admin.plans.keeperPin' : 'admin.plans.keeperInstance') }}</va-chip>
+      </li>
+    </ul>
+  </va-modal>
   <va-modal v-model="showVolumeModal" hide-default-actions size="small" :title="editingVolume ? $t(editingVolume.label) : ''">
     <form v-if="editingVolume" id="planVolumeForm" @submit.prevent="submitVolume">
       <p class="va-text-secondary mb-4">{{ $t('admin.volumes.plan_modal_note') }}</p>
@@ -291,6 +215,14 @@ export default {
     errors: Object,
     app: Object,
     configs: Object,
+    groups: {
+      type: Array,
+      default: () => []
+    },
+    keeping: {
+      type: Object,
+      default: () => ({ apps: 0, own: {} })
+    },
     volumes: {
       type: Array,
       default: () => []
@@ -305,6 +237,13 @@ export default {
     }
 
     return {
+      query: '',
+      onlyPersistent: false,
+      keepersOpen: false,
+      keepersFor: null,
+      keepers: [],
+      keepersLoading: false,
+      keepersFailed: false,
       editingVolume: null,
       showVolumeModal: false,
       volumeForm: useForm({ enabled: null, size: null, storage_class: null, access_mode: null, sizing: null }),
@@ -335,8 +274,8 @@ export default {
         persistent: false
       },
       showAddNewConfigOptions: false,
-      yamlEditorRefs: {},
-      firstInvalidYamlConfig: null,
+      inputRefs: {},
+      firstInvalidConfig: null,
       configTypes: [
         { text: this.$t('admin.plans.configTypes.string'), value: 'string' },
         { text: this.$t('admin.plans.configTypes.int'), value: 'int' },
@@ -353,8 +292,20 @@ export default {
         { value: 'usage', text: this.$t('admin.volumes.sizing_usage') }
       ]
     },
-    rows () {
-      return buildRows(this.configList, this.profileConfigs)
+    // The settings in the groups the instance page uses, each group's own rows (array items among them) in order
+    sections () {
+      const query = this.query.trim().toLowerCase()
+      const visible = Object.entries(this.configList).filter(([, config]) => this.matches(config, query))
+      const titles = Object.fromEntries(this.groups.map(group => [group.id, group.title]))
+      const ids = [...new Set([...this.groups.map(group => group.id), ...visible.map(([, config]) => config.group ?? 'general')])]
+
+      return ids
+        .map(id => ({
+          id,
+          title: titles[id] ?? headline(id),
+          rows: buildRows(Object.fromEntries(visible.filter(([, config]) => (config.group ?? 'general') === id)), this.profileConfigs)
+        }))
+        .filter(section => section.rows.length)
     },
     // Everything the example depends on; a change to it refreshes the preview.
     previewPayload () {
@@ -448,12 +399,44 @@ export default {
     toYaml (values) {
       return stringify(values ?? {})
     },
-    hasSeparatorAfter (rowIndex) {
-      const row = this.rows[rowIndex]
+    hasSeparatorAfter (rows, rowIndex) {
+      const row = rows[rowIndex]
 
-      if (rowIndex === this.rows.length - 1) return false
+      if (rowIndex === rows.length - 1) return false
 
       return row.kind === 'groupEnd' || (row.kind === 'config' && ! row.grouped)
+    },
+    matches (config, query) {
+      if (this.onlyPersistent && ! config.persistent) return false
+      if (! query) return true
+
+      return [config.name, config.label, config.description].some(text => String(text ?? '').toLowerCase().includes(query))
+    },
+    // A setting's own label; an item of a list shows the name of its field, as it is the list's title that names it
+    rowLabel (row) {
+      return row.grouped ? row.label : (row.config.label || row.label)
+    },
+    fieldErrors (name) {
+      return this.errors ? this.errors['configurations.' + name] : undefined
+    },
+    keptBy (name) {
+      return this.keeping.own[name] ?? 0
+    },
+    async showKeepers (config) {
+      this.keepersFor = config
+      this.keepers = []
+      this.keepersFailed = false
+      this.keepersLoading = true
+      this.keepersOpen = true
+
+      try {
+        const { data } = await axios.get('/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/configurations/' + encodeURIComponent(config.name) + '/instances')
+        this.keepers = data
+      } catch {
+        this.keepersFailed = true
+      } finally {
+        this.keepersLoading = false
+      }
     },
     // Defaults are only applied when a config is first created, so a blank value is kept as
     // blank. These let the admin put the default back on any config that differs from it.
@@ -477,24 +460,24 @@ export default {
     resetToDefault (config) {
       this.form.configurations[config.name] = config.default
     },
-    setYamlEditorRef (name, el) {
+    setInputRef (name, el) {
       if (el) {
-        this.yamlEditorRefs[name] = el
+        this.inputRefs[name] = el
       } else {
-        delete this.yamlEditorRefs[name]
+        delete this.inputRefs[name]
       }
     },
     submit () {
-      this.firstInvalidYamlConfig = null
+      this.firstInvalidConfig = null
 
-      for (const [name, editor] of Object.entries(this.yamlEditorRefs)) {
-        if (! editor.applyChanges() && ! this.firstInvalidYamlConfig) {
-          this.firstInvalidYamlConfig = name
+      for (const [name, editor] of Object.entries(this.inputRefs)) {
+        if (! editor.applyChanges() && ! this.firstInvalidConfig) {
+          this.firstInvalidConfig = name
         }
       }
 
-      if (this.firstInvalidYamlConfig) {
-        const el = document.getElementById('config-' + this.firstInvalidYamlConfig)
+      if (this.firstInvalidConfig) {
+        const el = document.getElementById('config-' + this.firstInvalidConfig)
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
         return
       }
@@ -516,7 +499,9 @@ export default {
         name: this.newConfig.name,
         type: this.newConfig.type,
         persistent: this.newConfig.persistent,
-        additional: true
+        additional: true,
+        label: headline(this.newConfig.name),
+        group: this.newConfig.name.includes('-') ? this.newConfig.name.split('-')[0] : 'general'
       }
 
       this.form.additionalConfigs[this.newConfig.name] = {
@@ -771,5 +756,56 @@ export default {
   justify-content: flex-end;
   margin-top: 1rem;
   padding-top: 0.5rem;
+}
+
+.plan-config__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.plan-config__search {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+.plan-config__subgroup {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.plan-config__code {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--va-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.plan-config__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.plan-config__description {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.plan-config__reset {
+  margin-top: 0.25rem;
+}
+
+.plan-config__keepers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 </style>

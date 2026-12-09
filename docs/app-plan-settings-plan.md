@@ -285,6 +285,13 @@ nothing here depends on it. `PlanSettingsForm` keeps the comparison in one place
    both pages; `PlanConfigurations.vue` rebuilt; the add-a-setting modal. `arrayConfigs.ts` keeps its naming
    helpers and loses `buildRows()`. The element ids the browser tests use stay (`#submit`, and the bulk editor's
    `#new-config-name`); the page's own scroll-to-error moves from `config-<name>` to `setting-<name>`.
+   *Built* (first part) in `claude/plan-settings-3-page`: `SettingInput` (one input per type, used by the instance
+   page's Override and by the plan's rows), and the plan's configurations page grouped under the instance page's
+   headings, with each setting's label, description, a "set at activation" chip, search and an activation-only
+   filter, and "N apps keep their own" opening the list of those apps (`GET .../configurations/{name}/instances`).
+   Settings a plan adds get a label and group like the profile's. Not yet built from this slice: `SettingsEditor`
+   with two modes, the instance page's cards for install-time and customer settings as chips (they stay as they are),
+   and the add-a-setting modal (the inline form stays).
 4. **Features on both pages.** `PlanFeatures.vue` and `FeaturesSettings.vue` on `SettingInput` and sections, the
    settings map, the override count and list.
 5. **The other tabs.** Secrets restyled; bulk edit on the plan form and the shared components.

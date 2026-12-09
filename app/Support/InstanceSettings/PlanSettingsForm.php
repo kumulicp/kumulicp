@@ -9,6 +9,8 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -125,6 +127,27 @@ final class PlanSettingsForm
         });
 
         $plan->refresh();
+    }
+
+    /**
+     * The groups the plan's settings fall into, in the order they first appear, with the titles the instance page
+     * gives them, so that the same setting sits under the same heading on both pages.
+     *
+     * @param  array<string, array<string, mixed>>  $configs
+     * @return array<int, array{id: string, title: string}>
+     */
+    public static function groups(array $configs): array
+    {
+        $ids = [];
+
+        foreach ($configs as $config) {
+            $ids[(string) ($config['group'] ?? 'general')] = true;
+        }
+
+        return array_map(fn (string $id) => [
+            'id' => $id,
+            'title' => Lang::has("admin.instance_settings.groups.{$id}") ? __("admin.instance_settings.groups.{$id}") : Str::headline($id),
+        ], array_keys($ids));
     }
 
     /**
