@@ -7,6 +7,7 @@ use App\AppPlan;
 use App\Http\Controllers\Controller;
 use App\Support\ExampleAppInstance;
 use App\Support\Facades\Application as ApplicationFacade;
+use App\Support\InstanceSettings\ConfigurationDefinition;
 use App\Support\InstanceSettings\PlanSettingsForm;
 use App\Support\PlanBreadcrumbs;
 use App\Support\PlanValuesPreview;
@@ -21,7 +22,12 @@ class Configurations extends Controller
         abort_unless($plan->hasFullSettings(), 404);
 
         $configs = ApplicationFacade::configurations($app, $plan, true);
-        $additionalConfigs = $plan->additionalConfigs();
+        // A setting the plan added for itself is given a label and a group like the ones the profile declares
+        $additionalConfigs = array_map(
+            fn (array $config) => ConfigurationDefinition::normalize((string) $config['name'], $config, ConfigurationDefinition::PLAN),
+            $plan->additionalConfigs(),
+        );
+        $configs = array_merge($configs, $additionalConfigs);
 
         return inertia()->render('Admin/Applications/Plans/PlanConfigurations', [
             'app' => [
@@ -36,10 +42,22 @@ class Configurations extends Controller
                 'full_settings' => $plan->hasFullSettings(),
                 'tabs' => $plan->tabs(),
             ],
-            'configs' => array_merge($configs, $additionalConfigs),
+            'configs' => $configs,
+            'groups' => PlanSettingsForm::groups($configs),
+            'keeping' => PlanSettingsForm::keeping($plan, array_keys($configs)),
             'volumes' => PlanVolumes::fields($plan),
             'breadcrumbs' => PlanBreadcrumbs::for($app, $plan),
         ]);
+    }
+
+    // The apps on the plan that keep a value of their own for one setting, for the list beside its count
+    public function instances(Application $app, AppPlan $plan, string $name)
+    {
+        abort_unless($plan->hasFullSettings() && $plan->application_id === $app->id, 404);
+
+        return response()->json(array_map(fn (array $found) => $found + [
+            'url' => route('organizations.app.edit', ['organization' => $found['organization_id'], 'app' => $found['id']]),
+        ], PlanSettingsForm::instances($plan, $name)));
     }
 
     public function updateVolume(Request $request, Application $app, AppPlan $plan, string $volume)

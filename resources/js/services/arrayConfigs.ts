@@ -95,6 +95,10 @@ export function newArrayItem (configs: PlanConfigs, profileConfigs: PlanConfigs,
       persistent: !! template.persistent,
       additional: true
     }
+    // An item reads like the one it is copied from, under the same heading
+    if (template.label !== undefined) config.label = template.label
+    if (template.description !== undefined) config.description = template.description
+    if (template.group !== undefined) config.group = template.group
     if (template.default !== undefined) config.default = template.default
     if (template.options !== undefined) config.options = template.options
 

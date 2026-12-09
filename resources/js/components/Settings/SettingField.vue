@@ -6,69 +6,7 @@
     </div>
 
     <div class="setting-field__body">
-      <template v-if="editing">
-        <va-switch
-          v-if="field.type === 'bool'"
-          :model-value="modelValue"
-          size="small"
-          :label="modelValue ? $t('status.enabled') : $t('status.disabled')"
-          @update:model-value="change"
-          />
-        <va-select
-          v-else-if="field.type === 'enum'"
-          :model-value="modelValue"
-          :options="field.options"
-          value-by="value"
-          text-by="text"
-          searchable
-          :error="!!errors"
-          :error-messages="errors"
-          @update:model-value="change"
-          />
-        <va-input
-          v-else-if="field.type === 'int'"
-          :model-value="modelValue"
-          type="number"
-          :error="!!errors"
-          :error-messages="errors"
-          @update:model-value="change"
-          />
-        <va-input
-          v-else-if="field.type === 'password'"
-          :model-value="modelValue"
-          type="password"
-          :placeholder="$t('admin.instanceSettings.leavePasswordBlank')"
-          :error="!!errors"
-          :error-messages="errors"
-          @update:model-value="change"
-          />
-        <KeyValueEditor
-          v-else-if="field.editor === 'key_value'"
-          :model-value="modelValue"
-          @update:model-value="change"
-          />
-        <YamlEditor
-          v-else-if="field.type === 'yaml'"
-          :model-value="modelValue"
-          :error-messages="errors"
-          @update:model-value="change"
-          />
-        <va-textarea
-          v-else-if="field.type === 'json' || field.type === 'textarea'"
-          :model-value="modelValue"
-          max-rows="15"
-          :error="!!errors"
-          :error-messages="errors"
-          @update:model-value="change"
-          />
-        <va-input
-          v-else
-          :model-value="modelValue"
-          :error="!!errors"
-          :error-messages="errors"
-          @update:model-value="change"
-          />
-      </template>
+      <SettingInput v-if="editing" :field="field" :model-value="modelValue" :errors="errors" @update:model-value="change" />
       <pre v-else-if="isStructured" class="setting-field__structured">{{ structured }}</pre>
       <div v-else class="setting-field__value">
         <span :class="{ 'va-text-secondary': isEmpty }">{{ shown }}</span>
@@ -107,8 +45,7 @@
 import { computed } from 'vue'
 import { stringify } from 'yaml'
 import { useI18n } from 'vue-i18n'
-import KeyValueEditor from './KeyValueEditor.vue'
-import YamlEditor from '@/components/YamlEditor.vue'
+import SettingInput from './SettingInput.vue'
 
 // One configuration: its value and where it comes from, and the pin that overrides it. Nothing is changed until
 // the admin presses Override, and then the value is the pin's. It is v-model of the pin: undefined is no pin.
