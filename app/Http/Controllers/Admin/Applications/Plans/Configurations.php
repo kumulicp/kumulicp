@@ -29,6 +29,13 @@ class Configurations extends Controller
         );
         $configs = array_merge($configs, $additionalConfigs);
 
+        // What the plan says of who may change each of the profile's: its own choice, else the profile's
+        foreach ($configs as $name => $config) {
+            if (empty($config['additional'])) {
+                $configs[$name]['customer_editable'] = ConfigurationDefinition::personalized($config, $plan, (string) $name);
+            }
+        }
+
         return inertia()->render('Admin/Applications/Plans/PlanConfigurations', [
             'app' => [
                 'id' => $app->id,
@@ -117,9 +124,17 @@ class Configurations extends Controller
         $configurations = (array) $request->input('configurations', []);
         $input = (array) $request->input('additionalConfigs', []);
 
-        $validated = $request->validate(PlanSettingsForm::rules($plan, $configurations, $input));
+        $validated = $request->validate(PlanSettingsForm::rules($plan, $configurations, $input) + [
+            'customerEditable' => ['nullable', 'array'],
+            'customerEditable.*' => ['boolean'],
+        ]);
 
-        PlanSettingsForm::apply($plan, (array) Arr::get($validated, 'configurations', []), PlanSettingsForm::additional($plan, $configurations, $input));
+        PlanSettingsForm::apply(
+            $plan,
+            (array) Arr::get($validated, 'configurations', []),
+            PlanSettingsForm::additional($plan, $configurations, $input),
+            PlanSettingsForm::editable($plan, $request->has('customerEditable') ? (array) $request->input('customerEditable') : null),
+        );
 
         return redirect("/admin/apps/{$app->slug}/plans/{$plan->id}/configurations")->with('success', __('admin.applications.plans.configurations_updated', ['plan' => $plan->name]));
     }

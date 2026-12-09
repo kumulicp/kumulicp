@@ -2,6 +2,8 @@
 
 namespace App\Support\InstanceSettings;
 
+use App\AppPlan;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
@@ -48,6 +50,22 @@ final class ConfigurationDefinition
             'secret' => $type === 'password' || (bool) ($raw['secret'] ?? false),
             'origin' => $origin,
         ]);
+    }
+
+    /**
+     * Whether the customer may change a configuration for an app on the plan (docs/app-plan-settings-plan.md, Slice 6):
+     * what the plan chose for it (`customerEditable.<name>`), else what the profile's definition says. A plan that
+     * says nothing leaves it to the profile.
+     *
+     * @param  array<string, mixed>|null  $definition
+     */
+    public static function personalized(?array $definition, ?AppPlan $plan, string $name): bool
+    {
+        $chosen = (array) Arr::get((array) $plan?->settings, 'customerEditable', []);
+
+        return array_key_exists($name, $chosen)
+            ? (bool) $chosen[$name]
+            : (bool) Arr::get((array) $definition, 'personalized', false);
     }
 
     /**

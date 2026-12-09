@@ -92,6 +92,14 @@ import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } f
                     :placeholder="$t('admin.plans.leavePasswordBlank')"
                   />
                   <div v-if="row.config.description" class="plan-config__description va-text-secondary">{{ row.config.description }}</div>
+                  <va-switch
+                    v-if="! row.config.additional"
+                    v-model="form.customerEditable[row.config.name]"
+                    size="small"
+                    class="plan-config__editable"
+                    :label="$t('admin.plans.customerEditable')"
+                    :messages="$t('admin.plans.customerEditableNote')"
+                  />
                   <va-button
                     v-if="canResetToDefault(row.config)"
                     preset="plain"
@@ -255,7 +263,9 @@ export default {
       preview: { status: null, charts: [], instance: null },
       form: useForm({
         configurations: configs,
-        additionalConfigs: {}
+        additionalConfigs: {},
+        // Which of the profile's settings the customer may change on their own page, as the plan has it
+        customerEditable: Object.fromEntries(Object.entries(this.configs).filter(([, config]) => config && ! config.additional).map(([name, config]) => [name, !! config.customer_editable]))
       }),
       newConfig: {
         name: '',
@@ -776,5 +786,9 @@ export default {
 
 .plan-config__reset {
   margin-top: 0.25rem;
+}
+
+.plan-config__editable {
+  margin-top: 0.5rem;
 }
 </style>

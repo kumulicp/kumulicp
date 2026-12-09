@@ -84,6 +84,31 @@ final class PlanSettingsForm
     }
 
     /**
+     * What the plan keeps of which settings the customer may change: the names of the profile the request gives a
+     * choice for that differs from the profile's own, so that a plan that agrees with the profile holds nothing and
+     * follows it. A name the profile does not declare is not one a plan decides; null (no choices sent) is no change.
+     *
+     * @param  array<string, mixed>|null  $input  by name
+     * @return array<string, bool>|null
+     */
+    public static function editable(AppPlan $plan, ?array $input): ?array
+    {
+        if ($input === null) {
+            return null;
+        }
+
+        $kept = [];
+
+        foreach (self::declared($plan) as $name => $definition) {
+            if (array_key_exists($name, $input) && (bool) $input[$name] !== (bool) $definition['personalized']) {
+                $kept[$name] = (bool) $input[$name];
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
      * What the plan's configurations are with these values: the form's, as their type keeps them. A name the form leaves
      * out keeps what the plan holds, else its default, and a password left blank is not changed.
      *
@@ -113,16 +138,17 @@ final class PlanSettingsForm
      *
      * @param  array<string, mixed>  $given  validated values, by name
      * @param  array<string, array<string, mixed>>  $additional  what `additional()` gives
+     * @param  array<string, bool>|null  $editable  what `editable()` gives; null leaves the plan's choices as they are
      */
-    public static function apply(AppPlan $plan, array $given, array $additional): void
+    public static function apply(AppPlan $plan, array $given, array $additional, ?array $editable = null): void
     {
-        DB::transaction(function () use ($plan, $given, $additional) {
+        DB::transaction(function () use ($plan, $given, $additional, $editable) {
             $stored = AppPlan::query()->whereKey($plan->getKey())->lockForUpdate()->first() ?? $plan;
 
-            $stored->updateSettings([
+            $stored->updateSettings(array_merge([
                 'configurations' => self::values($stored, $given, $additional),
                 'additionalConfigs' => $additional,
-            ]);
+            ], $editable === null ? [] : ['customerEditable' => $editable]));
             $stored->save();
         });
 

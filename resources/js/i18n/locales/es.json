@@ -766,6 +766,8 @@
       "keeperInstance": "El valor propio de la app",
       "featureKeepOwn": "{n} app tiene el suyo | {n} apps tienen el suyo",
       "featureKeepersTitle": "Apps que reemplazan {name}",
+      "customerEditable": "Los clientes pueden cambiarla",
+      "customerEditableNote": "El cliente la ve en su propia página. La anulación de un administrador sigue prevaleciendo.",
       "keepersNone": "Ninguna app conserva su propio valor de esta configuración.",
       "keepersFailed": "No se pudo cargar la lista.",
       "addArrayItem": "Agregar {name}",
