@@ -216,8 +216,6 @@
       "fromPlugin": "From the plugin",
       "notDeclared": "Not declared",
       "goingAway": "Going away",
-      "jsonTitle": "Advanced: the settings as JSON",
-      "jsonNote": "Only what an admin may change is here. The system's keys, the customer's and the release's name are kept as they are. Overrides of a feature are made here until the features have a section of their own.",
       "keyName": "Name",
       "keyValue": "Value",
       "leavePasswordBlank": "Leave blank to keep it as it is",

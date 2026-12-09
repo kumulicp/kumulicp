@@ -508,7 +508,7 @@ class SharedAppsTest extends TestCase
             ->where('shared_app.urls.plan_configurations', "/admin/apps/{$shared->application->slug}/plans/{$shared->plan_id}/configurations")
             ->where('shared_app.urls.plan_secrets', "/admin/apps/{$shared->application->slug}/plans/{$shared->plan_id}/secrets"));
         $this->actingAs($admin)->get("{$instance}/edit")->assertRedirect($show)->assertSessionHas('error');
-        $this->actingAs($admin)->put($instance, ['settings' => '{}'])->assertRedirect($show)->assertSessionHas('error');
+        $this->actingAs($admin)->put($instance, [])->assertRedirect($show)->assertSessionHas('error');
         $this->assertNull($shared->refresh()->settings);
 
         $shared->status = 'activating';
