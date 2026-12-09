@@ -9,6 +9,8 @@ use App\Organization;
 use App\Server;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings as SettingsFacade;
+use App\Support\InstanceSettings\ConfigurationDefinition;
+use App\Support\InstanceSettings\FeatureSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -290,7 +292,7 @@ class BulkEdit extends Controller
                     'input' => $feature->input,
                     'value' => $feature->name,
                     'description' => $feature->description,
-                    'settings' => $feature->admin_settings(),
+                    'settings' => FeatureSettings::schema((array) $feature->admin_settings()),
                 ];
             }),
             'breadcrumbs' => $this->breadcrumbs($app),
@@ -330,7 +332,11 @@ class BulkEdit extends Controller
 
         $formatted_plans = $plans->map(function ($plan) use ($app) {
             $configs = ApplicationFacade::configurations($app, $plan, true);
-            $additional_configs = $plan->additionalConfigs();
+            // What a plan adds for itself is given a label and a group like the profile's, as on the plan's own page
+            $additional_configs = array_map(
+                fn (array $config) => ConfigurationDefinition::normalize((string) $config['name'], $config, ConfigurationDefinition::PLAN),
+                $plan->additionalConfigs(),
+            );
 
             return [
                 'id' => $plan->id,
@@ -347,6 +353,7 @@ class BulkEdit extends Controller
             'plans' => $formatted_plans,
             'plan_ids' => $plan_ids,
             'config_schema' => $config_schema,
+            'groups' => PlanSettingsForm::groups($config_schema),
             'breadcrumbs' => $this->breadcrumbs($app),
         ]);
     }

@@ -300,6 +300,10 @@ nothing here depends on it. `PlanSettingsForm` keeps the comparison in one place
    page says how many apps on the plan override each feature, and lists them (`GET .../features/{name}/instances`,
    in the same `KeepersModal` the configurations page uses). The bulk editor still reads `admin_settings()` as it was.
 5. **The other tabs.** Secrets restyled; bulk edit on the plan form and the shared components.
+   *Built* in `claude/plan-settings-5-tabs`: the Secrets tab on the same section and row layout as the other tabs, and
+   the bulk editor's configurations in the plan page's groups with `SettingInput` in each cell, as its features now
+   do (a feature's settings show in the bulk editor whichever way the feature declares them; they were skipped for
+   the usual map form). The bulk editor was already on `PlanSettingsForm` from slice 2.
 6. **Plan-level control.** "Customers can change this", then (after the audit) "fixed for every app".
 7. **Profiles.** Labels, descriptions and groups where the table is wrong; the detector's groups; the page for
    plugin authors.

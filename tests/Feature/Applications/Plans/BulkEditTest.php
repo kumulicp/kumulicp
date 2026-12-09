@@ -48,6 +48,21 @@ it('renders bulk edit configurations page for admin', function () {
     $response->assertStatus(200);
 });
 
+it('gives the bulk editor\'s configurations a label and a group, with the group titles', function () {
+    foreach ([$this->plan1, $this->plan2] as $plan) {
+        $plan->updateSettings(['additionalConfigs' => ['site-url' => ['name' => 'site-url', 'type' => 'string', 'persistent' => false]]]);
+        $plan->save();
+    }
+
+    $this->actingAs($this->user)->get(
+        "/admin/apps/{$this->demoApp->slug}/plans/bulk-edit/configurations?plans[]={$this->plan1->id}&plans[]={$this->plan2->id}"
+    )->assertInertia(fn ($page) => $page
+        ->where('config_schema.site-url.label', 'Site Url')
+        ->where('config_schema.site-url.group', 'site')
+        ->where('groups', fn ($groups) => collect($groups)->pluck('id')->contains('site'))
+    );
+});
+
 it('redirects guest from bulk edit settings page', function () {
     $response = $this->get("/admin/apps/{$this->demoApp->slug}/plans/bulk-edit/edit?plans[]={$this->plan1->id}");
 
