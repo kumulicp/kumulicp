@@ -51,6 +51,7 @@ import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } f
             </va-input>
             <va-switch v-model="onlyPersistent" size="small" :label="$t('admin.plans.onlyActivationSettings')" />
           </div>
+          <p class="plan-config__note va-text-secondary">{{ $t('admin.plans.customerEditableNote') }}</p>
           <p v-if="! sections.length" class="va-text-secondary">{{ $t('admin.plans.noSettingsMatch') }}</p>
 
           <section v-for="section in sections" :key="section.id" :id="'plan-group-' + section.id" class="plan-config">
@@ -92,13 +93,11 @@ import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } f
                     :placeholder="$t('admin.plans.leavePasswordBlank')"
                   />
                   <div v-if="row.config.description" class="plan-config__description va-text-secondary">{{ row.config.description }}</div>
-                  <va-switch
+                  <va-checkbox
                     v-if="! row.config.additional"
                     v-model="form.customerEditable[row.config.name]"
-                    size="small"
                     class="plan-config__editable"
                     :label="$t('admin.plans.customerEditable')"
-                    :messages="$t('admin.plans.customerEditableNote')"
                   />
                   <va-button
                     v-if="canResetToDefault(row.config)"
@@ -661,8 +660,18 @@ export default {
   overflow-wrap: anywhere;
 }
 
+/* Stacked, so a switch for the value and the checkbox under it never share a line */
 .plan-config__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
   min-width: 0;
+}
+
+.plan-config__field > :deep(.va-switch),
+.plan-config__field > :deep(.va-checkbox),
+.plan-config__field > .plan-config__reset {
+  align-self: flex-start;
 }
 
 .plan-config__field :deep(.va-input-wrapper),
@@ -780,15 +789,15 @@ export default {
 }
 
 .plan-config__description {
-  margin-top: 0.25rem;
   font-size: 0.8125rem;
 }
 
-.plan-config__reset {
-  margin-top: 0.25rem;
+.plan-config__note {
+  margin-bottom: 0.25rem;
+  font-size: 0.8125rem;
 }
 
 .plan-config__editable {
-  margin-top: 0.5rem;
+  font-size: 0.8125rem;
 }
 </style>

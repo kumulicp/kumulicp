@@ -767,7 +767,7 @@
       "featureKeepOwn": "{n} app tiene el suyo | {n} apps tienen el suyo",
       "featureKeepersTitle": "Apps que reemplazan {name}",
       "customerEditable": "Los clientes pueden cambiarla",
-      "customerEditableNote": "El cliente la ve en su propia página. La anulación de un administrador sigue prevaleciendo.",
+      "customerEditableNote": "Las configuraciones marcadas con \"Los clientes pueden cambiarla\" aparecen en la página de la aplicación del cliente. La anulación de un administrador en una aplicación sigue prevaleciendo.",
       "keepersNone": "Ninguna app conserva su propio valor de esta configuración.",
       "keepersFailed": "No se pudo cargar la lista.",
       "addArrayItem": "Agregar {name}",
