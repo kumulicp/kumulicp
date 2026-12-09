@@ -909,6 +909,8 @@
       "not_enabled": "Este volumen está desactivado.",
       "size_label": "Tamaño",
       "claim_size_label": "Tamaño del reclamo",
+      "used_label": "Usado",
+      "measured_at": "medido {time}",
       "quota_value": "{size} Gi, del almacenamiento del plan",
       "edit_defaults": "Editar valores predeterminados",
       "plan_note": "Lo que recibe una aplicación de este plan cuando no dice nada. Una aplicación que ya usa un volumen conserva sus ajustes.",

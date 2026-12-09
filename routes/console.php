@@ -9,6 +9,7 @@ use App\Console\Calls\DeleteBackups;
 use App\Console\Calls\DispatchTasks;
 use App\Console\Calls\ExpiredSubscriptionsCheck;
 use App\Console\Calls\MaintainTicketDeliveries;
+use App\Console\Calls\CheckVolumeUsage;
 use App\Console\Calls\NextcloudStorageChecks;
 use App\Console\Calls\NotifyBillingManagers;
 use App\Console\Calls\PruneOrgUserRegistrations;
@@ -47,6 +48,8 @@ Schedule::call(fn () => app(VersionTestRunner::class)->syncProvisioning())->name
 Schedule::call(new RecurringBackups)->everyMinute();
 Schedule::call(new UpdateTransferStatus)->everyMinute()->when(fn () => Toggle::active('domain-registrar'));
 Schedule::call(new NextcloudStorageChecks)->daily();
+// How full each app's volumes are, for the admin's page (docs/volume-sizing-plan.md). One call a node.
+Schedule::call(new CheckVolumeUsage)->name('check-volume-usage')->everyFifteenMinutes()->withoutOverlapping(10)->onOneServer();
 Schedule::command('catalog:sync')->daily()->withoutOverlapping()->when(fn () => Toggle::active('helmforge'));
 Schedule::call(new ActivateBackup)->everyMinute();
 Schedule::call(new DeleteBackups)->everyMinute();

@@ -907,6 +907,8 @@
       "not_enabled": "This volume is off.",
       "size_label": "Size",
       "claim_size_label": "Claim's size",
+      "used_label": "Used",
+      "measured_at": "measured {time}",
       "quota_value": "{size} Gi, from the plan's storage",
       "edit_defaults": "Edit defaults",
       "plan_note": "What an app on this plan gets when it says nothing itself. An app already using a volume keeps the settings it has.",
