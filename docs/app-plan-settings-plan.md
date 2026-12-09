@@ -294,6 +294,11 @@ nothing here depends on it. `PlanSettingsForm` keeps the comparison in one place
    and the add-a-setting modal (the inline form stays).
 4. **Features on both pages.** `PlanFeatures.vue` and `FeaturesSettings.vue` on `SettingInput` and sections, the
    settings map, the override count and list.
+   *Built* in `claude/plan-settings-4-features`: `FeatureSettings::schema()` turns a feature's `admin_settings()`
+   (a map or a list, with the type as an input's or as a configuration's) into one shape that both pages read, so the
+   plan's page and the app's override show a feature's settings with the same `SettingInput`. The plan's features
+   page says how many apps on the plan override each feature, and lists them (`GET .../features/{name}/instances`,
+   in the same `KeepersModal` the configurations page uses). The bulk editor still reads `admin_settings()` as it was.
 5. **The other tabs.** Secrets restyled; bulk edit on the plan form and the shared components.
 6. **Plan-level control.** "Customers can change this", then (after the audit) "fixed for every app".
 7. **Profiles.** Labels, descriptions and groups where the table is wrong; the detector's groups; the page for

@@ -43,22 +43,10 @@
                     class="mb-2"
                     @update:model-value="value => setStatus(feature, value)"
                     />
-                  <template v-for="[key, definition] in Object.entries(feature.schema || {})" :key="key">
-                    <va-switch
-                      v-if="definition.type === 'bool'"
-                      v-model="editing[feature.name].settings[key]"
-                      :label="definition.label || key"
-                      class="mb-2"
-                      />
-                    <va-input
-                      v-else
-                      v-model="editing[feature.name].settings[key]"
-                      :type="definition.secret ? 'password' : (definition.type === 'int' ? 'number' : 'text')"
-                      :label="definition.label || key"
-                      :placeholder="definition.secret ? $t('admin.instanceSettings.leavePasswordBlank') : ''"
-                      class="mb-2"
-                      />
-                  </template>
+                  <div v-for="[key, definition] in Object.entries(feature.schema || {})" :key="key" class="mb-2">
+                    <div class="features-settings__label">{{ definition.label || key }}</div>
+                    <SettingInput v-model="editing[feature.name].settings[key]" :field="definition" />
+                  </div>
                   <va-alert v-if="$page.props.errors.status || $page.props.errors.settings" color="danger" class="mb-2" dense>
                     {{ $page.props.errors.status || $page.props.errors.settings }}
                   </va-alert>
@@ -95,6 +83,7 @@
 import { reactive, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { useI18n } from 'vue-i18n'
+import SettingInput from './SettingInput.vue'
 
 // What the plan says of each feature, what the app has, and an admin's override of the plan for this app. An override
 // is a choice made for one app, so it is applied one feature at a time, and is followed up as the customer's choice is.
@@ -152,6 +141,12 @@ function reset (feature) {
 </script>
 
 <style scoped>
+.features-settings__label {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .features-settings__side {
   align-items: flex-end;
   gap: 0.5rem;

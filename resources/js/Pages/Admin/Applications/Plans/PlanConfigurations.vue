@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
 import SettingInput from '@/components/Settings/SettingInput.vue'
+import KeepersModal from '@/components/Settings/KeepersModal.vue'
 import VolumeCard from '@/components/VolumeCard.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
 import { useForm } from '@inertiajs/vue3'
@@ -178,17 +179,7 @@ import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } f
       </div>
     </settings-section>
   </div>
-  <va-modal v-model="keepersOpen" hide-default-actions size="small" :title="keepersFor ? $t('admin.plans.keepersTitle', { name: keepersFor.label || keepersFor.name }) : ''">
-    <va-progress-circle v-if="keepersLoading" indeterminate size="small" />
-    <p v-else-if="keepersFailed" class="va-text-danger">{{ $t('admin.plans.keepersFailed') }}</p>
-    <p v-else-if="! keepers.length" class="va-text-secondary">{{ $t('admin.plans.keepersNone') }}</p>
-    <ul v-else class="plan-config__keepers">
-      <li v-for="keeper in keepers" :key="keeper.id">
-        <a :href="keeper.url">{{ keeper.label || '#' + keeper.id }}</a>
-        <va-chip size="small" outline>{{ $t(keeper.kind === 'pin' ? 'admin.plans.keeperPin' : 'admin.plans.keeperInstance') }}</va-chip>
-      </li>
-    </ul>
-  </va-modal>
+  <KeepersModal v-model="keepersOpen" :title="keepersFor ? $t('admin.plans.keepersTitle', { name: keepersFor.label || keepersFor.name }) : ''" :url="keepersUrl" />
   <va-modal v-model="showVolumeModal" hide-default-actions size="small" :title="editingVolume ? $t(editingVolume.label) : ''">
     <form v-if="editingVolume" id="planVolumeForm" @submit.prevent="submitVolume">
       <p class="va-text-secondary mb-4">{{ $t('admin.volumes.plan_modal_note') }}</p>
@@ -241,9 +232,7 @@ export default {
       onlyPersistent: false,
       keepersOpen: false,
       keepersFor: null,
-      keepers: [],
-      keepersLoading: false,
-      keepersFailed: false,
+      keepersUrl: '',
       editingVolume: null,
       showVolumeModal: false,
       volumeForm: useForm({ enabled: null, size: null, storage_class: null, access_mode: null, sizing: null }),
@@ -422,21 +411,10 @@ export default {
     keptBy (name) {
       return this.keeping.own[name] ?? 0
     },
-    async showKeepers (config) {
+    showKeepers (config) {
       this.keepersFor = config
-      this.keepers = []
-      this.keepersFailed = false
-      this.keepersLoading = true
+      this.keepersUrl = '/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/configurations/' + encodeURIComponent(config.name) + '/instances'
       this.keepersOpen = true
-
-      try {
-        const { data } = await axios.get('/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/configurations/' + encodeURIComponent(config.name) + '/instances')
-        this.keepers = data
-      } catch {
-        this.keepersFailed = true
-      } finally {
-        this.keepersLoading = false
-      }
     },
     // Defaults are only applied when a config is first created, so a blank value is kept as
     // blank. These let the admin put the default back on any config that differs from it.
@@ -798,14 +776,5 @@ export default {
 
 .plan-config__reset {
   margin-top: 0.25rem;
-}
-
-.plan-config__keepers {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 </style>

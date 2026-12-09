@@ -762,6 +762,8 @@
       "keepersTitle": "Apps with their own {name}",
       "keeperPin": "Pinned by an admin",
       "keeperInstance": "The app's own value",
+      "featureKeepOwn": "{n} app has its own setting | {n} apps have their own",
+      "featureKeepersTitle": "Apps that override {name}",
       "keepersNone": "No app keeps its own value of this setting.",
       "keepersFailed": "The list could not be loaded.",
       "addArrayItem": "Add {name}",

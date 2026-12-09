@@ -7,6 +7,7 @@ use App\AppPlan;
 use App\Http\Controllers\Controller;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings as SettingsFacade;
+use App\Support\InstanceSettings\FeatureSettings;
 use App\Support\PlanBreadcrumbs;
 use Illuminate\Http\Request;
 
@@ -44,11 +45,22 @@ class Features extends Controller
                     'input' => $feature->input,
                     'value' => $feature->name,
                     'description' => $feature->description,
-                    'settings' => $feature->admin_settings(),
+                    'settings' => FeatureSettings::schema((array) $feature->admin_settings()),
                 ];
             }),
+            'overriding' => FeatureSettings::overriding($plan),
             'breadcrumbs' => PlanBreadcrumbs::for($app, $plan),
         ]);
+    }
+
+    // The apps on the plan that have their own say on one feature, for the list beside its count
+    public function instances(Application $app, AppPlan $plan, string $name)
+    {
+        abort_unless($plan->hasFullSettings() && $plan->application_id === $app->id, 404);
+
+        return response()->json(array_map(fn (array $found) => $found + [
+            'url' => route('organizations.app.edit', ['organization' => $found['organization_id'], 'app' => $found['id']]),
+        ], FeatureSettings::instances($plan, $name)));
     }
 
     public function update(Request $request, Application $app, AppPlan $plan)

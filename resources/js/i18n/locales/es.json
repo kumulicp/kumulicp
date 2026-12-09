@@ -764,6 +764,8 @@
       "keepersTitle": "Apps con su propio valor de {name}",
       "keeperPin": "Fijado por un administrador",
       "keeperInstance": "El valor propio de la app",
+      "featureKeepOwn": "{n} app tiene el suyo | {n} apps tienen el suyo",
+      "featureKeepersTitle": "Apps que reemplazan {name}",
       "keepersNone": "Ninguna app conserva su propio valor de esta configuración.",
       "keepersFailed": "No se pudo cargar la lista.",
       "addArrayItem": "Agregar {name}",
