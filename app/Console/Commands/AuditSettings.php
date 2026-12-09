@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\InstanceSettings\PlanSettingsAudit;
 use App\Support\InstanceSettings\SettingsAudit;
 use Illuminate\Console\Command;
 
@@ -12,9 +13,16 @@ use Illuminate\Console\Command;
  */
 class AuditSettings extends Command
 {
-    protected $signature = 'settings:audit {--json : Print the whole report as JSON}';
+    protected $signature = 'settings:audit {--plans : Report what the app plans hold of the configurations instead} {--json : Print the whole report as JSON}';
 
     protected $description = 'Report what the app instances keep in their settings: unknown keys, values nothing reads, ignored overrides (read only)';
+
+    /** What each finding of the plans' report is, in the order they are printed */
+    private const PLAN_FINDINGS = [
+        'undeclared' => 'Values a plan holds for a name that neither its profile nor the plan declares',
+        'refused_names' => 'Settings a plan adds under a name it should not have: the profile\'s, a reserved one, or one that is not a name',
+        'kept' => 'Settings the apps on a plan keep a value of their own for (a pin, or the instance\'s own value), so a change to the plan does not reach them',
+    ];
 
     /** What each finding is, in the order they are printed */
     private const FINDINGS = [
@@ -31,6 +39,10 @@ class AuditSettings extends Command
 
     public function handle(): int
     {
+        if ($this->option('plans')) {
+            return $this->plans();
+        }
+
         $report = (new SettingsAudit)->run();
 
         if ($this->option('json')) {
@@ -62,6 +74,37 @@ class AuditSettings extends Command
 
             $this->newLine();
             $this->components->twoColumnDetail($label, $found['count'].(isset($found['instances']) ? " in {$found['instances']} instances" : ''));
+
+            foreach ($found['examples'] as $example) {
+                $this->line("    {$example}");
+            }
+        }
+
+        return self::SUCCESS;
+    }
+
+    private function plans(): int
+    {
+        $report = (new PlanSettingsAudit)->run();
+
+        if ($this->option('json')) {
+            $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+            return self::SUCCESS;
+        }
+
+        $this->components->info("{$report['plans']} plans read".($report['profile_unavailable'] ? ", {$report['profile_unavailable']} of them with no profile to say what their configurations are" : ''));
+
+        $this->components->twoColumnDetail('<fg=gray>Values the profiles declare</>', '<fg=gray>stored</>');
+        $this->components->twoColumnDetail('the profile\'s default', (string) $report['values']['default']);
+        $this->components->twoColumnDetail('changed from the default', (string) $report['values']['changed']);
+        $this->components->twoColumnDetail('not stored yet', (string) $report['values']['unstored']);
+
+        foreach (self::PLAN_FINDINGS as $finding => $label) {
+            $found = $report[$finding];
+
+            $this->newLine();
+            $this->components->twoColumnDetail($label, (string) $found['count']);
 
             foreach ($found['examples'] as $example) {
                 $this->line("    {$example}");
