@@ -3,6 +3,8 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
 import SettingsFooter from '@/components/SettingsFooter.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
+import SettingInput from '@/components/Settings/SettingInput.vue'
+import KeepersModal from '@/components/Settings/KeepersModal.vue'
 import { useForm } from '@inertiajs/vue3'
 import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
 
@@ -23,6 +25,11 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
       :title="feature.label"
       :description="feature.description"
     >
+      <template v-if="overriding.own[feature.value]" #actions>
+        <va-chip size="small" outline color="primary" class="cursor-pointer" role="button" tabindex="0" @click="showOverriding(feature)" @keyup.enter="showOverriding(feature)">
+          {{ $t('admin.plans.featureKeepOwn', overriding.own[feature.value]) }}
+        </va-chip>
+      </template>
       <va-select
         v-model="form['features'][feature.value]['status']"
         :options="feature_options"
@@ -33,17 +40,15 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
         text-by="text"
         />
       <template v-if="features[feature.value]['settings']">
-        <va-input
-          v-for="(setting, settingIndex) in feature.settings"
-          :key="settingIndex"
-          v-model="form['features'][feature.value]['settings'][setting.name]"
-          immediateValidation
-          :label="setting.label"
-          :type="setting.secret ? 'password' : 'text'"
-          :autocomplete="setting.secret ? 'new-password' : undefined"
-          :placeholder="setting.secret && plan.settings.features[feature.value]?.secrets_set?.[setting.name] ? $t('admin.plans.secretValueSet') : ''"
-          class="full-width"
-        />
+        <div v-for="setting in Object.values(feature.settings)" :key="setting.name" class="plan-feature__setting">
+          <label class="plan-feature__label" :for="'feature-' + feature.value + '-' + setting.name">{{ setting.label }}</label>
+          <SettingInput
+            :id="'feature-' + feature.value + '-' + setting.name"
+            v-model="form['features'][feature.value]['settings'][setting.name]"
+            :field="setting"
+            :placeholder="setting.secret && plan.settings.features[feature.value]?.secrets_set?.[setting.name] ? $t('admin.plans.secretValueSet') : ''"
+          />
+        </div>
       </template>
       <!-- Billing is for the plans organizations subscribe to -->
       <template v-if="!plan.hidden">
@@ -87,6 +92,7 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
       <va-button type="submit" id="submit" :disabled="form.processing" :loading="form.processing">{{ $t('common.update') }}</va-button>
     </settings-footer>
   </form>
+  <KeepersModal v-model="overridingOpen" :title="overridingFor ? $t('admin.plans.featureKeepersTitle', { name: overridingFor.label }) : ''" :url="overridingUrl" />
 </template>
 
 <script lang="ts">
@@ -99,6 +105,10 @@ export default {
     errors: Object,
     app: Object,
     features: Object,
+    overriding: {
+      type: Object,
+      default: () => ({ apps: 0, own: {} })
+    },
     enabled_currencies: {
       type: Array,
       default: () => ['USD']
@@ -114,6 +124,9 @@ export default {
     }
 
     return {
+      overridingOpen: false,
+      overridingFor: null,
+      overridingUrl: '',
       feature_options: [
         { text: this.$t('status.disabled'), value: 'disabled' },
         { text: this.$t('status.enabled'), value: 'enabled' },
@@ -129,9 +142,27 @@ export default {
     }
   },
   methods: {
+    showOverriding (feature: any) {
+      this.overridingFor = feature
+      this.overridingUrl = '/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/features/' + encodeURIComponent(feature.value) + '/instances'
+      this.overridingOpen = true
+    },
     currencySymbol (code: string) {
       return currencyByCode(code)?.symbol ?? code
     }
   }
 }
 </script>
+
+<style scoped>
+.plan-feature__setting {
+  margin-bottom: 0.75rem;
+}
+
+.plan-feature__label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+</style>

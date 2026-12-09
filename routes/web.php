@@ -75,6 +75,7 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         Route::get('unarchive', 'Admin\Applications\Plans@unarchive')->name('app.plans.unarchive');
                         Route::get('features', 'Admin\Applications\Plans\Features@edit')->name('app.plans.features.edit');
                         Route::put('features', 'Admin\Applications\Plans\Features@update')->name('app.plans.features.update');
+                        Route::get('features/{name}/instances', 'Admin\Applications\Plans\Features@instances')->name('app.plans.features.instances')->where('name', '[A-Za-z0-9_.-]+');
                         Route::get('configurations', 'Admin\Applications\Plans\Configurations@edit')->name('app.plans.configurations.edit');
                         Route::put('configurations', 'Admin\Applications\Plans\Configurations@update')->name('app.plans.configurations.update');
                         Route::get('configurations/{name}/instances', 'Admin\Applications\Plans\Configurations@instances')->name('app.plans.configurations.instances')->where('name', '[A-Za-z][A-Za-z0-9_.-]*');

@@ -301,7 +301,7 @@ final class InstanceSettingsForm
             $stored = (array) $app_instance->setting("features.{$name}");
             $overridden = ($stored['override'] ?? false) === true;
             $secrets = $feature['class']->secretSettings();
-            $schema = (array) $feature['class']->admin_settings();
+            $schema = FeatureSettings::schema((array) $feature['class']->admin_settings());
             // Only what an admin can give it: the rest (the feature's auto settings, worked out per app) is not theirs
             // to send back, and applyOverride() turns away a setting the feature does not declare
             $settings = Arr::only((array) ($overridden ? Arr::get($stored, 'settings') : $feature['settings']), array_keys($schema));
