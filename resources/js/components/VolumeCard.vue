@@ -21,6 +21,7 @@ interface Volume {
   usage_problem?: string | null
   guaranteed_gi?: number | null
   pending_size?: number | null
+  growth_problem?: string | null
   ceiling_gi?: number | null
 }
 
@@ -66,7 +67,7 @@ defineProps<{
           <dt>{{ $t('admin.volumes.claim') }}</dt>
           <dd>{{ volume.effective.claim || $t('admin.volumes.none') }}</dd>
         </template>
-        <template v-if="volume.effective.claim && volume.claim_capacity !== null && volume.claim_capacity !== undefined">
+        <template v-if="volume.claim_capacity !== null && volume.claim_capacity !== undefined">
           <dt>{{ $t('admin.volumes.claim_size_label') }}</dt>
           <dd>{{ volume.claim_capacity }} Gi</dd>
         </template>
@@ -83,6 +84,9 @@ defineProps<{
       <p v-else class="va-text-secondary">{{ $t('admin.volumes.not_enabled') }}</p>
       <va-alert v-if="volume.effective.claim && volume.claim_problem" color="warning" class="mt-3">
         {{ volume.claim_problem }}
+      </va-alert>
+      <va-alert v-if="volume.effective.enabled && volume.growth_problem" color="danger" class="mt-3">
+        {{ volume.growth_problem }}
       </va-alert>
       <va-alert v-if="volume.effective.enabled && volume.pending_size" color="info" class="mt-3">
         {{ $t('admin.volumes.pending_size', { size: volume.pending_size }) }}

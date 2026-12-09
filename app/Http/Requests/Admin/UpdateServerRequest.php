@@ -25,6 +25,7 @@ class UpdateServerRequest extends FormRequest
             'internal_address' => 'string|required',
             'ca_cert' => 'nullable|string',
             'settings' => 'array|nullable',
+            'settings.volume_sizing' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\Volumes\VolumeRules::SIZINGS)],
             'default_backup_server' => 'nullable|exists:servers,id',
             'is_backup_server' => 'nullable|boolean',
             // Which app servers can reach it. A database server has to say, as that can't be told from the

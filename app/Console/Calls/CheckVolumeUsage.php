@@ -6,6 +6,8 @@ use App\AppInstance;
 use App\Integrations\ServerManagers\Kubernetes\API\ClaimGrowth;
 use App\Integrations\ServerManagers\Kubernetes\API\VolumeClaims;
 use App\Integrations\ServerManagers\Kubernetes\API\VolumeUsage;
+use App\Notifications\VolumeGrowthStuck;
+use App\Organization;
 use App\Server;
 use App\Support\Facades\Application;
 use App\Support\SettingsSnapshot;
@@ -153,18 +155,55 @@ class CheckVolumeUsage
             }
 
             $found = $growth->find($claim, $namespace);
-            $target = $found === null ? null : $sizing->target($used, (int) ClaimGrowth::requested($found), $floor, $ceiling);
+            $provisioned = $found === null ? 0 : (int) ClaimGrowth::requested($found);
+            $target = $found === null ? null : $sizing->target($used, $provisioned, $floor, $ceiling);
+            $problem = null;
 
-            if ($target === null) {
-                continue;
+            if ($target !== null) {
+                // What a release is given is kept first, so that one that comes before the claim is grown is not asked
+                // to make it smaller, which a claim can't be; and put back when the cluster does not take the size
+                $before = SettingsSnapshot::apply($app_instance, ["volumes.{$name}.size" => $target]);
+
+                if (! $growth->resize($app_instance, $name, $claim, $target, $namespace)) {
+                    SettingsSnapshot::restore($app_instance, $before);
+                    $problem = 'refused';
+                }
+            } elseif ($found !== null && $sizing->low($used, $provisioned)) {
+                // Low on space, and what the subscription allows is what it has
+                $problem = 'at_ceiling';
             }
 
-            // What a release is given is kept first, so that one that comes before the claim is grown is not asked
-            // to make it smaller, which a claim can't be; and put back when the cluster does not take the size
-            $before = SettingsSnapshot::apply($app_instance, ["volumes.{$name}.size" => $target]);
+            $this->stuck($app_instance, $name, $problem, $provisioned);
+        }
+    }
 
-            if (! $growth->resize($app_instance, $name, $claim, $target, $namespace)) {
-                SettingsSnapshot::restore($app_instance, $before);
+    /**
+     * Keeps whether a volume that is low on space could not be grown, and says so to the admins when it first
+     * could not, or could not for another reason: not on every check, which is every 15 minutes.
+     */
+    private function stuck(AppInstance $app_instance, string $name, ?string $problem, int $provisioned): void
+    {
+        $path = "volumes.{$name}.".ClaimGrowth::GROWTH_PROBLEM;
+        $before = $app_instance->setting($path);
+
+        // The claim's size, for a volume the chart made, which no release has looked at
+        $capacity = $provisioned > 0 && ! $app_instance->setting("volumes.{$name}.claim") && $app_instance->setting("volumes.{$name}.".ClaimGrowth::CAPACITY) !== $provisioned;
+
+        if ($before === $problem && ! $capacity) {
+            return;
+        }
+
+        SettingsSnapshot::apply($app_instance, [
+            $path => $problem,
+            ...($capacity ? ["volumes.{$name}.".ClaimGrowth::CAPACITY => $provisioned] : []),
+        ]);
+
+        if ($problem !== null && $problem !== $before) {
+            try {
+                Organization::where('type', 'superaccount')->first()?->notifyAdmins(new VolumeGrowthStuck($app_instance, $name, $problem));
+            } catch (Throwable $exception) {
+                // A notification that can't be sent must not stop the others being looked at
+                report($exception);
             }
         }
     }

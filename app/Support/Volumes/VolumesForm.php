@@ -34,6 +34,15 @@ final class VolumesForm
     }
 
     /**
+     * How a volume that follows the quota is sized can be changed while it is in use, when the app is not being
+     * worked on: it changes what the next release gives it, and does not touch the claim as it is.
+     */
+    public static function canChangeSizing(AppInstance $app_instance, Volume $volume): bool
+    {
+        return $volume->followsQuota() && $volume->enabled() && $app_instance->status === 'active';
+    }
+
+    /**
      * Why the claim can't be given to the app, or null when it can: it has to be there, in the app's namespace on
      * its web server, and bound, else the next release leaves the app's pod waiting for it.
      */
@@ -90,6 +99,7 @@ final class VolumesForm
             'takes_claim' => $volume->takesClaim(),
             'locked' => self::locked($volume),
             'can_change_claim' => self::canChangeClaim($app_instance, $volume),
+            'can_change_sizing' => self::canChangeSizing($app_instance, $volume),
             // Blank follows the plan
             'own' => Arr::only(Arr::get($settings, "volumes.{$name}", []), ['enabled', 'size', 'storage_class', 'access_mode', 'sizing']),
             'effective' => [
@@ -101,6 +111,7 @@ final class VolumesForm
                 'sizing' => $volume->followsQuota() ? $volume->sizing() : null,
             ],
             // What the next release makes the volume, when the subscription has grown since the last one
+            'growth_problem' => self::growthProblem($settings, $name, $ceiling),
             'pending_size' => $behind[$name] ?? null,
             'guaranteed_gi' => $volume->followsQuota() ? $guaranteed : null,
             'ceiling_gi' => $volume->followsQuota() ? $ceiling : null,
@@ -113,6 +124,26 @@ final class VolumesForm
             'usage_problem' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::USAGE_PROBLEM),
             'access_modes' => VolumeRules::ACCESS_MODES,
         ])->values()->all();
+    }
+
+    /**
+     * Why a volume that is low on space was not grown, as the admin reads it.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    private static function growthProblem(array $settings, string $name, int $ceiling): ?string
+    {
+        $code = Arr::get($settings, "volumes.{$name}.".ClaimGrowth::GROWTH_PROBLEM);
+
+        if (! in_array($code, ['at_ceiling', 'refused'], true)) {
+            return null;
+        }
+
+        return __("admin.volumes.growth_{$code}", [
+            'used' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::USED, '?'),
+            'size' => Arr::get($settings, "volumes.{$name}.".ClaimGrowth::CAPACITY, '?'),
+            'ceiling' => $ceiling,
+        ]);
     }
 
     /**

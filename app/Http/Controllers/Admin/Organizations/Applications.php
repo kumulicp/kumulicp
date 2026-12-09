@@ -403,6 +403,25 @@ class Applications extends Controller
         return redirect($edit)->with('success', __('admin.volumes.updated', ['app' => $app->label]));
     }
 
+    public function updateVolumeSizing(Request $request, Organization $organization, AppInstance $app, string $volume)
+    {
+        [$volumes, $found, $redirect] = $this->volumeFor($organization, $app, $volume);
+
+        if ($redirect) {
+            return $redirect;
+        }
+
+        $edit = "/admin/organizations/{$organization->id}/apps/{$app->id}/edit";
+
+        if (! VolumesForm::canChangeSizing($app, $found)) {
+            return redirect($edit)->with('error', __('admin.volumes.sizing_not_allowed'));
+        }
+
+        $volumes->assign($volume, ['sizing' => $request->validate(['sizing' => VolumeRules::sizingRules()])['sizing'] ?? null]);
+
+        return redirect($edit)->with('success', __('admin.volumes.updated', ['app' => $app->label]));
+    }
+
     /**
      * @return array{0: Volumes, 1: Volume|null, 2: mixed}
      */
