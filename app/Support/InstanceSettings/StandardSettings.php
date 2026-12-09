@@ -23,12 +23,17 @@ final class StandardSettings
         '/^resources-/' => 'resources',
         '/^ingress-/' => 'ingress',
         '/^(oidc-|ldap-|enable-sso$)/' => 'signin',
-        '/-mail-smtp-|^mail-/' => 'mail',
+        '/-mail-smtp-|^([a-z]+-)?mail-/' => 'mail',
         '/(Probe|^probe)-/' => 'probes',
         '/^persistence-/' => 'storage',
         '/^image-/' => 'image',
+        '/^[a-z]+-php-/' => 'php',
+        '/^preview-/' => 'preview',
         '/^(redis|mariadb)$|^externalDatabase-/' => 'services',
     ];
+
+    /** Names an app puts its own name in front of, that are the same setting in every app that has it */
+    private const ALIASES = ['/^(nextcloud|civicrm|wordpress)-(mail|php)-/' => '$2-'];
 
     public static function group(string $name): ?string
     {
@@ -53,8 +58,20 @@ final class StandardSettings
 
     private static function string(string $name, string $part): ?string
     {
-        $key = "admin.standard_settings.names.{$name}.{$part}";
+        foreach ([$name, self::alias($name)] as $candidate) {
+            $key = "admin.standard_settings.names.{$candidate}.{$part}";
 
-        return Lang::has($key) ? __($key) : null;
+            if (Lang::has($key)) {
+                return __($key);
+            }
+        }
+
+        return null;
+    }
+
+    /** The name without the app's own name in front of it, which says what every app means by it */
+    private static function alias(string $name): string
+    {
+        return (string) preg_replace(array_keys(self::ALIASES), array_values(self::ALIASES), $name);
     }
 }

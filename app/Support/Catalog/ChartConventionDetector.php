@@ -52,7 +52,7 @@ class ChartConventionDetector
         if ($convention['replicas']) {
             $replicas = Arr::get($defaults, $convention['replicas']);
 
-            $configs[] = $this->config('replicaCount', 'int', is_int($replicas) ? $replicas : 1, 'integer|required|min:0');
+            $configs[] = $this->config('replicaCount', 'int', is_int($replicas) ? $replicas : 1, 'integer|required|min:0', 'scaling');
         }
 
         if ($convention['resources']) {
@@ -60,23 +60,24 @@ class ChartConventionDetector
                 foreach (['cpu', 'memory'] as $resource) {
                     $value = Arr::get($defaults, "{$convention['resources']}.$kind.$resource");
 
-                    $configs[] = $this->config("resources-$kind-$resource", 'string', is_scalar($value) ? (string) $value : '', 'nullable|string');
+                    $configs[] = $this->config("resources-$kind-$resource", 'string', is_scalar($value) ? (string) $value : '', 'nullable|string', 'resources');
                 }
             }
         }
 
         if ($convention['ingress']) {
-            $configs[] = $this->config('ingress-enabled', 'bool', true, 'nullable|boolean');
-            $configs[] = $this->config('ingress-tls', 'bool', false, 'nullable|boolean');
-            $configs[] = $this->config('ingress-annotation-cluster_issuer', 'string', 'letsencrypt-production', 'nullable|string');
-            $configs[] = $this->config('ingress-annotation-traefik_middlewares', 'string', 'https-redirect@kubernetescrd', 'nullable|string');
+            $configs[] = $this->config('ingress-enabled', 'bool', true, 'nullable|boolean', 'ingress');
+            $configs[] = $this->config('ingress-tls', 'bool', false, 'nullable|boolean', 'ingress');
+            $configs[] = $this->config('ingress-annotation-cluster_issuer', 'string', 'letsencrypt-production', 'nullable|string', 'ingress');
+            $configs[] = $this->config('ingress-annotation-traefik_middlewares', 'string', 'https-redirect@kubernetescrd', 'nullable|string', 'ingress');
         }
 
         // Same keyed-by-name shape as AppProfile::$configurations
         return collect($configs)->keyBy('name')->all();
     }
 
-    private function config(string $name, string $type, mixed $default, string $validations, bool $persistent = false): array
+    // The detector knows which concern of the chart each setting is for, so it says so: the group the pages put it in
+    private function config(string $name, string $type, mixed $default, string $validations, string $group, bool $persistent = false): array
     {
         return [
             'name' => $name,
@@ -84,6 +85,7 @@ class ChartConventionDetector
             'persistent' => $persistent,
             'default' => $default,
             'validations' => $validations,
+            'group' => $group,
         ];
     }
 

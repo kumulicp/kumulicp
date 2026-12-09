@@ -110,3 +110,13 @@ it('builds plan options only for the supported concerns, defaulted from the char
     expect($configs['resources-limits-memory']['default'])->toBe('2Gi');
     expect($configs['replicaCount']['default'])->toBe(1);
 });
+
+it('says which group of the pages each setting it builds belongs to', function () {
+    $detector = new ChartConventionDetector;
+    $configs = $detector->configurations($detector->detect(groupedChartDefaults()), groupedChartDefaults());
+
+    expect($configs['replicaCount']['group'])->toBe('scaling')
+        ->and($configs['resources-limits-memory']['group'])->toBe('resources')
+        ->and($configs['ingress-tls']['group'])->toBe('ingress')
+        ->and(collect($configs)->every(fn ($config) => ($config['group'] ?? '') !== ''))->toBeTrue();
+});

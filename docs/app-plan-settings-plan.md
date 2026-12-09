@@ -312,6 +312,12 @@ nothing here depends on it. `PlanSettingsForm` keeps the comparison in one place
    own flag. "Fixed for every app" is not built: it waits on open question 1.
 7. **Profiles.** Labels, descriptions and groups where the table is wrong; the detector's groups; the page for
    plugin authors.
+   *Built* in `claude/plan-settings-7-profiles`: the standard table covers what the built-in apps and plugins share
+   (the scheduled job, the health checks, sign-in, mail and PHP settings, with an app's own name in front read as the
+   shared setting), and the app-specific names an admin cannot guess (`preview-*`, `imaginary-*`, `metrics-*`) have a
+   label and description in both languages. They are in the same table rather than on each profile, since a profile's
+   static `$configurations` cannot be translated. The detector says the group of what it builds. The page for plugin
+   authors is `docs/declaring-app-settings.md`.
 
 0 and 1 are safe alone. 2 is the only one that can change what is stored (how JSON is decoded), with the proof. 3 needs
 #361 merged. 4 needs #347/#349 merged. 6 is decisions as much as code.
