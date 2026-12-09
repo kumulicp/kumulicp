@@ -517,6 +517,12 @@ class SharedAppsTest extends TestCase
         $this->actingAs($admin)->get($show)->assertInertia(fn ($inertia) => $inertia
             ->where('shared_app.urls.edit', "{$instance}/edit")
             ->where('shared_app.urls.helm_values', "{$instance}/helm-values")
+            // The app instance's edit page changes all of the plan from here on
+            ->where('shared_app.urls.plan', null)
+            ->where('shared_app.urls.plan_edit', null)
+            ->where('shared_app.urls.plan_features', null)
+            ->where('shared_app.urls.plan_configurations', null)
+            ->where('shared_app.urls.plan_secrets', "/admin/apps/{$shared->application->slug}/plans/{$shared->plan_id}/secrets")
             ->where('shared_app.setup', null));
         $this->actingAs($admin)->get("{$instance}/edit")->assertOk();
     }
