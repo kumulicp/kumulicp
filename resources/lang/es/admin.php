@@ -564,10 +564,96 @@ return [
             'general' => 'General',
             'install' => 'Al instalar',
             'customer' => 'Editables por el cliente',
+            'scaling' => 'Escalado',
+            'resources' => 'Recursos',
+            'ingress' => 'Ingress',
+            'signin' => 'Inicio de sesión',
+            'mail' => 'Correo',
+            'cronjob' => 'Tareas programadas',
+            'probes' => 'Comprobaciones de estado',
+            'storage' => 'Almacenamiento',
+            'image' => 'Imagen',
+            'services' => 'Servicios',
         ],
         'blurbs' => [
             'install' => 'Se fijan al activar la aplicación. El plan ya no los cambia.',
             'customer' => 'El cliente puede cambiarlos desde su propia página. Una sustitución aquí tiene prioridad sobre la suya.',
+        ],
+    ],
+    'standard_settings' => [
+        'names' => [
+            'replicaCount' => [
+                'label' => 'Réplicas',
+                'description' => 'Cuántas copias de la aplicación se ejecutan a la vez.',
+            ],
+            'updateStrategy-type' => [
+                'label' => 'Estrategia de actualización',
+                'description' => 'Cómo una versión nueva reemplaza a la que se ejecuta: Recreate detiene primero las copias anteriores, RollingUpdate las reemplaza una a una.',
+            ],
+            'hpa-enabled' => [
+                'label' => 'Autoescalado',
+                'description' => 'Si el número de réplicas sigue a la carga.',
+            ],
+            'hpa-minPods' => [
+                'label' => 'Réplicas mínimas',
+                'description' => 'Las menos copias que el autoescalado mantiene en ejecución.',
+            ],
+            'hpa-maxPods' => [
+                'label' => 'Réplicas máximas',
+                'description' => 'Las más copias que el autoescalado puede iniciar.',
+            ],
+            'hpa-cputhreshold' => [
+                'label' => 'Umbral de CPU',
+                'description' => 'El uso de CPU por encima del cual el autoescalado añade una copia.',
+            ],
+            'resources-requests-cpu' => [
+                'label' => 'CPU solicitada',
+                'description' => 'La CPU que se garantiza a la aplicación. Por ejemplo, 250m es un cuarto de núcleo.',
+            ],
+            'resources-requests-memory' => [
+                'label' => 'Memoria solicitada',
+                'description' => 'La memoria que se garantiza a la aplicación. Por ejemplo, 256Mi.',
+            ],
+            'resources-limits-cpu' => [
+                'label' => 'Límite de CPU',
+                'description' => 'La máxima CPU que puede usar la aplicación antes de que se la ralentice.',
+            ],
+            'resources-limits-memory' => [
+                'label' => 'Límite de memoria',
+                'description' => 'La máxima memoria que puede usar la aplicación antes de que se reinicie.',
+            ],
+            'ingress-enabled' => [
+                'label' => 'Ingress',
+                'description' => 'Si se puede acceder a la aplicación desde fuera del clúster en su dominio.',
+            ],
+            'ingress-tls' => [
+                'label' => 'HTTPS',
+                'description' => 'Si la aplicación se sirve por TLS en su dominio.',
+            ],
+            'ingress-annotation-cluster_issuer' => [
+                'label' => 'Emisor de certificados',
+                'description' => 'El emisor de cert-manager que firma el certificado del dominio.',
+            ],
+            'ingress-annotation-traefik_middlewares' => [
+                'label' => 'Middlewares de Traefik',
+                'description' => 'Los middlewares que Traefik aplica a las solicitudes, por ejemplo la redirección a HTTPS.',
+            ],
+            'image-pullPolicy' => [
+                'label' => 'Política de descarga de la imagen',
+                'description' => 'Cuándo el clúster vuelve a descargar la imagen: IfNotPresent, Always o Never.',
+            ],
+            'enable-sso' => [
+                'label' => 'Inicio de sesión único',
+                'description' => 'Si las personas inician sesión en la aplicación con su cuenta del panel de control.',
+            ],
+            'mariadb' => [
+                'label' => 'Base de datos (MariaDB)',
+                'description' => 'Los ajustes de la MariaDB que se instala con la aplicación. Se fijan al activar la aplicación.',
+            ],
+            'redis' => [
+                'label' => 'Caché (Redis)',
+                'description' => 'Los ajustes del Redis que se instala con la aplicación. Se fijan al activar la aplicación.',
+            ],
         ],
     ],
 ];

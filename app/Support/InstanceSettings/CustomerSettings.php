@@ -5,7 +5,6 @@ namespace App\Support\InstanceSettings;
 use App\AppInstance;
 use App\Support\Facades\Application;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 
 /**
  * The configurations of an app that the customer may change on their page (docs/instance-settings-plan.md, Slice 5):
@@ -28,16 +27,17 @@ final class CustomerSettings
 
         foreach (self::declared($app_instance) as $name => $definition) {
             $setting = SettingValue::for($app_instance, $name);
-            $type = (string) ($definition['type'] ?? 'string');
+            $type = $definition['type'];
             $pinned = $setting->layers[SettingValue::PIN] !== null;
             // What they would have if they held no value of their own
             $without = $setting->layers[SettingValue::PLAN] ?? $setting->layers[SettingValue::PROFILE];
 
             $fields[] = [
                 'name' => $name,
-                'label' => $definition['label'] ?? Str::headline($name),
+                'label' => $definition['label'],
+                'description' => $definition['description'],
                 'type' => $type,
-                'options' => $definition['options'] ?? null,
+                'options' => $definition['options'],
                 'value' => self::shown($type, $setting->value),
                 // An admin overrode it for this app: it is not the customer's to change
                 'locked' => $pinned,
@@ -82,7 +82,7 @@ final class CustomerSettings
                 continue;
             }
 
-            $cast = InstanceSettingsForm::cast($definition, $value);
+            $cast = ConfigurationDefinition::cast($definition, $value);
 
             if (($definition['type'] ?? null) !== 'password' && self::same($cast, $setting->value)) {
                 continue;
@@ -117,7 +117,7 @@ final class CustomerSettings
 
         foreach (Application::profileFor($app_instance)->configurations() as $name => $definition) {
             if (Arr::get((array) $definition, 'personalized', false)) {
-                $declared[(string) $name] = (array) $definition;
+                $declared[(string) $name] = ConfigurationDefinition::normalize((string) $name, (array) $definition);
             }
         }
 
