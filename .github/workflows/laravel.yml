@@ -12,7 +12,7 @@ jobs:
     env:
       TELESCOPE_ENABLED: false
     steps:
-    - uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122
+    - uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0
       with:
         php-version: '8.4'
         ini-values: memory_limit=512M
