@@ -69,7 +69,7 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122
+      - uses: shivammathur/setup-php@5ce7e2e576dd15b63ab967b972e95cf477a3a6a0
         with:
           php-version: '8.4'
           ini-values: memory_limit=512M
@@ -127,7 +127,7 @@ jobs:
           echo "asset=${ASSET}" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60  # v3.0.5
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
           generate_release_notes: true
