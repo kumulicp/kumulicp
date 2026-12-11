@@ -518,6 +518,9 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
         });
     });
 
+    // The organization every list is narrowed to, for a user whose organization has suborganizations
+    Route::post('organization-filter', 'Account\OrganizationFilter@update')->name('organization-filter.update');
+
     Route::prefix('discover')->group(function () {
         Route::get('', 'Account\Discover@index')->name('discover.apps');
         Route::prefix('{app:slug}')->group(function () {

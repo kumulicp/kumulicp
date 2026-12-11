@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import EntityTile from '@/components/EntityTile.vue'
 import ListSearch from '@/components/ListSearch.vue'
+import OrganizationFilterControl from '@/components/OrganizationFilterControl.vue'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, useForm } from '@inertiajs/vue3'
 
@@ -18,6 +19,7 @@ import { Link, useForm } from '@inertiajs/vue3'
       icon="groups"
     >
       <template #actions>
+        <organization-filter-control :selected="organization_filter" />
         <list-search v-if="groups.length > 0" v-model="search" />
         <va-button v-if="$page.props.auth.status !== 'deactivated'" id="addGroup" icon="add" @click="showAddGroup = !showAddGroup">{{ $t('organization.groups.createGroup') }}</va-button>
       </template>
@@ -134,6 +136,7 @@ export default {
   props: {
     categories: Object,
     multiple_orgs: Boolean,
+    organization_filter: Number,
     errors: Object
   },
   data () {

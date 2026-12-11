@@ -1755,6 +1755,14 @@
       "approve": "Aprobar",
       "reject": "Rechazar"
     },
+    "filter": {
+      "all": "Todas las organizaciones",
+      "button": "Filtrar por organización",
+      "title": "¿Qué organización desea ver?",
+      "message": "Todas las páginas muestran solo esta organización hasta que la cambie.",
+      "apply": "Aplicar",
+      "suborganization": "Suborganización"
+    },
     "discover": {
       "activate": "Activar",
       "activateParentApp": "Activa {name} aquí",

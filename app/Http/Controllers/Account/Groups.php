@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Rules\GroupNameNotUsed;
+use App\Services\Organization\OrganizationFilter;
 use App\Support\AccountManager\GroupCatalog;
 use App\Support\AccountManager\GroupManager;
 use App\Support\Facades\AccountManager;
@@ -15,15 +16,21 @@ use Illuminate\Support\Facades\Validator;
 
 class Groups extends Controller
 {
-    public function index()
+    public function index(Request $request, OrganizationFilter $filter)
     {
         Gate::authorize('active');
 
         $organization = Organization::account();
 
+        // Narrowed to one organization by the filter, or the page's own filter, when there is one
+        $in_scope = $filter->ids($request->user(), $request);
+
         // A parent sees, and manages, its suborganizations' groups along with its own
         $categories = GroupCatalog::tag(AccountManager::groups()->all(), $organization);
-        foreach ($organization->suborganizations as $suborganization) {
+        if (! in_array($organization->id, $in_scope)) {
+            $categories = array_map(fn (array $category) => array_merge($category, ['groups' => []]), $categories);
+        }
+        foreach ($organization->suborganizations->whereIn('id', $in_scope) as $suborganization) {
             $categories = GroupCatalog::merge(
                 $categories,
                 GroupCatalog::tag(AccountManager::account($suborganization)->groups()->all(), $suborganization)
@@ -33,6 +40,7 @@ class Groups extends Controller
         return inertia('Organization/Groups/GroupsList', [
             'categories' => $categories,
             'multiple_orgs' => $organization->suborganizations->isNotEmpty(),
+            'organization_filter' => $filter->page($request->user(), $request)?->id,
         ]);
     }
 
