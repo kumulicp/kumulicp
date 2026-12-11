@@ -9,6 +9,7 @@ use App\Services\AdditionalStorageService;
 use App\Support\AccountManager\GroupManager;
 use App\Support\Facades\Organization;
 use App\User as UserModel;
+use Illuminate\Support\Collection;
 
 class Group extends GroupManager
 {
@@ -63,37 +64,57 @@ class Group extends GroupManager
         })->values();
     }
 
+    /**
+     * The group's managers become exactly these. Someone who is no longer a manager stays a member, until
+     * updateMembers() says otherwise.
+     */
     public function updateManagers(array $managers)
     {
-        $members = $this->group->members()->get();
-        $this->group->members()->detach($members);
-        foreach ($managers as $manager) {
-            $user = UserModel::where('username', $manager)->first();
-            if (! $user || ! $this->belongsToGroupOrganization($user)) {
-                continue;
-            }
-            if ($member = $this->group->members()->where('user_id', $user->id)->first()) {
-                if ($member->pivot->role === 'member') {
-                    $member->pivot->role = 'manager';
-                    $member->pivot->save();
-                }
-            } else {
-                $this->group->members()->attach($user, ['role' => 'manager']);
+        $wanted = $this->usersThatBelong($managers);
+
+        foreach ($this->group->members()->get() as $member) {
+            if ($member->pivot->role === 'manager' && ! $wanted->has($member->id)) {
+                $this->group->members()->updateExistingPivot($member->id, ['role' => 'member']);
             }
         }
+
+        $this->group->members()->syncWithoutDetaching(
+            $wanted->mapWithKeys(fn (UserModel $user) => [$user->id => ['role' => 'manager']])->all()
+        );
+
+        $this->group->unsetRelation('members');
     }
 
+    /**
+     * The group's members become exactly these, and its managers, who are always members. Anyone else is
+     * removed, as with the LDAP driver.
+     */
     public function updateMembers(array $members)
     {
-        foreach ($members as $member) {
-            $user = UserModel::where('username', $member)->first();
-            if (! $user || ! $this->belongsToGroupOrganization($user)) {
-                continue;
-            }
-            if (! $this->group->members()->where('user_id', $user->id)->first()) {
-                $this->group->members()->attach($user, ['role' => 'member']);
-            }
-        }
+        $wanted = $this->usersThatBelong($members)->keys();
+        $current = $this->group->members()->get();
+
+        $keep = $wanted->merge($current->filter(fn ($member) => $member->pivot->role === 'manager')->pluck('id'))->unique();
+
+        $this->group->members()->detach($current->pluck('id')->diff($keep)->all());
+
+        // Someone already in the group keeps the role they have
+        $this->group->members()->syncWithoutDetaching(
+            $keep->diff($current->pluck('id'))->mapWithKeys(fn ($id) => [$id => ['role' => 'member']])->all()
+        );
+
+        $this->group->unsetRelation('members');
+    }
+
+    /**
+     * @param  array<int, string>  $usernames
+     * @return Collection<int, UserModel> The users that exist and belong to the group's organization, by id
+     */
+    private function usersThatBelong(array $usernames)
+    {
+        return UserModel::whereIn('username', $usernames)->get()
+            ->filter(fn (UserModel $user) => $this->belongsToGroupOrganization($user))
+            ->keyBy('id');
     }
 
     /**

@@ -33,3 +33,54 @@ it('skips a nonexistent username without throwing', function () {
     expect($group->members()->all())->toBeEmpty()
         ->and($group->managerNames()->all())->toBeEmpty();
 });
+
+function groupMember(string $username): User
+{
+    return User::factory()->create(['username' => $username, 'organization_id' => 1]);
+}
+
+it('makes the managers and members exactly the lists it is given', function () {
+    groupMember('ann');
+    groupMember('bob');
+    groupMember('cat');
+    $group = AccountManager::accounts()->groups()->add(['name' => 'replace-group', 'category' => 'others']);
+
+    $group->updateManagers(['ann']);
+    $group->updateMembers(['bob', 'cat']);
+
+    $group = AccountManager::groups()->find('replace-group');
+    expect($group->managerNames()->values()->all())->toBe(['ann'])
+        ->and($group->members()->values()->sort()->all())->toBe(['bob', 'cat']);
+
+    // cat leaves, and ann stops managing but is still wanted as a member
+    $group->updateManagers([]);
+    $group->updateMembers(['ann', 'bob']);
+
+    $group = AccountManager::groups()->find('replace-group');
+    expect($group->managerNames()->all())->toBeEmpty()
+        ->and($group->members()->values()->sort()->values()->all())->toBe(['ann', 'bob']);
+});
+
+it('keeps a manager in the group when the members are replaced', function () {
+    groupMember('ann');
+    groupMember('bob');
+    $group = AccountManager::accounts()->groups()->add(['name' => 'manager-stays-group', 'category' => 'others']);
+    $group->updateManagers(['ann']);
+    $group->updateMembers(['bob']);
+
+    $group->updateMembers([]);
+
+    $group = AccountManager::groups()->find('manager-stays-group');
+    expect($group->managerNames()->values()->all())->toBe(['ann'])
+        ->and($group->members()->all())->toBeEmpty();
+});
+
+it('does not turn a manager into a member when the members are listed again', function () {
+    groupMember('ann');
+    $group = AccountManager::accounts()->groups()->add(['name' => 'role-kept-group', 'category' => 'others']);
+    $group->updateManagers(['ann']);
+
+    $group->updateMembers(['ann']);
+
+    expect(AccountManager::groups()->find('role-kept-group')->managerNames()->values()->all())->toBe(['ann']);
+});
