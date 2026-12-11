@@ -356,6 +356,19 @@ class AppProfile
         return $this;
     }
 
+    /**
+     * Declares more of the capabilities this app supports (see compatibilityCatalog()), for a
+     * module that wires the app up for something its own profile does not, e.g. 'openid' for SSO.
+     *
+     * @return $this
+     */
+    public function addCompatibility(string ...$flags)
+    {
+        $this->compatibility = array_values(array_unique(array_merge($this->compatibility, $flags)));
+
+        return $this;
+    }
+
     public function addEnvVars($env_vars)
     {
         if (class_exists($env_vars)) {
