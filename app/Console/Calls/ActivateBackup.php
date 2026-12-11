@@ -18,7 +18,10 @@ class ActivateBackup
             if (! Backup::driverExists($backup->org_server)) {
                 $backup->status = 'no_driver';
                 $backup->save();
+
+                continue;
             }
+
             try {
                 if ($backup_server = Backup::connect($backup)) {
                     $response = null;
@@ -31,8 +34,14 @@ class ActivateBackup
                         $response = $backup_server->restore($backup, $backup_server);
                     }
 
-                    $backup->job_id = $response['job_id'];
+                    $backup->job_id = $response['job_id'] ?? null;
                     $backup->status = $response['status'];
+
+                    // A driver that finished before returning has nothing to call back about
+                    if ($backup->status === 'completed' && ! $backup->completed_at) {
+                        $backup->completed_at = now();
+                    }
+
                     $backup->save();
                 } else {
                     $backup->status = 'no_backup_driver';

@@ -141,3 +141,28 @@ it('keeps a full run intact when multiple app instances share one scheduled run'
         }
     }
 });
+
+it('marks a backup deleted when its driver removed it before returning', function () {
+    $organization = Organization::factory()->create();
+    $server = Server::factory()->create();
+
+    $recurringBackup = RecurringBackup::create([
+        'server_id' => $server->id,
+        'organization_id' => $organization->id,
+        'delete_after' => 0,
+        'delete_interval' => 'backups',
+        'status' => 'active',
+        'time' => '00:00',
+    ]);
+
+    $backup = makeCompletedBackup($organization, $recurringBackup, now()->subDays(1));
+
+    Backup::shouldReceive('connect')->once()->andReturnSelf();
+    Backup::shouldReceive('delete')->once()->andReturn(['job_id' => '', 'status' => 'deleted']);
+
+    (new DeleteBackups)();
+    (new DeleteBackups)();
+
+    expect($backup->fresh()->status)->toBe('deleted');
+    expect($backup->fresh()->deleted_at)->not->toBeNull();
+});

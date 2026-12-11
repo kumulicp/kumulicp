@@ -55,8 +55,17 @@ class DeleteBackups
 
                     $response = $backup_interface->delete();
 
-                    $backup->job_id = $response['job_id'];
-                    $backup->status = 'deleting';
+                    $backup->job_id = $response['job_id'] ?? null;
+
+                    // A driver that removed the backup before returning says so; one that handed the removal to
+                    // another service leaves it deleting, to be marked deleted by that service's callback
+                    if (($response['status'] ?? null) === 'deleted') {
+                        $backup->status = 'deleted';
+                        $backup->deleted_at = now();
+                    } else {
+                        $backup->status = 'deleting';
+                    }
+
                     $backup->save();
                 } catch (\Throwable $e) {
                     report($e);

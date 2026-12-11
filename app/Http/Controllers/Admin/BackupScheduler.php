@@ -135,27 +135,38 @@ class BackupScheduler extends Controller
         $application_type = 'application_'.$server->type.'s';
         $scheduled = 0;
 
+        $application_id = $validated['application'] ?? null;
+        $organization_id = $validated['organization'] ?? null;
+
         foreach ($server->org_servers as $org_server) {
+            // Narrowed to one organization, when asked
+            if ($organization_id && $org_server->organization_id != $organization_id) {
+                continue;
+            }
+
             foreach ($org_server->$application_type as $app_instance) {
-                if (! array_key_exists('application', $validated) || $app_instance->application_id != $validated['application']) {
-                    $backup_server = AppFacade::instance($app_instance)->backupServer($server->type);
-
-                    // An app whose backup server has no driver is left out, and counted below
-                    if (! Backup::driverExists($backup_server->get())) {
-                        continue;
-                    }
-
-                    Backup::schedule(
-                        $backup_schedule,
-                        organization: $org_server->organization,
-                        org_server: $backup_server->get(),
-                        app_instance: $app_instance,
-                        type: $server->type,
-                        delete_after: $validated['keep_for'],
-                        scheduled_at: $scheduled_at,
-                    );
-                    $scheduled++;
+                // Narrowed to one application, when asked
+                if ($application_id && $app_instance->application_id != $application_id) {
+                    continue;
                 }
+
+                $backup_server = AppFacade::instance($app_instance)->backupServer($server->type);
+
+                // An app whose backup server has no driver is left out, and counted below
+                if (! Backup::driverExists($backup_server->get())) {
+                    continue;
+                }
+
+                Backup::schedule(
+                    $backup_schedule,
+                    organization: $org_server->organization,
+                    org_server: $backup_server->get(),
+                    app_instance: $app_instance,
+                    type: $server->type,
+                    delete_after: $validated['keep_for'],
+                    scheduled_at: $scheduled_at,
+                );
+                $scheduled++;
             }
         }
 

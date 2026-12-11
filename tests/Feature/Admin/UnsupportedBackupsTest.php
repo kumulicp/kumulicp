@@ -1,6 +1,7 @@
 <?php
 
 use App\AppInstance;
+use App\Application;
 use App\BackupSchedule;
 use App\Console\Calls\RecurringBackups;
 use App\Exceptions\NoBackupDriverException;
@@ -225,4 +226,51 @@ it('skips an app whose backup server has no driver without stopping the run', fu
     expect($recurring->refresh()->last_scheduled_at)->not->toBeNull()
         ->and(BackupSchedule::count())->toBe(1)
         ->and(OrgBackup::count())->toBe(0);
+});
+
+it('narrows a server-wide backup to the chosen application', function () {
+    [$app, $server] = appOnDatabaseServer($this->organization, 'app_database');
+
+    // Another application: nothing on the server matches, so nothing is scheduled
+    $other = Application::factory()->create();
+    $this->actingAs($this->admin)
+        ->post('/admin/server/backup_scheduler', scheduleFields([
+            'server' => $server->id,
+            'application' => $other->id,
+        ]))
+        ->assertSessionHas('error');
+
+    expect(OrgBackup::count())->toBe(0)->and(BackupSchedule::count())->toBe(0);
+
+    $this->actingAs($this->admin)
+        ->post('/admin/server/backup_scheduler', scheduleFields([
+            'server' => $server->id,
+            'application' => $app->application_id,
+        ]))
+        ->assertSessionHas('success');
+
+    expect(OrgBackup::count())->toBe(1);
+});
+
+it('narrows a server-wide backup to the chosen organization', function () {
+    [, $server] = appOnDatabaseServer($this->organization, 'app_database');
+    $other = Organization::factory()->create();
+
+    $this->actingAs($this->admin)
+        ->post('/admin/server/backup_scheduler', scheduleFields([
+            'server' => $server->id,
+            'organization' => $other->id,
+        ]))
+        ->assertSessionHas('error');
+
+    expect(OrgBackup::count())->toBe(0);
+
+    $this->actingAs($this->admin)
+        ->post('/admin/server/backup_scheduler', scheduleFields([
+            'server' => $server->id,
+            'organization' => $this->organization->id,
+        ]))
+        ->assertSessionHas('success');
+
+    expect(OrgBackup::count())->toBe(1);
 });

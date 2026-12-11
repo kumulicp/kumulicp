@@ -141,6 +141,12 @@ class BackupInterface implements BackupServerTargetContract
 
     public function delete()
     {
+        // The file is removed by the time this returns, so there is nothing for a callback to confirm
         Storage::disk(config('filesystems.app_backup'))->delete($this->backup->backup_name);
+
+        return [
+            'job_id' => '',
+            'status' => 'deleted',
+        ];
     }
 }
