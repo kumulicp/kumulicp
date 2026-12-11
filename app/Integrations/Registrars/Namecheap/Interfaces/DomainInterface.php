@@ -3,10 +3,13 @@
 namespace App\Integrations\Registrars\Namecheap\Interfaces;
 
 use App\Contracts\Registrar\RegistrarDomainContract;
+use App\Exceptions\DomainRegistrationException;
+use App\Exceptions\RegistrarUnavailableException;
 use App\Integrations\Registrars\Namecheap\API\Domains;
 use App\Integrations\Registrars\Namecheap\API\DomainsDns;
 use App\Integrations\Registrars\Namecheap\API\DomainsTransfer;
 use App\Integrations\Registrars\Namecheap\Helpers\DnsHosts;
+use App\Integrations\Registrars\Namecheap\Namecheap;
 use App\Support\Domains\DomainManager;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -58,15 +61,17 @@ class DomainInterface extends DomainManager implements RegistrarDomainContract
 
     public function renew(int $years): array
     {
+        // What it costs is worked out before anything is charged to the registrar, and is the total for the term
+        $price = $this->pricing()->renewPrice($years);
+
         $domains = new Domains($this->domain->organization);
         $renew = $domains->renew($this->domain, $years);
 
-        $price = $this->pricing()->renewPrice($years) * $years;
+        // The caller invoices what is returned, so a renewal the registrar did not do has to stop here
+        $this->ensureDone($domains, (bool) Arr::get($renew ?? [], 'Renew', false), 'renewal_failed');
 
-        if (! $domains->hasError() && Arr::get($renew, 'Renew', false)) {
-            $this->domain->expires_at = $renew['ExpiredDate'];
-            $this->domain->save();
-        }
+        $this->domain->expires_at = $renew['ExpiredDate'];
+        $this->domain->save();
 
         return [
             'price' => $price,
@@ -84,14 +89,38 @@ class DomainInterface extends DomainManager implements RegistrarDomainContract
 
     public function reactivate(): array
     {
-        $domains = new Domains($this->domain->organization);
-        $domains->reactivate($this->domain->name);
-
         $price = $this->pricing()->reactivatePrice();
+
+        $domains = new Domains($this->domain->organization);
+        $reactivate = $domains->reactivate($this->domain->name);
+
+        $this->ensureDone($domains, (bool) Arr::get($reactivate ?? [], 'IsSuccess', false), 'reactivation_failed');
 
         return [
             'price' => $price,
         ];
+    }
+
+    /**
+     * Throws unless Namecheap did what was asked: an error it answered with, or an answer that says it did not.
+     * Nothing is invoiced for a call that throws.
+     *
+     * @throws RegistrarUnavailableException when Namecheap could not be reached
+     * @throws DomainRegistrationException when it refused
+     */
+    private function ensureDone(Domains $domains, bool $done, string $failed): void
+    {
+        if ($domains->hasError()) {
+            if ($domains->errorCode() === Namecheap::CONNECTION_ERROR) {
+                throw new RegistrarUnavailableException(__('organization.domain.denied.registrar_unavailable'));
+            }
+
+            throw new DomainRegistrationException($domains->error() ?: __("organization.domain.denied.$failed", ['domain' => $this->domain->name]));
+        }
+
+        if (! $done) {
+            throw new DomainRegistrationException(__("organization.domain.denied.$failed", ['domain' => $this->domain->name]));
+        }
     }
 
     public function updateDNS(): void
