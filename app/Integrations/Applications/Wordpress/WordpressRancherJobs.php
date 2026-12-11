@@ -54,6 +54,8 @@ class WordpressRancherJobs extends WordpressJobChart
             ['name' => 'OIDC_ENDPOINT_USERINFO_URL', 'value' => $sso_server?->address.'/application/o/userinfo/'],
             ['name' => 'OIDC_ENDPOINT_TOKEN_URL', 'value' => $sso_server?->address.'/application/o/token/'],
             ['name' => 'OIDC_ENDPOINT_LOGOUT_URL', 'value' => $sso_server?->address.'/application/o/'.$app_instance->setting('sso.slug').'/end-session/'],
+            ['name' => 'OIDC_ENDPOINT_JWKS_URL', 'value' => WordpressOidc::tokenValidation($this->app_instance)['jwks']],
+            ['name' => 'OIDC_ISSUER', 'value' => WordpressOidc::tokenValidation($this->app_instance)['issuer']],
             ['name' => 'OIDC_ACR_VALUES', 'value' => ''],
         ] : [];
 
