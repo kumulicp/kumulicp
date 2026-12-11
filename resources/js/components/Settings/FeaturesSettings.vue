@@ -1,82 +1,71 @@
 <template>
-  <section v-if="features.length" id="featuresSettings" class="mb-4">
-    <h3 class="va-h4 mb-3">{{ $t('admin.instanceSettings.features.title') }}</h3>
-    <p class="va-text-secondary mb-3">{{ $t('admin.instanceSettings.features.note') }}</p>
+  <va-collapse v-if="features.length" v-model="open" :header="$t('admin.instanceSettings.features.title')" id="featuresSettings" class="features-settings">
+    <p class="va-text-secondary features-settings__blurb">{{ $t('admin.instanceSettings.features.note') }}</p>
 
-    <va-card>
-      <va-list>
-        <template v-for="(feature, index) in features" :key="feature.name">
-          <va-list-item :id="'feature-' + feature.name" class="py-3">
-            <va-list-item-section label>
-              <va-list-item-label>
-                <h5>
-                  {{ feature.label }}
-                  <va-chip v-if="feature.price" size="small" outline class="ml-1">+${{ feature.price }}</va-chip>
-                </h5>
-              </va-list-item-label>
-              <va-list-item-label caption lines="3">{{ feature.description }}</va-list-item-label>
-            </va-list-item-section>
+    <div class="features-settings__rows">
+      <div v-for="feature in features" :id="'feature-' + feature.name" :key="feature.name" class="feature-row" :class="{ 'feature-row--editing': editing[feature.name] }">
+        <div class="feature-row__key">
+          <div class="feature-row__title">
+            {{ feature.label }}
+            <va-chip v-if="feature.price" size="small" outline class="ml-1">+${{ feature.price }}</va-chip>
+          </div>
+          <div class="va-text-secondary feature-row__description">{{ feature.description }}</div>
+        </div>
 
-            <va-list-item-section>
-              <!-- A plain div: va-list-item-label clamps its content to one line, which hid the rest of this column -->
-              <div>
-                <div class="mb-1">
-                  <span class="va-text-secondary mr-2">{{ $t('admin.instanceSettings.features.planSays') }}</span>
-                  <va-chip size="small" outline>{{ $t('admin.instanceSettings.features.plan.' + feature.plan_status) }}</va-chip>
-                </div>
-                <div class="mb-1">
-                  <span class="va-text-secondary mr-2">{{ $t('admin.instanceSettings.features.thisApp') }}</span>
-                  <va-chip size="small" :color="feature.status === 'enabled' ? 'success' : 'secondary'">
-                    {{ feature.status === 'enabled' ? $t('status.enabled') : $t('status.disabled') }}
-                  </va-chip>
-                  <va-chip size="small" outline :color="feature.overridden ? 'primary' : 'secondary'" class="ml-1">{{ source(feature) }}</va-chip>
-                </div>
-                <p v-if="billed(feature)" class="va-text-secondary mb-1">{{ $t('admin.instanceSettings.features.billed', { price: feature.price }) }}</p>
-                <p v-if="feature.overridden && feature.plan_status === 'optional'" class="va-text-secondary mb-1">
-                  {{ $t('admin.instanceSettings.features.customerNote', { choice: feature.previous === 'enabled' ? $t('status.enabled') : $t('status.disabled') }) }}
-                </p>
+        <div class="feature-row__body">
+          <div v-if="!editing[feature.name]" class="feature-row__value">
+            <va-chip size="small" :color="feature.status === 'enabled' ? 'success' : 'secondary'">
+              {{ feature.status === 'enabled' ? $t('status.enabled') : $t('status.disabled') }}
+            </va-chip>
+          </div>
+          <div class="va-text-secondary feature-row__hint">
+            {{ $t('admin.instanceSettings.features.planSays') }}:
+            {{ $t('admin.instanceSettings.features.plan.' + feature.plan_status) }}
+          </div>
+          <div v-if="billed(feature)" class="va-text-secondary feature-row__hint">{{ $t('admin.instanceSettings.features.billed', { price: feature.price }) }}</div>
+          <div v-if="feature.overridden && feature.plan_status === 'optional'" class="va-text-secondary feature-row__hint">
+            {{ $t('admin.instanceSettings.features.customerNote', { choice: feature.previous === 'enabled' ? $t('status.enabled') : $t('status.disabled') }) }}
+          </div>
 
-                <form v-if="editing[feature.name]" class="mt-2" @submit.prevent="apply(feature)">
-                  <va-switch
-                    :model-value="editing[feature.name].status === 'enabled'"
-                    :label="editing[feature.name].status === 'enabled' ? $t('status.enabled') : $t('status.disabled')"
-                    class="mb-2"
-                    @update:model-value="value => setStatus(feature, value)"
-                    />
-                  <div v-for="[key, definition] in Object.entries(feature.schema || {})" :key="key" class="mb-2">
-                    <div class="features-settings__label">{{ definition.label || key }}</div>
-                    <SettingInput v-model="editing[feature.name].settings[key]" :field="definition" />
-                  </div>
-                  <va-alert v-if="$page.props.errors.status || $page.props.errors.settings" color="danger" class="mb-2" dense>
-                    {{ $page.props.errors.status || $page.props.errors.settings }}
-                  </va-alert>
-                  <va-button type="submit" size="small" class="mr-2" :loading="saving === feature.name" :disabled="!!saving">{{ $t('admin.instanceSettings.features.apply') }}</va-button>
-                  <va-button size="small" preset="secondary" :disabled="!!saving" @click="cancel(feature)">{{ $t('common.cancel') }}</va-button>
-                </form>
-              </div>
-            </va-list-item-section>
+          <form v-if="editing[feature.name]" @submit.prevent="apply(feature)">
+            <va-switch
+              :model-value="editing[feature.name].status === 'enabled'"
+              :label="editing[feature.name].status === 'enabled' ? $t('status.enabled') : $t('status.disabled')"
+              class="mb-2"
+              @update:model-value="value => setStatus(feature, value)"
+              />
+            <div v-for="[key, definition] in Object.entries(feature.schema || {})" :key="key" class="mb-2">
+              <div class="feature-row__label">{{ definition.label || key }}</div>
+              <SettingInput v-model="editing[feature.name].settings[key]" :field="definition" />
+            </div>
+            <va-alert v-if="$page.props.errors.status || $page.props.errors.settings" color="danger" class="mb-2" dense>
+              {{ $page.props.errors.status || $page.props.errors.settings }}
+            </va-alert>
+            <va-button type="submit" size="small" class="mr-2" :loading="saving === feature.name" :disabled="!!saving">{{ $t('admin.instanceSettings.features.apply') }}</va-button>
+            <va-button size="small" preset="secondary" :disabled="!!saving" @click="cancel(feature)">{{ $t('common.cancel') }}</va-button>
+          </form>
+        </div>
 
-            <va-list-item-section icon class="features-settings__side">
-              <va-button
-                v-if="feature.overridden && !editing[feature.name]"
-                size="small"
-                preset="secondary"
-                :loading="saving === feature.name"
-                :disabled="!!saving"
-                @click="reset(feature)"
-                >
-                {{ $t('admin.instanceSettings.reset') }}
-              </va-button>
-              <va-button v-if="!editing[feature.name]" size="small" preset="secondary" :disabled="!!saving" @click="start(feature)">
-                {{ $t(feature.overridden ? 'common.edit' : 'admin.instanceSettings.override') }}
-              </va-button>
-            </va-list-item-section>
-          </va-list-item>
-          <va-list-separator v-if="index < features.length - 1" class="my-1" fit />
-        </template>
-      </va-list>
-    </va-card>
-  </section>
+        <div class="feature-row__side">
+          <va-chip size="small" :color="feature.overridden ? 'primary' : 'textSecondary'" :outline="!feature.overridden" class="feature-row__source">{{ source(feature) }}</va-chip>
+          <va-button
+            v-if="feature.overridden && !editing[feature.name]"
+            size="small"
+            preset="secondary"
+            class="feature-row__action"
+            :loading="saving === feature.name"
+            :disabled="!!saving"
+            @click="reset(feature)"
+            >
+            {{ $t('admin.instanceSettings.reset') }}
+          </va-button>
+          <va-button v-if="!editing[feature.name]" size="small" preset="secondary" class="feature-row__action" :disabled="!!saving" @click="start(feature)">
+            {{ $t(feature.overridden ? 'common.edit' : 'admin.instanceSettings.override') }}
+          </va-button>
+        </div>
+      </div>
+    </div>
+  </va-collapse>
 </template>
 
 <script setup>
@@ -94,6 +83,7 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
+const open = ref(true)
 const editing = reactive({})
 const saving = ref('')
 
@@ -141,15 +131,97 @@ function reset (feature) {
 </script>
 
 <style scoped>
-.features-settings__label {
+.features-settings {
+  margin-top: 1rem;
+}
+
+.features-settings__blurb {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.features-settings__rows {
+  overflow: hidden;
+  border: 1px solid var(--va-background-border);
+  border-radius: 0.5rem;
+}
+
+/* One row, laid out as the rows of the configurations are: the feature, what it is, and where it comes from */
+.feature-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem 1.25rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--va-background-border);
+}
+
+.feature-row:first-child {
+  border-top: none;
+}
+
+.feature-row--editing {
+  background: var(--va-background-element);
+}
+
+@media (min-width: 768px) {
+  .feature-row {
+    grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr) auto;
+    align-items: start;
+  }
+}
+
+.feature-row__key,
+.feature-row__body {
+  min-width: 0;
+}
+
+.feature-row__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.feature-row__description {
+  font-size: 0.75rem;
+}
+
+.feature-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.feature-row__hint {
+  font-size: 0.8125rem;
+}
+
+.feature-row__label {
   margin-bottom: 0.25rem;
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-.features-settings__side {
-  align-items: flex-end;
+.feature-row__side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
-  min-width: 9rem;
+}
+
+.feature-row__action {
+  min-width: 5rem;
+}
+
+@media (min-width: 1200px) {
+  .feature-row {
+    grid-template-columns: 15rem minmax(0, 30rem) auto;
+    justify-content: start;
+  }
+
+  .feature-row__side {
+    display: grid;
+    grid-template-columns: 9.5rem auto auto;
+    justify-items: start;
+  }
 }
 </style>
