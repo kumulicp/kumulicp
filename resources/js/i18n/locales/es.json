@@ -1712,6 +1712,7 @@
       "plansTitle": "Planes de {label}",
       "visitWebsite": "Visitar Sitio Web",
       "maintenanceMode": "En modo de mantenimiento",
+      "noAppsInOrganization": "Esta organización aún no tiene aplicaciones.",
       "maintenanceNotice": "Esta aplicación está en modo de mantenimiento. Quienes visiten su dirección ven una página de mantenimiento hasta que se vuelva a activar.",
       "sectionGeneral": "General",
       "sectionGeneralDescription": "Cómo se llama esta aplicación y dónde la encuentran las personas.",
