@@ -52,15 +52,9 @@ function filterGroupsPage($test, string $url = '/groups')
 /** The names of the groups a Groups page lists, in any category. */
 function filterGroupNames($response): array
 {
-    $names = [];
+    $categories = $response->viewData('page')['props']['categories'];
 
-    $response->assertInertia(fn ($page) => $page->where('categories', function ($categories) use (&$names) {
-        $names = collect($categories)->flatMap(fn ($category) => collect($category['groups'])->pluck('name'))->sort()->values()->all();
-
-        return true;
-    }));
-
-    return $names;
+    return collect($categories)->flatMap(fn ($category) => collect($category['groups'])->pluck('name'))->sort()->values()->all();
 }
 
 // What every page is told
