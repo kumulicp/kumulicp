@@ -8,9 +8,10 @@ use App\AppPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateServerRequest;
 use App\Server;
-use App\Support\Volumes\ServerVolumes;
 use App\Support\Facades\Action;
 use App\Support\Facades\ServerInterface;
+use App\Support\PlanWebServer;
+use App\Support\Volumes\ServerVolumes;
 use Illuminate\Http\Request;
 
 class Servers extends Controller
@@ -111,6 +112,11 @@ class Servers extends Controller
         }
 
         $server->save();
+
+        // The first web server is where the plans that had none run
+        if ($server->type === 'web') {
+            PlanWebServer::fillAllBlank();
+        }
 
         $app = Application::where('slug', $validated['app'])->first();
         $plan = AppPlan::find($validated['plan']);
