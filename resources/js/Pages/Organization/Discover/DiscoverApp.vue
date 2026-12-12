@@ -71,14 +71,16 @@ import { Link, router } from '@inertiajs/vue3'
   </div>
   <va-modal
     v-model="showOrganizationModal"
+    hide-default-actions
     :title="$t('organization.discover.chooseOrganization')"
-    :ok-text="$t('organization.discover.continue')"
-    :ok-disabled="!selectedOrganization"
     size="small"
-    @ok="continueWithOrganization"
   >
     <p class="org-modal__intro">{{ $t('organization.discover.chooseOrganizationMessage') }}</p>
     <organization-picker v-model="selectedOrganization" :options="organizations" />
+    <template #footer="{ cancel }">
+      <va-button color="backgroundSecondary" @click="cancel">{{ $t('common.cancel') }}</va-button>
+      <va-button id="continueWithOrganization" :disabled="!selectedOrganization" @click="continueWithOrganization">{{ $t('organization.discover.continue') }}</va-button>
+    </template>
   </va-modal>
 </template>
 

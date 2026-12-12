@@ -56,13 +56,16 @@ const apply = () => {
     </va-button>
     <va-modal
       v-model="showModal"
+      hide-default-actions
       :title="$t('organization.filter.title')"
-      :ok-text="$t('organization.filter.apply')"
       size="small"
-      @ok="apply"
     >
       <p class="org-modal__intro">{{ $t('organization.filter.message') }}</p>
       <organization-picker v-model="choice" :options="options" id="organizationFilterOptions" />
+      <template #footer="{ cancel }">
+        <va-button color="backgroundSecondary" @click="cancel">{{ $t('common.cancel') }}</va-button>
+        <va-button id="applyOrganizationFilter" @click="apply">{{ $t('organization.filter.apply') }}</va-button>
+      </template>
     </va-modal>
   </div>
 </template>
