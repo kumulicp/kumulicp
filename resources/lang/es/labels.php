@@ -39,7 +39,6 @@ return [
     'backups' => 'Copias de seguridad',
     'servers' => 'Servidores',
     'dashboard' => 'Panel principal',
-    'welcome' => 'Bienvenido',
     'organization' => 'Organización',
     'user' => 'Usuario',
     'users' => 'Usuarios',

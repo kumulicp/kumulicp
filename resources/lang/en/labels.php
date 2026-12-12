@@ -39,7 +39,6 @@ return [
     'backups' => 'Backups',
     'servers' => 'Servers',
     'dashboard' => 'Dashboard',
-    'welcome' => 'Welcome',
     'organization' => 'Organization',
     'user' => 'User',
     'users' => 'Users',
