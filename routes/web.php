@@ -23,6 +23,7 @@ use UniSharp\LaravelFilemanager\Lfm;
 Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->group(function () {
 
     Route::get('welcome', 'HomeController@welcome')->name('organization.welcome');
+    Route::post('welcome/dismiss', 'HomeController@dismissWelcome')->name('organization.welcome.dismiss');
 
     Route::prefix('locations')->group(function () {
         Route::get('countries', 'Account\Locations@countries')->name('locations.countries');

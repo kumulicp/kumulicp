@@ -27,10 +27,6 @@ class HomeController extends Controller
      */
     public function index()
     {
-        if (Organization::account()->status === 'new') {
-            return redirect('welcome');
-        }
-
         $o = Organization::account()->slug;
         $date = new Carbon;
         $converter = new ByteConversion;
@@ -96,6 +92,7 @@ class HomeController extends Controller
 
         return inertia('Organization/Dashboard/AccountDashboard', [
             'getting_started' => $getting_started && ! $getting_started->isComplete() ? $getting_started->steps() : null,
+            'welcome_page' => $this->welcomePage(),
             'trial_plan' => Tenancy::isMulti() && $plan ? $plan->type == 'trial' : false,
             'info_blocks' => $info_blocks,
             'pending_registrations' => $this->pendingRegistrations(),
@@ -111,17 +108,39 @@ class HomeController extends Controller
         ]);
     }
 
+    /**
+     * The welcome page used to be a page of its own, with a menu of its own. It is a card on the dashboard now.
+     */
     public function welcome()
     {
-        if (Organization::account()->status !== 'new') {
-            return redirect('/');
+        return redirect('/');
+    }
+
+    /**
+     * The organization has read the welcome card, and is not shown it again.
+     */
+    public function dismissWelcome()
+    {
+        $organization = Organization::account();
+        $organization->updateSetting('welcome_dismissed', true);
+        $organization->save();
+
+        return back();
+    }
+
+    /**
+     * The welcome page the admin wrote, for an organization that has not yet chosen its plan or dismissed it.
+     * Nothing when there is none to show.
+     */
+    private function welcomePage(): ?string
+    {
+        $organization = Organization::account();
+
+        if ($organization->status !== 'new' || $organization->setting('welcome_dismissed')) {
+            return null;
         }
 
-        $welcome_page = Settings::get('welcome_page');
-
-        return inertia('Organization/Dashboard/WelcomeDashboard', [
-            'page_content' => $welcome_page,
-        ]);
+        return Settings::get('welcome_page') ?: null;
     }
 
     /**

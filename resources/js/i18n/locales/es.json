@@ -1735,6 +1735,7 @@
     "baseDomain": "Nombre de Dominio Base",
     "slug": "Slug",
     "dashboard": {
+      "welcomeGotIt": "Entendido",
       "gettingStarted": "Primeros pasos",
       "gettingStartedIntro": "Unas pocas cosas por configurar antes de que tu panel de control esté listo para usar.",
       "optional": "Opcional",

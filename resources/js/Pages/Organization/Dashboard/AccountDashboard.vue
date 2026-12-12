@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import DashboardWelcome from './components/DashboardWelcome.vue'
 import DashboardTrialInfo from './components/DashboardTrialInfo.vue'
 import DashboardGettingStarted from './components/DashboardGettingStarted.vue'
 import DashboardInfoBlock from './components/DashboardInfoBlock.vue'
@@ -13,6 +14,7 @@ import DashboardPendingRegistrations from './components/DashboardPendingRegistra
     <title>{{ $t('organization.dashboard.title') }} - Control Panel</title>
   </Head>
   <div class="dashboard">
+    <DashboardWelcome v-if="welcome_page" :content="welcome_page" />
     <DashboardTrialInfo v-if="trial_plan" />
     <DashboardGettingStarted v-if="getting_started" :steps="getting_started" />
     <DashboardInfoBlock :blocks="info_blocks" />
@@ -29,6 +31,7 @@ import DashboardPendingRegistrations from './components/DashboardPendingRegistra
 export default {
   layout: (h, page) => h(AppLayout, [page]),
   props: {
+    welcome_page: String,
     getting_started: Array,
     announcements: Object,
     info_blocks: Object,

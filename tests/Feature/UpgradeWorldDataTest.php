@@ -77,3 +77,51 @@ it('clears the cached location lists after reloading', function () {
 
     expect(Cache::has('locations.countries'))->toBeFalse();
 });
+
+// The seed is of an install that was made before: a new one has no version yet
+it('starts a new install with a welcome page that names the app and has the steps to get started', function () {
+    Settings::remove('installed_version');
+    config(['app.name' => 'Acme Cloud']);
+
+    $this->artisan('upgrade')->assertSuccessful();
+
+    $page = Settings::get('welcome_page');
+
+    expect($page)
+        ->toContain('Welcome to Acme Cloud!')
+        ->toContain('STEP 1')
+        ->toContain('href="/discover"')
+        ->toContain('href="/settings/domains"')
+        ->toContain('href="/users"')
+        ->toContain('data-tmce-grid="true"')
+        ->toContain('grid-template-columns:')
+        ->not->toContain('kumuli.org');
+});
+
+it('does not touch a welcome page that is already there', function () {
+    Settings::remove('installed_version');
+    Settings::update('welcome_page', '<p>Ours</p>');
+
+    $this->artisan('upgrade')->assertSuccessful();
+
+    expect(Settings::get('welcome_page'))->toBe('<p>Ours</p>');
+});
+
+it('does not give an upgrade a welcome page it did not have', function () {
+    Settings::update('installed_version', '0.159');
+
+    $this->artisan('upgrade')->assertSuccessful();
+
+    expect(Settings::get('welcome_page'))->toBe('');
+});
+
+it('escapes the name of the app in the welcome page', function () {
+    Settings::remove('installed_version');
+    config(['app.name' => 'A <b>&</b> B']);
+
+    $this->artisan('upgrade')->assertSuccessful();
+
+    expect(Settings::get('welcome_page'))
+        ->toContain('Welcome to A &lt;b&gt;&amp;&lt;/b&gt; B!')
+        ->not->toContain('A <b>');
+});
