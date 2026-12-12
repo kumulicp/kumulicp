@@ -342,6 +342,7 @@ return [
             'upgrade' => 'Actualización',
         ],
         'errors' => [
+            'no_base_domain' => 'No hay un dominio base establecido, que las organizaciones de prueba necesitan. Establécelo primero en los ajustes del sistema.',
             'no_default_plan' => 'No hay un plan predeterminado, que la organización de prueba necesita. Establece uno primero.',
             'no_shared_base_plan' => 'Las aplicaciones compartidas no tienen un plan y no hay un plan predeterminado alternativo. Habilita las aplicaciones compartidas o establece un plan predeterminado primero.',
             'no_plans' => 'Esta aplicación no tiene planes que probar. Añade un plan primero.',

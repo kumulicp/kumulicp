@@ -22,6 +22,7 @@ use App\Organization;
 use App\Plan;
 use App\Support\Facades\Action as ActionFacade;
 use App\Support\Facades\Application as ApplicationFacade;
+use App\Support\Facades\Settings;
 use App\Support\VersionTesting\VersionFingerprint;
 use App\Task;
 use App\User;
@@ -64,6 +65,8 @@ class VersionTestRunner
         if ($plans->isEmpty()) {
             throw new VersionTestException(__('admin.version_tests.errors.no_plans'));
         }
+
+        $this->assertBaseDomain();
 
         // Found out now, not by every step failing once it is queued
         if (! $this->basePlanFor($plan)) {
@@ -140,6 +143,8 @@ class VersionTestRunner
      */
     public function startNext(VersionTestRun $run, User $user): VersionTestStep
     {
+        $this->assertBaseDomain();
+
         $step = DB::transaction(function () use ($run) {
             $run = VersionTestRun::lockForUpdate()->findOrFail($run->id);
 
@@ -517,6 +522,19 @@ class VersionTestRunner
     public function activeRun(): ?VersionTestRun
     {
         return VersionTestRun::where('status', VersionTestRunStatus::RUNNING->value)->first();
+    }
+
+    /**
+     * The test organizations and their apps live under the system's base domain, so
+     * there is nothing to test on until one is set.
+     *
+     * @throws VersionTestException
+     */
+    private function assertBaseDomain(): void
+    {
+        if (blank(Settings::get('base_domain'))) {
+            throw new VersionTestException(__('admin.version_tests.errors.no_base_domain'));
+        }
     }
 
     /**

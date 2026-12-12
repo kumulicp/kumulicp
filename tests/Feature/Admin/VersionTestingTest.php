@@ -19,6 +19,7 @@ use App\Plan;
 use App\Services\VersionTesting\VersionTestRunner;
 use App\Support\Facades\AccountManager;
 use App\Support\Facades\Action;
+use App\Support\Facades\Settings;
 use App\Support\VersionTesting\VersionFingerprint;
 use App\Task;
 use App\User;
@@ -1094,6 +1095,55 @@ class VersionTestingTest extends TestCase
         // Nothing was left half-made
         $this->assertSame(0, VersionTestRun::count());
         $this->assertSame(0, $this->executed_actions);
+    }
+
+    public function test_a_run_will_not_start_until_a_base_domain_is_set()
+    {
+        foreach ([null, '', '  '] as $blank) {
+            Settings::update('base_domain', $blank);
+
+            foreach ([null, $this->sharedPlan()] as $plan) {
+                try {
+                    $this->runner()->start($this->candidate, $this->admin, $plan);
+                    $this->fail('The run started without a base domain.');
+                } catch (VersionTestException $e) {
+                    $this->assertSame(__('admin.version_tests.errors.no_base_domain'), $e->getMessage());
+                }
+            }
+        }
+
+        $this->assertSame(0, VersionTestRun::count());
+        $this->assertSame(0, $this->executed_actions);
+    }
+
+    public function test_the_next_test_will_not_start_once_the_base_domain_is_gone()
+    {
+        $run = $this->runner()->start($this->candidate, $this->admin);
+        $run->steps()->where('status', VersionTestStepStatus::PROVISIONING->value)->update(['status' => VersionTestStepStatus::PASSED->value]);
+        $actions = $this->executed_actions;
+
+        Settings::update('base_domain', null);
+
+        $this->expectException(VersionTestException::class);
+        $this->expectExceptionMessage(__('admin.version_tests.errors.no_base_domain'));
+
+        try {
+            $this->runner()->startNext($run, $this->admin);
+        } finally {
+            $this->assertSame($actions, $this->executed_actions);
+        }
+    }
+
+    public function test_starting_a_run_without_a_base_domain_tells_the_admin_why()
+    {
+        Settings::update('base_domain', null);
+
+        $this->actingAs($this->admin)
+            ->post("/admin/apps/{$this->application->slug}/versions/{$this->candidate->id}/tests")
+            ->assertRedirect()
+            ->assertSessionHas('error', __('admin.version_tests.errors.no_base_domain'));
+
+        $this->assertSame(0, VersionTestRun::count());
     }
 
     // ─── The test organization itself ────────────────────────────────────────

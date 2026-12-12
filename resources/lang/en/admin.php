@@ -420,6 +420,7 @@ return [
         ],
         'errors' => [
             'no_plans' => 'This app has no plans to test. Add a plan first.',
+            'no_base_domain' => 'There is no base domain set, which the test organizations need. Set it in the system settings first.',
             'no_default_plan' => 'There is no default plan set, which the test organization needs. Set one first.',
             'no_shared_base_plan' => 'Shared apps has no plan, and there is no default plan to fall back on. Enable shared apps, or set a default plan, first.',
             'not_running' => 'This test run is no longer running.',
