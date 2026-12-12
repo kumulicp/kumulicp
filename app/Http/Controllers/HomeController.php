@@ -6,6 +6,9 @@ use App\Announcement;
 use App\Enums\AccessType;
 use App\Integrations\Applications\Nextcloud\API\GroupFolders;
 use App\OrgUserRegistration;
+use App\Services\Organization\OrganizationFilter;
+use App\Services\OrganizationService;
+use App\Services\SubscriptionService;
 use App\Support\ByteConversion;
 use App\Support\Facades\Organization;
 use App\Support\Facades\Settings;
@@ -13,6 +16,7 @@ use App\Support\Facades\Subscription;
 use App\Support\Facades\Tenancy;
 use App\Support\GettingStarted;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -25,7 +29,7 @@ class HomeController extends Controller
      *
      * @return Response|RedirectResponse
      */
-    public function index()
+    public function index(Request $request, OrganizationFilter $filter)
     {
         if (Organization::account()->status === 'new') {
             return redirect('welcome');
@@ -56,33 +60,38 @@ class HomeController extends Controller
             }
         }
 
+        // The counts are the organization's own, or those of the one the top bar's filter is set to
+        $scope = $filter->selected($request->user(), $request);
+        $counts = $scope ? new OrganizationService($scope) : Organization::getThis();
+        $base_plan = $scope ? (new SubscriptionService($scope))->base() : Subscription::base();
+
         $info_blocks = [];
-        $count_users = Organization::countStandard();
+        $count_users = $counts->countStandard();
         $info_blocks[] = [
             'label' => Str::plural('User', $count_users),
             'value' => $count_users,
         ];
-        if (Subscription::base()->isBasicUsersEnabled()) {
-            $count_basic = Organization::countBasic();
+        if ($base_plan->isBasicUsersEnabled()) {
+            $count_basic = $counts->countBasic();
             $info_blocks[] = [
-                'label' => Str::plural(Subscription::base()->accessTypeLabel(AccessType::BASIC), $count_basic),
+                'label' => Str::plural($base_plan->accessTypeLabel(AccessType::BASIC), $count_basic),
                 'value' => $count_basic,
             ];
         }
 
-        $count_groups = Organization::countGroups();
+        $count_groups = $counts->countGroups();
         $info_blocks[] = [
             'label' => Str::plural('Group', $count_groups),
             'value' => $count_groups,
         ];
 
-        $count_apps = Organization::countApplication();
+        $count_apps = $counts->countApplication();
         $info_blocks[] = [
             'label' => Str::plural('App', $count_apps),
             'value' => $count_apps,
         ];
 
-        if ($count_email = Organization::countEmail()) {
+        if ($count_email = $counts->countEmail()) {
             $info_blocks[] = [
                 'label' => Str::plural('Email', $count_email),
                 'value' => $count_email,
@@ -98,6 +107,7 @@ class HomeController extends Controller
             'getting_started' => $getting_started && ! $getting_started->isComplete() ? $getting_started->steps() : null,
             'trial_plan' => Tenancy::isMulti() && $plan ? $plan->type == 'trial' : false,
             'info_blocks' => $info_blocks,
+            'scope' => $scope ? ['id' => $scope->id, 'name' => $scope->name] : null,
             'pending_registrations' => $this->pendingRegistrations(),
             'nextcloud_folders' => $folder_groups,
             'announcements' => $announcements->map(function ($announcement) {
