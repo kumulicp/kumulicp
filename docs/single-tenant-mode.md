@@ -136,6 +136,9 @@ would depend on its own result. The `activate-app` gate still checks readiness l
 One consequence: an admin can no longer hide a ready app from new installs by switching it off. Archiving its plans or
 deactivating its version does that.
 
+New versions default to **don't send** for announcements (`AppVersion::$attributes`), and the announcement section is hidden on
+the version edit page in single mode. Saving a version there leaves any stored announcement setting as it was.
+
 `plan_configured` is only a **warning**: it never blocks installing. A plan can be saved without changing anything and still
 be right. Saving the plan from its edit page is enough to clear it.
 Caveat: any write to the plan row bumps `updated_at`, including programmatic ones (for example `AppPlanService` setting `is_default`).

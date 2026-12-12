@@ -37,6 +37,11 @@ class AppVersion extends Model
 
     protected $table = 'app_versions';
 
+    // A new version does not announce itself: whoever wants it announced says where from
+    protected $attributes = [
+        'announcement_location' => 'none',
+    ];
+
     protected $casts = [
         'roles' => 'array',
         'settings' => 'array',

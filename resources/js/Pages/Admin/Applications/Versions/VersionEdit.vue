@@ -218,7 +218,8 @@ import { Link, useForm } from '@inertiajs/vue3'
           :error-messages="$page.props.errors.port"
           />
       </settings-section>
-      <settings-section icon="campaign" :title="$t('admin.announcement.title')">
+      <!-- Announcing a new version is for the customers of a hosting provider -->
+      <settings-section v-if="!$page.props.tenancy.single" icon="campaign" :title="$t('admin.announcement.title')">
         <va-select
           v-model="form.announcement_location"
           :label="$t('admin.versions.announcementLocation')"

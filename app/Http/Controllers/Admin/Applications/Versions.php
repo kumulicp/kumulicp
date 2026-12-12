@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\RepoSecret;
 use App\Support\Facades\Action;
 use App\Support\Facades\Application as ApplicationFacade;
+use App\Support\Facades\Tenancy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -165,7 +166,8 @@ class Versions extends Controller
                 'version_group_id' => $version->version_group_id,
                 'port' => $version->setting('port'),
                 'admin_path' => $version->admin_path,
-                'announcement_location' => $version->announcement_location,
+                // A version made before announcing was a choice has none saved, which is not to announce
+                'announcement_location' => $version->announcement_location ?? 'none',
                 'announcement_id' => $version->announcement_id,
                 'announcement_url' => $version->announcement_url,
                 'default_admin_roles' => Arr::get($version->roles, 'default_admin_groups', []),
@@ -270,6 +272,15 @@ class Versions extends Controller
 
     public function update(Request $request, Application $app, AppVersion $version)
     {
+        // Announcing a new version is for the customers of a hosting provider: a single-organization
+        // install doesn't ask, and leaves what the version has as it is
+        $announce = Tenancy::isMulti();
+        $announcement_rules = $announce ? [
+            'announcement_location' => 'required|in:none,remote,local',
+            'announcement_id' => 'required_if:announcement_location,local|exists:announcements,id|nullable',
+            'announcement_url' => 'required_if:announcement_location,remote|url:http,https|nullable',
+        ] : [];
+
         /* Validate */
         $validatedData = $request->validate([
             'version' => ['required', $this->uniqueInGroup($app, $request->input('version_group_id') ?: $version->version_group_id, $version)],
@@ -282,10 +293,7 @@ class Versions extends Controller
             // Only within the version's own chart, and only while it is not the one enabled
             'version_group_id' => ['nullable', 'integer', Rule::in($version->chart()?->versionGroups()->pluck('id') ?? [])],
             'image_registry_id' => 'required|integer|exists:repo_secrets,id',
-            'announcement_location' => 'required|in:none,remote,local',
-            'announcement_id' => 'required_if:announcement_location,local|exists:announcements,id|nullable',
-            'announcement_url' => 'required_if:announcement_location,remote|url:http,https|nullable',
-        ]);
+        ] + $announcement_rules);
 
         $roles = $version->roles;
 
@@ -311,9 +319,11 @@ class Versions extends Controller
             'image_repo_name' => $request->input('image_repo_name'),
             'port' => $request->input('port'),
         ]);
-        $version->announcement_location = $request->input('announcement_location');
-        $version->announcement_id = $request->input('announcement_id');
-        $version->announcement_url = $request->input('announcement_url');
+        if ($announce) {
+            $version->announcement_location = $request->input('announcement_location');
+            $version->announcement_id = $request->input('announcement_id');
+            $version->announcement_url = $request->input('announcement_url');
+        }
         $version->save();
 
         return redirect('/admin/apps/'.$app->slug.'/versions/'.$version->id)->with('success', __('admin.applications.versions.updated', ['version' => $version->name]));

@@ -314,6 +314,52 @@ it('requires an image registry when updating a version', function () {
     $response->assertSessionHasErrors('image_registry_id');
 });
 
+// ─── Announcements ────────────────────────────────────────────────────────────
+
+it('defaults a new version to not sending an announcement', function () {
+    $this->post("/admin/apps/{$this->demoApp->slug}/versions", [
+        'version' => '2.0',
+        'copy_from' => 'none',
+    ]);
+
+    $version = AppVersion::where('application_id', $this->demoApp->id)->where('name', '2.0')->firstOrFail();
+
+    expect($version->announcement_location)->toBe('none');
+});
+
+it('still asks for an announcement choice when updating a version in multi mode', function () {
+    $registry = RepoSecret::factory()->create();
+    $version = AppVersion::factory()->create(['application_id' => $this->demoApp->id, 'name' => '1.0']);
+
+    $this->post("/admin/apps/{$this->demoApp->slug}/versions/{$version->id}", [
+        'version' => '1.0',
+        'image_registry_id' => $registry->id,
+    ])->assertSessionHasErrors('announcement_location');
+});
+
+it('does not ask for an announcement in single mode, and leaves the stored one as it is', function () {
+    useSingleTenancy();
+
+    $registry = RepoSecret::factory()->create();
+    $version = AppVersion::factory()->create([
+        'application_id' => $this->demoApp->id,
+        'name' => '1.0',
+        'announcement_location' => 'remote',
+        'announcement_url' => 'https://example.com/news',
+    ]);
+
+    $this->post("/admin/apps/{$this->demoApp->slug}/versions/{$version->id}", [
+        'version' => '1.1',
+        'image_registry_id' => $registry->id,
+    ])->assertSessionHasNoErrors();
+
+    $version->refresh();
+
+    expect($version->name)->toBe('1.1');
+    expect($version->announcement_location)->toBe('remote');
+    expect($version->announcement_url)->toBe('https://example.com/news');
+});
+
 // ─── Roles (order) ───────────────────────────────────────────────────────────
 
 it('saves role order — adds roles to selected list', function () {
