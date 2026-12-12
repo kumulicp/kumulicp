@@ -45,15 +45,7 @@ beforeEach(function () {
 /** The usernames the Users page lists. */
 function filterUsersListed($response): array
 {
-    $listed = [];
-
-    $response->assertInertia(fn ($page) => $page->where('users', function ($users) use (&$listed) {
-        $listed = collect($users)->pluck('id')->sort()->values()->all();
-
-        return true;
-    }));
-
-    return $listed;
+    return collect($response->viewData('page')['props']['users'])->pluck('id')->sort()->values()->all();
 }
 
 it('lists the users of every organization in the family, with their organization', function () {
