@@ -13,6 +13,7 @@ use App\Services\Application\ApplicationReadiness;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Tenancy;
 use App\Support\Purifier\RichText;
+use App\Support\SingleModePlan;
 use App\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -152,6 +153,7 @@ class Applications extends Controller
             'storage' => [],
             'application' => [],
         ];
+        SingleModePlan::enforce($plan);
         $plan->save();
 
         return redirect("/admin/apps/{$slug}")->with('success', __('admin.applications.added', ['app' => $app->name]));

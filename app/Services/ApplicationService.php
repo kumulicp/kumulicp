@@ -21,6 +21,7 @@ use App\Services\Application\AppPlanService;
 use App\Support\Facades\Organization as OrganizationFacade;
 use App\Support\Facades\Subscription;
 use App\Support\InstanceSettings\ConfigurationDefinition;
+use App\Support\SingleModePlan;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
@@ -449,6 +450,7 @@ class ApplicationService
             'application' => [],
             'configurations' => $this->defaultConfigurations($application),
         ];
+        SingleModePlan::enforce($plan);
         $plan->save();
     }
 

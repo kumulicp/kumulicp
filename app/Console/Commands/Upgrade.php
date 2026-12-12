@@ -9,6 +9,7 @@ use App\Plan;
 use App\RepoSecret;
 use App\Support\Facades\Application;
 use App\Support\Facades\Settings;
+use App\Support\SingleModePlan;
 use Composer\InstalledVersions;
 use Database\Seeders\WorldSeeder;
 use Illuminate\Console\Command;
@@ -64,6 +65,7 @@ class Upgrade extends Command
 
         $this->syncWorldData();
         $this->syncApplications();
+        SingleModePlan::enforceAll();
 
         if ($new_install) {
             $this->addDefaultImageRegistry();

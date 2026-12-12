@@ -30,31 +30,31 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
         <td>{{ plan.description }}</td>
       </tr>
       <template v-if="!plan.hidden">
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.features') }}:</b></td>
         <td>{{ plan.features }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.enablePayment') }}:</b></td>
         <td>{{ plan.payment_enabled }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.adminAccess') }}:</b></td>
         <td>{{ plan.admin_access }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.expiresAfter') }}:</b></td>
         <td>{{ plan.expires_after }} {{ $t('admin.plans.days') }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.trialPeriodFor') }}:</b></td>
         <td>{{ plan.trial_for }} {{ $t('admin.plans.days') }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.enableDomains') }}:</b></td>
         <td>{{ plan.domain_enabled }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.maxDomains') }}:</b></td>
         <td>{{ plan.domain_max }}</td>
       </tr>
@@ -92,11 +92,11 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
         <td><h5 class="va-h5">{{ $t('admin.plans.baseOptions') }}</h5></td>
         <td></td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.price') }}:</b></td>
         <td>{{ formatComponentPrices(plan.settings, 'base', enabled_currencies) }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.productID') }}:</b></td>
         <td>{{ formatComponentPriceIds(plan.settings, 'base', enabled_currencies) }}</td>
       </tr>
@@ -108,15 +108,15 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
         <td><h5 class="va-h5">{{ $t('admin.plans.standardUsers') }}</h5></td>
         <td></td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.price') }}:</b></td>
         <td>{{ formatComponentPrices(plan.settings, 'standard', enabled_currencies) }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.maxUsers') }}:</b></td>
         <td>{{ plan.settings.standard.max }}{{ $t('admin.plans.users') }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.productID') }}:</b></td>
         <td>{{ formatComponentPriceIds(plan.settings, 'standard', enabled_currencies) }}</td>
       </tr>
@@ -132,15 +132,15 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
         <td><b>{{ $t('admin.plans.enableBasicUsers') }}:</b> </td>
         <td>{{ (plan.settings.basic.enabled ?? !!plan.settings.basic.name) ? $t('status.enabled') : $t('status.disabled') }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.price') }}:</b></td>
         <td>{{ formatComponentPrices(plan.settings, 'basic', enabled_currencies) }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.maxUsers') }}:</b></td>
         <td>{{ plan.settings.basic.max }} {{ $t('admin.plans.users') }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.productID') }}:</b></td>
         <td>{{ formatComponentPriceIds(plan.settings, 'basic', enabled_currencies) }}</td>
       </tr>
@@ -148,7 +148,7 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
         <td><b>{{ $t('admin.plans.baseStorage') }}:</b></td>
         <td>{{ plan.settings.basic.storage }}{{ $t('admin.plans.gb') }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.usersPerPrice') }} {{ formatComponentPrices(plan.settings, 'basic', enabled_currencies) }}:</b></td>
         <td>{{ plan.settings.basic.amount }}</td>
       </tr>
@@ -156,15 +156,15 @@ import { formatComponentPrices, formatComponentPriceIds } from '@/constants/curr
         <td><h5 class="va-h5">{{ $t('admin.plans.additionalStorage') }}</h5></td>
         <td></td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.price') }}:</b></td>
         <td>{{ formatComponentPrices(plan.settings, 'storage', enabled_currencies) }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.maxAdditionalStorage') }}:</b></td>
         <td>{{ plan.settings.storage.max }}{{ $t('admin.plans.gb') }}</td>
       </tr>
-      <tr>
+      <tr v-if="!$page.props.tenancy.single">
         <td><b>{{ $t('admin.plans.productID') }}:</b></td>
         <td>{{ formatComponentPriceIds(plan.settings, 'storage', enabled_currencies) }}</td>
       </tr>

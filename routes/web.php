@@ -60,8 +60,10 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         Route::get('', 'Admin\Applications\Plans\BulkEdit@view')->name('app.plans.bulk.view');
                         Route::get('edit', 'Admin\Applications\Plans\BulkEdit@edit')->name('app.plans.bulk.edit');
                         Route::post('edit', 'Admin\Applications\Plans\BulkEdit@update')->name('app.plans.bulk.update');
-                        Route::get('features', 'Admin\Applications\Plans\BulkEdit@editFeatures')->name('app.plans.bulk.features');
-                        Route::put('features', 'Admin\Applications\Plans\BulkEdit@updateFeatures')->name('app.plans.bulk.features.update');
+                        Route::middleware('tenancy:multi')->group(function () {
+                            Route::get('features', 'Admin\Applications\Plans\BulkEdit@editFeatures')->name('app.plans.bulk.features');
+                            Route::put('features', 'Admin\Applications\Plans\BulkEdit@updateFeatures')->name('app.plans.bulk.features.update');
+                        });
                         Route::get('configurations', 'Admin\Applications\Plans\BulkEdit@editConfigurations')->name('app.plans.bulk.configurations');
                         Route::put('configurations', 'Admin\Applications\Plans\BulkEdit@updateConfigurations')->name('app.plans.bulk.configurations.update');
                     });
@@ -73,9 +75,15 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         Route::get('remove', 'Admin\Applications\Plans@remove')->name('app.plans.remove');
                         Route::get('archive', 'Admin\Applications\Plans@archive')->name('app.plans.archive');
                         Route::get('unarchive', 'Admin\Applications\Plans@unarchive')->name('app.plans.unarchive');
-                        Route::get('features', 'Admin\Applications\Plans\Features@edit')->name('app.plans.features.edit');
-                        Route::put('features', 'Admin\Applications\Plans\Features@update')->name('app.plans.features.update');
-                        Route::get('features/{name}/instances', 'Admin\Applications\Plans\Features@instances')->name('app.plans.features.instances')->where('name', '[A-Za-z0-9_.-]+');
+                        Route::middleware('tenancy:multi')->group(function () {
+                            Route::get('subscription', 'Admin\Applications\Plans\Subscription@edit')->name('app.plans.subscription.edit');
+                            Route::put('subscription', 'Admin\Applications\Plans\Subscription@update')->name('app.plans.subscription.update');
+                        });
+                        Route::middleware('tenancy:multi')->group(function () {
+                            Route::get('features', 'Admin\Applications\Plans\Features@edit')->name('app.plans.features.edit');
+                            Route::put('features', 'Admin\Applications\Plans\Features@update')->name('app.plans.features.update');
+                            Route::get('features/{name}/instances', 'Admin\Applications\Plans\Features@instances')->name('app.plans.features.instances')->where('name', '[A-Za-z0-9_.-]+');
+                        });
                         Route::get('configurations', 'Admin\Applications\Plans\Configurations@edit')->name('app.plans.configurations.edit');
                         Route::put('configurations', 'Admin\Applications\Plans\Configurations@update')->name('app.plans.configurations.update');
                         Route::get('configurations/{name}/instances', 'Admin\Applications\Plans\Configurations@instances')->name('app.plans.configurations.instances')->where('name', '[A-Za-z][A-Za-z0-9_.-]*');

@@ -784,7 +784,9 @@
       "secretCopyFailed": "No se pudo copiar el valor",
       "addSecret": "Agregar secreto",
       "removeSecret": "Eliminar este secreto",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "subscription": "Suscripción",
+      "subscriptionDescription": "Lo que las organizaciones pagan con este plan."
     },
     "versions": {
       "versions": "Versiones",

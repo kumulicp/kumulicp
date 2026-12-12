@@ -48,10 +48,13 @@ export default {
         title: this.$t('admin.plans.settings'),
         url: basePath + '/edit?' + queryString
       },
-      {
-        title: this.$t('admin.plans.features'),
-        url: basePath + '/features?' + queryString
-      },
+      // Which features are on is chosen when the app is activated in a single-organization install
+      ...(this.$page.props.tenancy.single
+        ? []
+        : [{
+            title: this.$t('admin.plans.features'),
+            url: basePath + '/features?' + queryString
+          }]),
       {
         title: this.$t('admin.plans.helmChartValues'),
         url: basePath + '/configurations?' + queryString

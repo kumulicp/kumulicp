@@ -50,8 +50,8 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
           />
         </div>
       </template>
-      <!-- Billing is for the plans organizations subscribe to -->
-      <template v-if="!plan.hidden">
+      <!-- Billing is for the plans organizations subscribe to, which a single-organization install has none of -->
+      <template v-if="!plan.hidden && !$page.props.tenancy.single">
         <div v-for="currency in enabled_currencies" :key="currency" class="settings-section__row">
           <va-input
             v-model="form['features'][feature.value]['prices'][currency]['amount']"

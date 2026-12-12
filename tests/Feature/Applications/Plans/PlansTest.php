@@ -39,12 +39,17 @@ function appPlanUpdatePayload(array $overrides = []): array
         'name' => 'Updated App Plan',
         'description' => 'Updated description',
         'default' => false,
-        'payment_enabled' => false,
         'server_type' => 'separate',
         'self_registration_enabled' => false,
         'domain_enabled' => false,
         'domain_max' => 0,
     ], $overrides);
+}
+
+// What organizations pay for is saved on the plan's subscription tab
+function appPlanSubscriptionUrl($test): string
+{
+    return "/admin/apps/{$test->demoApp->slug}/plans/{$test->appPlan->id}/subscription";
 }
 
 it('renders the app plan edit page for admin', function () {
@@ -56,9 +61,7 @@ it('renders the app plan edit page for admin', function () {
 });
 
 it('defaults enabled_currencies to USD when no control panel setting exists', function () {
-    $response = $this->actingAs($this->user)->get(
-        "/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}/edit"
-    );
+    $response = $this->actingAs($this->user)->get(appPlanSubscriptionUrl($this));
 
     $response->assertInertia(fn ($page) => $page->where('enabled_currencies', ['USD']));
 });
@@ -80,17 +83,14 @@ it('updates the app plan name and description', function () {
 });
 
 it('updates base, standard, basic, and storage prices for a single enabled currency', function () {
-    $this->actingAs($this->user)->post(
-        "/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}",
-        appPlanUpdatePayload([
-            'prices' => [
-                'base' => ['USD' => ['amount' => 12, 'price_id' => 'usd_base']],
-                'standard' => ['USD' => ['amount' => 8, 'price_id' => 'usd_std']],
-                'basic' => ['USD' => ['amount' => 4, 'price_id' => 'usd_basic']],
-                'storage' => ['USD' => ['amount' => 2, 'price_id' => 'usd_sto']],
-            ],
-        ])
-    )->assertRedirect();
+    $this->actingAs($this->user)->put(appPlanSubscriptionUrl($this), [
+        'prices' => [
+            'base' => ['USD' => ['amount' => 12, 'price_id' => 'usd_base']],
+            'standard' => ['USD' => ['amount' => 8, 'price_id' => 'usd_std']],
+            'basic' => ['USD' => ['amount' => 4, 'price_id' => 'usd_basic']],
+            'storage' => ['USD' => ['amount' => 2, 'price_id' => 'usd_sto']],
+        ],
+    ])->assertRedirect();
 
     $this->appPlan->refresh();
 
@@ -108,29 +108,26 @@ it('updates base, standard, basic, and storage prices for a single enabled curre
 it('saves distinct prices per enabled currency for the app plan', function () {
     Settings::update('enabled_currencies', json_encode(['USD', 'CAD']));
 
-    $this->actingAs($this->user)->post(
-        "/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}",
-        appPlanUpdatePayload([
-            'prices' => [
-                'base' => [
-                    'USD' => ['amount' => 10, 'price_id' => 'usd_base'],
-                    'CAD' => ['amount' => 14, 'price_id' => 'cad_base'],
-                ],
-                'standard' => [
-                    'USD' => ['amount' => 5, 'price_id' => 'usd_std'],
-                    'CAD' => ['amount' => 7, 'price_id' => 'cad_std'],
-                ],
-                'basic' => [
-                    'USD' => ['amount' => 3, 'price_id' => 'usd_basic'],
-                    'CAD' => ['amount' => 4, 'price_id' => 'cad_basic'],
-                ],
-                'storage' => [
-                    'USD' => ['amount' => 1, 'price_id' => 'usd_sto'],
-                    'CAD' => ['amount' => 2, 'price_id' => 'cad_sto'],
-                ],
+    $this->actingAs($this->user)->put(appPlanSubscriptionUrl($this), [
+        'prices' => [
+            'base' => [
+                'USD' => ['amount' => 10, 'price_id' => 'usd_base'],
+                'CAD' => ['amount' => 14, 'price_id' => 'cad_base'],
             ],
-        ])
-    )->assertRedirect();
+            'standard' => [
+                'USD' => ['amount' => 5, 'price_id' => 'usd_std'],
+                'CAD' => ['amount' => 7, 'price_id' => 'cad_std'],
+            ],
+            'basic' => [
+                'USD' => ['amount' => 3, 'price_id' => 'usd_basic'],
+                'CAD' => ['amount' => 4, 'price_id' => 'cad_basic'],
+            ],
+            'storage' => [
+                'USD' => ['amount' => 1, 'price_id' => 'usd_sto'],
+                'CAD' => ['amount' => 2, 'price_id' => 'cad_sto'],
+            ],
+        ],
+    ])->assertRedirect();
 
     $this->appPlan->refresh();
 
@@ -149,14 +146,12 @@ it('saves distinct prices per enabled currency for the app plan', function () {
     expect(storedPrice($this->appPlan, 'storage', 'CAD'))->toEqual(2);
 });
 
-it('gives the edit page pricing components and a feature list, even for a plan that lacks them', function () {
+it('gives the subscription page pricing components and a feature list, even for a plan that lacks them', function () {
     $this->appPlan->settings = ['server_type' => 'separate'];
     $this->appPlan->features = null;
     $this->appPlan->save();
 
-    $response = $this->actingAs($this->user)->get(
-        "/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}/edit"
-    );
+    $response = $this->actingAs($this->user)->get(appPlanSubscriptionUrl($this));
 
     $response->assertInertia(fn ($page) => $page
         ->has('plan.settings.base')
@@ -167,12 +162,10 @@ it('gives the edit page pricing components and a feature list, even for a plan t
     );
 });
 
-it('passes all enabled currencies to the app plan edit page', function () {
+it('passes all enabled currencies to the app plan subscription page', function () {
     Settings::update('enabled_currencies', json_encode(['USD', 'CAD', 'EUR']));
 
-    $response = $this->actingAs($this->user)->get(
-        "/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}/edit"
-    );
+    $response = $this->actingAs($this->user)->get(appPlanSubscriptionUrl($this));
 
     $response->assertInertia(fn ($page) => $page->where('enabled_currencies', ['USD', 'CAD', 'EUR']));
 });
@@ -369,19 +362,19 @@ it('shows every tab of a plan that activates its own app', function () {
     $this->actingAs($this->user)
         ->get("/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}/edit")
         ->assertInertia(fn ($page) => $page
-            ->where('plan.tabs', ['features' => true, 'configurations' => true, 'secrets' => true])
+            ->where('plan.tabs', ['subscription' => true, 'features' => true, 'configurations' => true, 'secrets' => true])
         );
 });
 
-it('hides the features, configurations and secrets tabs of a plan connected to a shared app', function () {
+it('hides the features, configurations and secrets tabs, but not the subscription, of a plan connected to a shared app', function () {
     $this->appPlan->updateSettings(['server_type' => 'shared']);
     $this->appPlan->save();
 
-    foreach (['', '/edit', '/features', '/configurations', '/secrets'] as $page) {
+    foreach (['', '/edit', '/subscription', '/features', '/configurations', '/secrets'] as $page) {
         $this->actingAs($this->user)
             ->get("/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}{$page}")
             ->assertInertia(fn ($inertia) => $inertia
-                ->where('plan.tabs', ['features' => false, 'configurations' => false, 'secrets' => false])
+                ->where('plan.tabs', ['subscription' => true, 'features' => false, 'configurations' => false, 'secrets' => false])
             );
     }
 });
@@ -395,7 +388,7 @@ it('keeps the features tab of a shared plan for a multisite app', function () {
         $this->actingAs($this->user)
             ->get("/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}/edit")
             ->assertInertia(fn ($page) => $page
-                ->where('plan.tabs', ['features' => true, 'configurations' => false, 'secrets' => false])
+                ->where('plan.tabs', ['subscription' => true, 'features' => true, 'configurations' => false, 'secrets' => false])
             );
     } finally {
         DemoAppProfile::$multisite = false;
@@ -405,17 +398,14 @@ it('keeps the features tab of a shared plan for a multisite app', function () {
 it('rejects a currency amount that is not numeric for the app plan', function () {
     Settings::update('enabled_currencies', json_encode(['USD', 'CAD']));
 
-    $this->actingAs($this->user)->post(
-        "/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}",
-        appPlanUpdatePayload([
-            'prices' => [
-                'base' => [
-                    'USD' => ['amount' => 10, 'price_id' => 'usd_base'],
-                    'CAD' => ['amount' => 'not-a-number', 'price_id' => 'cad_base'],
-                ],
+    $this->actingAs($this->user)->put(appPlanSubscriptionUrl($this), [
+        'prices' => [
+            'base' => [
+                'USD' => ['amount' => 10, 'price_id' => 'usd_base'],
+                'CAD' => ['amount' => 'not-a-number', 'price_id' => 'cad_base'],
             ],
-        ])
-    )->assertSessionHasErrors('prices.base.CAD.amount');
+        ],
+    ])->assertSessionHasErrors('prices.base.CAD.amount');
 });
 
 it('clones an app plan under a new name', function () {

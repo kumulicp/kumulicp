@@ -62,7 +62,7 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
             </template>
 
             <!-- Price and product ID, for each currency -->
-            <template v-for="currency in enabled_currencies" :key="currency">
+            <template v-for="currency in priceCurrencies" :key="currency">
               <tr>
                 <td class="setting-label">{{ $t('admin.plans.price') }} ({{ currency }})</td>
                 <td v-for="plan in plans" :key="plan.id">
@@ -89,7 +89,7 @@ import { buildCurrencyPrices, currencyByCode } from '@/constants/currencies'
             </template>
 
             <!-- Payment Type -->
-            <tr>
+            <tr v-if="!$page.props.tenancy.single">
               <td class="setting-label">{{ $t('admin.plans.howFeatureIsBilled') }}</td>
               <td v-for="plan in plans" :key="plan.id">
                 <va-select
@@ -162,6 +162,12 @@ export default {
         plan_ids: this.plan_ids,
         plans: plansMap
       })
+    }
+  },
+  computed: {
+    // Nobody pays in a single-organization install, so there are no prices to show
+    priceCurrencies () {
+      return this.$page.props.tenancy.single ? [] : this.enabled_currencies
     }
   },
   methods: {

@@ -9,9 +9,11 @@ use App\Organization;
 use App\Server;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings as SettingsFacade;
+use App\Support\Facades\Tenancy;
 use App\Support\InstanceSettings\ConfigurationDefinition;
 use App\Support\InstanceSettings\FeatureSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
+use App\Support\SingleModePlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -199,6 +201,9 @@ class BulkEdit extends Controller
             'plans.*.trial_for' => 'nullable|numeric',
         ], $currencyRules));
 
+        // A single-organization install has no limits to set: it always has as many as it needs
+        $unlimited = Tenancy::isSingle();
+
         foreach ($plans as $plan) {
             $d = $request->input("plans.{$plan->id}", []);
             if (empty($d)) {
@@ -214,25 +219,26 @@ class BulkEdit extends Controller
             $plan->sso_server_id = Arr::get($d, 'sso_server');
             $plan->shared_app_id = Arr::get($d, 'shared_app');
             $plan->domain_enabled = Arr::get($d, 'domain_enabled');
-            $plan->domain_max = Arr::get($d, 'domain_max');
+            $plan->domain_max = $unlimited ? null : Arr::get($d, 'domain_max');
             $planSettings = [
                 'server_type' => Arr::get($d, 'server_type'),
                 'admin_access' => Arr::get($d, 'admin_access'),
                 'base.storage' => (int) Arr::get($d, 'base.storage'),
-                'base.max' => (int) Arr::get($d, 'base.max'),
-                'standard.max' => (int) Arr::get($d, 'standard.max'),
+                'base.max' => $unlimited ? 0 : (int) Arr::get($d, 'base.max'),
+                'standard.max' => $unlimited ? 0 : (int) Arr::get($d, 'standard.max'),
                 'standard.storage' => (int) Arr::get($d, 'standard.storage'),
                 'basic.enabled' => (bool) Arr::get($d, 'basic.enabled'),
                 'basic.amount' => (int) Arr::get($d, 'basic.amount'),
-                'basic.max' => (int) Arr::get($d, 'basic.max'),
+                'basic.max' => $unlimited ? 0 : (int) Arr::get($d, 'basic.max'),
                 'basic.storage' => (int) Arr::get($d, 'basic.storage'),
-                'storage.max' => (int) Arr::get($d, 'storage.max'),
+                'storage.max' => $unlimited ? 0 : (int) Arr::get($d, 'storage.max'),
                 'storage.amount' => (int) Arr::get($d, 'storage.amount'),
                 'expires_after' => (int) Arr::get($d, 'expires_after'),
                 'trial_for' => (int) Arr::get($d, 'trial_for'),
             ];
 
             $plan->updateSettings($planSettings);
+            SingleModePlan::enforce($plan);
             $plan->save();
 
             $prices = [];

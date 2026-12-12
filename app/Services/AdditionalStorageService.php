@@ -8,6 +8,7 @@ use App\Events\Users\UserStorageUpdated;
 use App\Organization;
 use App\Support\Facades\Application;
 use App\Support\Facades\Subscription;
+use App\Support\Facades\Tenancy;
 use Illuminate\Database\Eloquent\Collection;
 
 class AdditionalStorageService
@@ -181,6 +182,11 @@ class AdditionalStorageService
 
     public function maxAllowedAdditionalStorage()
     {
+        // A single-organization install has no limit on it, which is how an admin raises a user's quota
+        if (Tenancy::isSingleOrganization($this->organization)) {
+            return max(10, $this->quantity());
+        }
+
         $storage_max = (int) ($this->plan->setting('storage.max') ?? 10);
         $total_quantity = Application::instance($this->app_instance)->countStorage();
         $quantity_left = $storage_max - $total_quantity;

@@ -782,7 +782,9 @@
       "secretCopyFailed": "The value could not be copied",
       "addSecret": "Add Secret",
       "removeSecret": "Remove this secret",
-      "settings": "Settings"
+      "settings": "Settings",
+      "subscription": "Subscription",
+      "subscriptionDescription": "What organizations pay for with this plan."
     },
     "versions": {
       "versions": "Versions",

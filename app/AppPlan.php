@@ -8,6 +8,7 @@ use App\Services\Application\PlanSecretsService;
 use App\Support\Billing\HasPlanPrices;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Subscription;
+use App\Support\Facades\Tenancy;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -154,7 +155,11 @@ class AppPlan extends Model
      * a plan that gets its own app. Features are the exception for a multisite
      * app (like ERPNext), where each organization's site keeps its own.
      *
-     * @return array{features: bool, configurations: bool, secrets: bool}
+     * What organizations pay for is the exception: it's only for the plans organizations subscribe to, so a
+     * shared app's hidden plan has none, and nor does a single-organization install, where nobody subscribes.
+     * The features tab is not there either: a single-organization install offers every feature when an app is activated.
+     *
+     * @return array{subscription: bool, features: bool, configurations: bool, secrets: bool}
      */
     public function tabs(): array
     {
@@ -163,7 +168,9 @@ class AppPlan extends Model
         $multisite = $shared && ApplicationFacade::profileFor($this)->isCompatible('multisite');
 
         return [
-            'features' => $full && (! $shared || $multisite),
+            'subscription' => ! $this->getAttribute('hidden') && Tenancy::isMulti(),
+            // Which features are on is chosen when the app is activated in a single-organization install
+            'features' => $full && (! $shared || $multisite) && ! Tenancy::isSingle(),
             'configurations' => $full && ! $shared,
             'secrets' => $full && ! $shared,
         ];

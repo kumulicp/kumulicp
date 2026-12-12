@@ -109,6 +109,7 @@ Add a `tenancy:multi` route middleware (sibling of `toggle:`) that 404s in singl
 | Delete, deactivate or schedule deletion of the only org | Blocked everywhere (`Admin\Organizations@remove/deactivate/schedule_deletion/notify_deletion`, `DeleteOrganization`, `unsubscribe` gate). The scheduled-deletion UI and the admin "Change plan" modal on the org page are hidden. |
 | Per-user "basic vs standard" user types | Already absent: the installer's plan has no `basic.name`, so everyone is `standard`. |
 | Additional storage (`add-additional-storage`, `add-additional-app-storage`) | **Kept.** It is also how an admin raises a user's quota (for example in Nextcloud), so hiding it would remove real functionality, not just an upsell. |
+| App plan pages (`/admin/apps/{app}/plans/{plan}`) | What organizations pay for (payment, trial and expiry, displayed features, prices and product IDs, users per price) is on a **Subscription** tab, which a single-organization install doesn't have (`AppPlan::tabs()`, and its routes 404). The limits are hidden too (max users, max additional storage, max domains) and always saved as unlimited. A new plan starts with 10 GB of base storage. The feature prices on the Features tab and the bulk edit pages are hidden in single mode rather than moved. |
 
 App-level plans (`AppPlan`, "pick Small or Large when installing") are **kept**. Only the *organization* plan goes away.
 In single mode they are relabeled **Profiles** in the copy (decided).

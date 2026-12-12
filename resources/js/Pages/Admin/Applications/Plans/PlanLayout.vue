@@ -59,10 +59,17 @@ export default {
       }
     ]
 
-    // Which of these a plan has is decided by the server: a shared app's hidden
+    // Which of these a plan has is decided by the server: the subscription is for the plans
+    // organizations subscribe to, so a single-organization install has none, and a shared app's hidden
     // plan only has them for an app with a registered profile, and a plan that
     // connects to a shared app has its features (unless the app is multisite),
     // configurations and secrets set on that shared app instead.
+    if (plan.tabs?.subscription) {
+      tabs.push({
+        title: this.$t('admin.plans.subscription'),
+        url: basePath + '/subscription'
+      })
+    }
     if (plan.tabs?.features) {
       tabs.push({
         title: this.$t('admin.plans.features'),

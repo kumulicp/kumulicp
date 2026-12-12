@@ -11,7 +11,9 @@ use App\Organization;
 use App\Server;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings as SettingsFacade;
+use App\Support\Facades\Tenancy;
 use App\Support\PlanBreadcrumbs;
+use App\Support\SingleModePlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -20,6 +22,9 @@ use Illuminate\Validation\Rule;
 
 class Plans extends Controller
 {
+    // GB, for a new plan
+    private const DEFAULT_BASE_STORAGE = 10;
+
     public function index(Application $app)
     {
         $organization = auth()->user()->organization;
@@ -214,12 +219,15 @@ class Plans extends Controller
         $plan->settings = [
             ...$app->inheritedPlanSettings(),
             'server_type' => $server_type,
-            'base' => [],
+            // What an app is given to start with; the plan's own settings change it
+            'base' => ['storage' => self::DEFAULT_BASE_STORAGE],
             'standard' => [],
             'basic' => [],
             'storage' => [],
             'application' => [],
         ];
+
+        SingleModePlan::enforce($plan);
 
         return $plan;
     }
@@ -272,10 +280,7 @@ class Plans extends Controller
         $profile = ApplicationFacade::profileFor($plan);
         $settings['features'] = $plan_features;
 
-        $enabledCurrencies = json_decode(SettingsFacade::get('enabled_currencies', '["USD"]'), true) ?: ['USD'];
-
         return inertia()->render('Admin/Applications/Plans/PlanEdit', [
-            'enabled_currencies' => $enabledCurrencies,
             'app' => [
                 'id' => $app->id,
                 'name' => $app->name,
@@ -291,9 +296,7 @@ class Plans extends Controller
                 'id' => $plan->id,
                 'name' => $plan->name,
                 'is_default' => $plan->is_default,
-                'features' => $plan->features ?? [],
                 'description' => $plan->description,
-                'payment_enabled' => $plan->payment_enabled,
                 'admin_access' => $plan->setting('admin_access'),
                 'domain_enabled' => $plan->domain_enabled,
                 'domain_max' => $plan->domain_max,
@@ -306,8 +309,6 @@ class Plans extends Controller
                 'hidden' => $plan->hidden,
                 'full_settings' => $plan->hasFullSettings(),
                 'tabs' => $plan->tabs(),
-                'expires_after' => $plan->setting('expires_after'),
-                'trial_for' => $plan->setting('trial_for'),
                 'self_registration_enabled' => $plan->selfRegistrationEnabled(),
                 'can_update_domain' => $plan->canUpdateDomain(),
                 'domain_option' => $plan->domainOptions(),
@@ -349,43 +350,27 @@ class Plans extends Controller
 
     public function update(Request $request, Application $app, AppPlan $plan)
     {
-        $enabledCurrencies = json_decode(SettingsFacade::get('enabled_currencies', '["USD"]'), true) ?: ['USD'];
-        $components = ['base', 'standard', 'basic', 'storage'];
-
-        $currencyRules = [];
-        foreach ($enabledCurrencies as $currency) {
-            foreach ($components as $component) {
-                $currencyRules["prices.{$component}.{$currency}.amount"] = 'numeric|nullable';
-                $currencyRules["prices.{$component}.{$currency}.price_id"] = 'string|max:50|nullable';
-            }
-        }
-
+        // What organizations pay for (prices, trial, displayed features...) is on the plan's subscription tab
         /* Validate */
         $validateConfigurations = ApplicationFacade::validateConfigurations($app, false, $plan);
         $validated = $request->validate(array_merge([
             'name' => 'required',
             'default' => 'nullable',
             'description' => 'required',
-            'displayed_features' => 'nullable',
-            'payment_enabled' => 'nullable',
             'admin_access' => 'nullable|bool',
             'base.storage' => 'numeric|nullable',
             'base.max' => 'numeric|nullable',
             'standard.max' => 'numeric|nullable',
             'standard.storage' => 'numeric|nullable',
             'basic.enabled' => 'nullable|boolean',
-            'basic.amount' => 'numeric|nullable',
             'basic.max' => 'numeric|nullable',
             'basic.storage' => 'numeric|nullable',
             'storage.max' => 'numeric|nullable',
-            'storage.amount' => 'numeric|nullable',
             'domain_enabled' => 'nullable',
             'domain_max' => 'numeric|nullable',
             'web_server' => 'numeric|nullable|exists:servers,id',
             'database_server' => 'numeric|nullable|exists:servers,id',
             'sso_server' => 'numeric|nullable|exists:servers,id',
-            'expires_after' => 'nullable|numeric',
-            'trial_for' => 'nullable|numeric',
             'shared_app' => 'numeric|nullable|exists:app_instances,id',
             // Chosen when the plan is created; the settings only carry it along.
             'server_type' => 'nullable|in:separate,shared',
@@ -398,7 +383,7 @@ class Plans extends Controller
             'version_group_id' => $plan->version_group_id === null
                 ? ['nullable', 'integer', Rule::in($this->pickableGroups($app, $plan)->pluck('id'))]
                 : 'nullable',
-        ], $currencyRules));
+        ]));
 
         // Get bottom display order number
         $order_num = AppPlan::where('display_order', '>', 0)->orderBy('display_order', 'desc')->first();
@@ -419,33 +404,30 @@ class Plans extends Controller
 
         $plan->name = $request->name;
         $plan->description = $request->description;
-        $plan->features = $request->displayed_features ?? [];
-        $plan->payment_enabled = $request->payment_enabled;
         $plan->web_server_id = $web_server;
         $plan->database_server_id = $database_server;
         $plan->sso_server_id = $sso_server;
         $plan->shared_app_id = $request->shared_app;
         $plan->domain_enabled = $request->domain_enabled;
-        $plan->domain_max = $request->domain_max;
+        // A single-organization install has no limits to set: it always has as many as it needs
+        $plan->domain_max = Tenancy::isSingle() ? null : $request->domain_max;
 
         if ($plan->version_group_id === null && $request->filled('version_group_id')) {
             $plan->version_group_id = (int) $request->input('version_group_id');
         }
 
+        $unlimited = Tenancy::isSingle();
+
         $settingsToUpdate = [
             'admin_access' => $request->input('admin_access'),
             'base.storage' => (int) $request->input('base.storage'),
-            'base.max' => (int) $request->input('base.max'),
-            'standard.max' => (int) $request->input('standard.max'),
+            'base.max' => $unlimited ? 0 : (int) $request->input('base.max'),
+            'standard.max' => $unlimited ? 0 : (int) $request->input('standard.max'),
             'standard.storage' => (int) $request->input('standard.storage'),
             'basic.enabled' => $request->boolean('basic.enabled'),
-            'basic.amount' => (int) $request->input('basic.amount'),
-            'basic.max' => (int) $request->input('basic.max'),
+            'basic.max' => $unlimited ? 0 : (int) $request->input('basic.max'),
             'basic.storage' => (int) $request->input('basic.storage'),
-            'storage.max' => (int) $request->input('storage.max'),
-            'storage.amount' => (int) $request->input('storage.amount'),
-            'expires_after' => (int) $request->input('expires_after'),
-            'trial_for' => (int) $request->input('trial_for'),
+            'storage.max' => $unlimited ? 0 : (int) $request->input('storage.max'),
             'self_registration_enabled' => $request->boolean('self_registration_enabled'),
         ];
 
@@ -467,18 +449,8 @@ class Plans extends Controller
         }
 
         $plan->updateSettings($settingsToUpdate);
+        SingleModePlan::enforce($plan);
         $plan->save();
-
-        $prices = [];
-        foreach ($enabledCurrencies as $currency) {
-            foreach ($components as $component) {
-                $prices[$component][$currency] = [
-                    'amount' => $request->input("prices.{$component}.{$currency}.amount"),
-                    'price_id' => $request->input("prices.{$component}.{$currency}.price_id"),
-                ];
-            }
-        }
-        $plan->syncPrices($prices);
 
         // Update default plan
         if (Arr::get($validated, 'default', false)) {

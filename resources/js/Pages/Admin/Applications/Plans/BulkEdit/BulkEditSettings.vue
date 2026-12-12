@@ -54,19 +54,19 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               <va-checkbox :id="'plan-'+plan.id+'-default'" v-model="form.plans[plan.id].default" immediateValidation />
             </td>
           </tr>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.enablePayment') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-checkbox :id="'plan-'+plan.id+'-payment-enabled'" v-model="form.plans[plan.id].payment_enabled" immediateValidation />
             </td>
           </tr>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.adminAccess') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-checkbox :id="'plan-'+plan.id+'-admin-access'" v-model="form.plans[plan.id].admin_access" immediateValidation />
             </td>
           </tr>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.expiresAfter') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-input
@@ -80,7 +80,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </va-input>
             </td>
           </tr>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.trialPeriodFor') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-input
@@ -94,13 +94,13 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </va-input>
             </td>
           </tr>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.enableDomains') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-checkbox :id="'plan-'+plan.id+'-domain-enabled'" v-model="form.plans[plan.id].domain_enabled" immediateValidation />
             </td>
           </tr>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.maxDomains') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-input
@@ -196,7 +196,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
           <tr class="section-header">
             <td :colspan="plans.length + 1"><strong>{{ $t('admin.plans.baseOptions') }}</strong></td>
           </tr>
-          <template v-for="currency in enabled_currencies" :key="'base-price-' + currency">
+          <template v-for="currency in priceCurrencies" :key="'base-price-' + currency">
             <tr>
               <td class="setting-label">{{ $t('admin.plans.price') }} ({{ currency }})</td>
               <td v-for="plan in plans" :key="plan.id">
@@ -213,7 +213,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </td>
             </tr>
           </template>
-          <template v-for="currency in enabled_currencies" :key="'base-price-id-' + currency">
+          <template v-for="currency in priceCurrencies" :key="'base-price-id-' + currency">
             <tr>
               <td class="setting-label">{{ $t('admin.plans.productID') }} ({{ currency }})</td>
               <td v-for="plan in plans" :key="plan.id">
@@ -240,7 +240,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
           <tr class="section-header">
             <td :colspan="plans.length + 1"><strong>{{ $t('admin.plans.standardUsers') }}</strong></td>
           </tr>
-          <template v-for="currency in enabled_currencies" :key="'standard-price-' + currency">
+          <template v-for="currency in priceCurrencies" :key="'standard-price-' + currency">
             <tr>
               <td class="setting-label">{{ $t('admin.plans.price') }} ({{ currency }})</td>
               <td v-for="plan in plans" :key="plan.id">
@@ -257,7 +257,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </td>
             </tr>
           </template>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.maxUsers') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-input
@@ -269,7 +269,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </va-input>
             </td>
           </tr>
-          <template v-for="currency in enabled_currencies" :key="'standard-price-id-' + currency">
+          <template v-for="currency in priceCurrencies" :key="'standard-price-id-' + currency">
             <tr>
               <td class="setting-label">{{ $t('admin.plans.productID') }} ({{ currency }})</td>
               <td v-for="plan in plans" :key="plan.id">
@@ -301,7 +301,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               <va-checkbox v-model="form.plans[plan.id].basic.enabled" />
             </td>
           </tr>
-          <template v-for="currency in enabled_currencies" :key="'basic-price-' + currency">
+          <template v-for="currency in priceCurrencies" :key="'basic-price-' + currency">
             <tr>
               <td class="setting-label">{{ $t('admin.plans.price') }} ({{ currency }})</td>
               <td v-for="plan in plans" :key="plan.id">
@@ -318,7 +318,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </td>
             </tr>
           </template>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.maxUsers') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-input
@@ -330,7 +330,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </va-input>
             </td>
           </tr>
-          <template v-for="currency in enabled_currencies" :key="'basic-price-id-' + currency">
+          <template v-for="currency in priceCurrencies" :key="'basic-price-id-' + currency">
             <tr>
               <td class="setting-label">{{ $t('admin.plans.productID') }} ({{ currency }})</td>
               <td v-for="plan in plans" :key="plan.id">
@@ -351,7 +351,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </va-input>
             </td>
           </tr>
-          <tr>
+          <tr v-if="!$page.props.tenancy.single">
             <td class="setting-label">{{ $t('admin.plans.usersPerPrice') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-input
@@ -368,7 +368,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
             <tr class="section-header">
               <td :colspan="plans.length + 1"><strong>{{ $t('admin.plans.additionalStorage') }}</strong></td>
             </tr>
-            <template v-for="currency in enabled_currencies" :key="'storage-price-' + currency">
+            <template v-for="currency in priceCurrencies" :key="'storage-price-' + currency">
             <tr>
               <td class="setting-label">{{ $t('admin.plans.price') }} ({{ currency }})</td>
               <td v-for="plan in plans" :key="plan.id">
@@ -385,7 +385,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
               </td>
             </tr>
           </template>
-            <tr>
+            <tr v-if="!$page.props.tenancy.single">
               <td class="setting-label">{{ $t('admin.plans.maxAdditionalStorage') }}</td>
               <td v-for="plan in plans" :key="plan.id">
                 <va-input
@@ -398,7 +398,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
                 </va-input>
               </td>
             </tr>
-            <template v-for="currency in enabled_currencies" :key="'storage-price-id-' + currency">
+            <template v-for="currency in priceCurrencies" :key="'storage-price-id-' + currency">
             <tr>
               <td class="setting-label">{{ $t('admin.plans.productID') }} ({{ currency }})</td>
               <td v-for="plan in plans" :key="plan.id">
@@ -426,7 +426,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
     </va-scroll-container>
 
     <!-- Displayed features, one box per plan -->
-    <div class="bulk-edit__block">
+    <div v-if="!$page.props.tenancy.single" class="bulk-edit__block">
       <h3 class="bulk-edit__heading">{{ $t('admin.plans.displayedFeatures') }}</h3>
       <p class="data-table__muted mt-0 mb-3">{{ $t('admin.plans.displayedFeaturesDescription') }}</p>
       <div class="bulk-edit__plans">
@@ -537,6 +537,12 @@ export default {
         plan_ids: this.plan_ids,
         plans: plansMap
       })
+    }
+  },
+  computed: {
+    // Nobody pays in a single-organization install, so there are no prices to show
+    priceCurrencies () {
+      return this.$page.props.tenancy.single ? [] : this.enabled_currencies
     }
   },
   methods: {

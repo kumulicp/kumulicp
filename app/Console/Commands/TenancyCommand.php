@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\TenancyMode;
 use App\Support\Facades\Settings;
 use App\Support\Facades\Tenancy;
+use App\Support\SingleModePlan;
 use Illuminate\Console\Command;
 
 /**
@@ -73,6 +74,11 @@ class TenancyCommand extends Command
         }
 
         Tenancy::switchTo($mode);
+
+        // The plans of apps have nothing to choose in a single-organization install
+        if ($mode === TenancyMode::Single) {
+            SingleModePlan::enforceAll();
+        }
 
         // Workers started before the change still hold the old mode
         $this->callSilently('queue:restart');
