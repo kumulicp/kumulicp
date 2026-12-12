@@ -6,6 +6,7 @@ use App\Announcement;
 use App\Application;
 use App\Http\Controllers\Controller;
 use App\Notifications\NewAnnouncement;
+use App\Support\Purifier\RichText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
@@ -106,7 +107,7 @@ class Announcements extends Controller
         $announcement->title = $validatedData['title'];
         $announcement->affected_apps = Arr::get($validatedData, 'apps', []);
         $announcement->short_description = strip_tags($validatedData['short_description']);
-        $announcement->description = clean($validatedData['description'], 'rich_text');
+        $announcement->description = RichText::clean($validatedData['description']);
         $announcement->update();
 
         return back()->with('success', __('admin.announcements.updated'));
