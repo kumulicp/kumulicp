@@ -85,7 +85,7 @@ it('blocks an app with no plan and offers to create a default one', function () 
 
     expect($issue['blocking'])->toBeTrue();
     expect($issue['actions'][0])->toMatchArray(['url' => "/admin/apps/{$app->slug}/plans/default", 'method' => 'post']);
-    expect($issue['actions'][1])->toMatchArray(['url' => "/admin/apps/{$app->slug}/plans/create", 'method' => 'get']);
+    expect($issue['actions'][1])->toMatchArray(['url' => "/admin/apps/{$app->slug}/plans?add=1", 'method' => 'get']);
 });
 
 it('does not count archived or hidden plans', function () {

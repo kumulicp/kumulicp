@@ -2,7 +2,9 @@
 
 use App\Application;
 use App\AppPlan;
+use App\Plan;
 use App\Support\Facades\Application as ApplicationFacade;
+use App\Support\Facades\Tenancy;
 use App\Support\SingleModePlan;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -123,16 +125,35 @@ describe('in a single-organization install', function () {
         expect(SingleModePlan::enforceAll())->toBe(0);
     });
 
+    it('makes the plan of the one organization the default, and no other', function () {
+        $plan = Tenancy::organization()->plan;
+        $other = Plan::factory()->create(['org_type' => $plan->org_type, 'is_default' => true]);
+        $plan->forceFill(['is_default' => false])->save();
+
+        expect(SingleModePlan::makeOrganizationPlanDefault())->toBeTrue()
+            ->and($plan->fresh()->is_default)->toBeTrue()
+            ->and($other->fresh()->is_default)->toBeFalse()
+            // Nothing left to change
+            ->and(SingleModePlan::makeOrganizationPlanDefault())->toBeFalse();
+    });
+
     it('does so on upgrade', function () {
+        $plan = Tenancy::organization()->plan;
+        $plan->forceFill(['is_default' => false])->save();
+
         $this->artisan('upgrade')->assertSuccessful();
 
         expect($this->plan->fresh()->domain_enabled)->toBeTruthy()
-            ->and($this->plan->fresh()->featureStatus('disabled-feature'))->toBe('optional');
+            ->and($this->plan->fresh()->featureStatus('disabled-feature'))->toBe('optional')
+            ->and($plan->fresh()->is_default)->toBeTrue();
     });
 });
 
 describe('in a multi-tenant install', function () {
     it('leaves them to the plan', function () {
+        $organization_plan = Tenancy::organization()->plan;
+        $organization_plan->forceFill(['is_default' => false])->save();
+
         $this->actingAs($this->user)->post($this->url, [
             'name' => 'Plan', 'description' => 'Plan', 'server_type' => 'separate',
             'admin_access' => false, 'self_registration_enabled' => false, 'domain_enabled' => false,
@@ -143,7 +164,8 @@ describe('in a multi-tenant install', function () {
         expect($plan->domain_enabled)->toBeFalsy()
             ->and($plan->setting('admin_access'))->toBeFalsy()
             ->and($plan->featureStatus('disabled-feature'))->toBe('disabled')
-            ->and(SingleModePlan::enforceAll())->toBe(0);
+            ->and(SingleModePlan::enforceAll())->toBe(0)
+            ->and($organization_plan->fresh()->is_default)->toBeFalse();
 
         $this->actingAs($this->user)->get("{$this->url}/edit")
             ->assertInertia(fn ($page) => $page->where('plan.tabs.features', true));
