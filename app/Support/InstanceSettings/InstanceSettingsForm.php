@@ -2,6 +2,7 @@
 
 namespace App\Support\InstanceSettings;
 
+use App\Actions\Apps\ApplicationVolumeResize;
 use App\Actions\Apps\ApplicationWebMove;
 use App\AppInstance;
 use App\Services\AppInstance\PendingAppChanges;
@@ -36,7 +37,7 @@ final class InstanceSettingsForm
     /** The core's system keys the page shows as sections (sections()), and not as keys as they are stored */
     private const SECTION_KEYS = [
         'sso', 'sso_client_id', 'sso_client_secret', 'site_api_key', 'availability', 'maintenance',
-        PendingAppChanges::SETTING, ApplicationWebMove::QUIESCE_SETTING, 'managed_externally', 'storage_quota', 'expand_storage',
+        PendingAppChanges::SETTING, ApplicationWebMove::QUIESCE_SETTING, ApplicationVolumeResize::STOP_SETTING, 'managed_externally', 'storage_quota', 'expand_storage',
     ];
 
     // The groups that are kinds of configuration, not a name's first part, and shown last
@@ -224,6 +225,7 @@ final class InstanceSettingsForm
 
         $others = array_values(array_filter([
             Arr::has($settings, ApplicationWebMove::QUIESCE_SETTING) ? $row('quiesced', 'bool', (bool) Arr::get($settings, ApplicationWebMove::QUIESCE_SETTING)) : null,
+            Arr::has($settings, ApplicationVolumeResize::STOP_SETTING) ? $row('stoppedForResize', 'bool', (bool) Arr::get($settings, ApplicationVolumeResize::STOP_SETTING)) : null,
             Arr::has($settings, 'managed_externally') ? $row('managedExternally', 'bool', (bool) Arr::get($settings, 'managed_externally')) : null,
             $has('storage_quota') ? $row('storageQuota', 'text', is_scalar($quota = Arr::get($settings, 'storage_quota')) ? (string) $quota : json_encode($quota)) : null,
             Arr::has($settings, 'expand_storage') ? $row('expandStorage', 'bool', (bool) Arr::get($settings, 'expand_storage')) : null,

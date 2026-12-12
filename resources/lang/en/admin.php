@@ -17,6 +17,8 @@ return [
         'growth_at_ceiling' => 'Using :used of :size Gi, and it can\'t grow: the plan allows :ceiling Gi. Raise the plan\'s storage to give it more.',
         'growth_refused' => 'Using :used of :size Gi, and the cluster would not grow the claim. Its storage class may not allow expansion.',
         'sizing_not_allowed' => 'The sizing can only be changed while the app is active',
+        'resize_offline_started' => ':app is being stopped to make the volume :size Gi. It starts again when that is done.',
+        'resize_offline_not_allowed' => 'The volume can only be resized offline while the app is active, the volume is low on space, and the cluster refused to grow it',
         'updated' => ':app volumes updated',
         'locked' => 'The settings of a volume in use can\'t be changed',
         'claim_not_allowed' => 'The claim can only be changed while the app is active',

@@ -2,6 +2,7 @@
 
 namespace App\Integrations\ServerManagers\Kubernetes\Charts;
 
+use App\Actions\Apps\ApplicationVolumeResize;
 use App\Support\Facades\Application;
 use App\Support\Volumes\Volumes;
 use Illuminate\Support\Arr;
@@ -254,7 +255,10 @@ abstract class HelmChart extends Chart
         // Stopped by a move to another server, so that its volume can be copied
         $moving = $this->app_instance->setting('quiesced_for_move') === true;
 
-        if ($moving || ! $this->appEnabled()) {
+        // Stopped to make its volume bigger while nothing is using it (ApplicationVolumeResize)
+        $resizing = $this->app_instance->setting(ApplicationVolumeResize::STOP_SETTING) === true;
+
+        if ($moving || $resizing || ! $this->appEnabled()) {
             return 0;
         }
 

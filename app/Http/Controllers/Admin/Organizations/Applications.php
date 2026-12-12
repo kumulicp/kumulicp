@@ -8,6 +8,7 @@ use App\Actions\Apps\ApplicationSsoCleanup;
 use App\Actions\Apps\ApplicationSsoMove;
 use App\Actions\Apps\ApplicationUpdate;
 use App\Actions\Apps\ApplicationUpgrade;
+use App\Actions\Apps\ApplicationVolumeResize;
 use App\Actions\Apps\ApplicationWebCleanup;
 use App\Actions\Apps\ApplicationWebMove;
 use App\Actions\Apps\ServerMove\MoveBlockers;
@@ -418,6 +419,30 @@ class Applications extends Controller
         $volumes->assign($volume, ['sizing' => $request->validate(['sizing' => VolumeRules::sizingRules()])['sizing'] ?? null]);
 
         return redirect($edit)->with('success', __('admin.volumes.updated', ['app' => $app->label]));
+    }
+
+    /**
+     * Makes a volume bigger with its app stopped, which is what can be done for one whose storage class cannot be
+     * expanded while it is in use (ApplicationVolumeResize). Only what the volume offers is done.
+     */
+    public function resizeVolumeOffline(Organization $organization, AppInstance $app, string $volume)
+    {
+        [, $found, $redirect] = $this->volumeFor($organization, $app, $volume);
+
+        if ($redirect) {
+            return $redirect;
+        }
+
+        $edit = "/admin/organizations/{$organization->id}/apps/{$app->id}/edit";
+        $size = VolumesForm::resizeOffline($app, $volume, $found);
+
+        if ($size === null) {
+            return redirect($edit)->with('error', __('admin.volumes.resize_offline_not_allowed'));
+        }
+
+        Action::execute(new ApplicationVolumeResize($app, $volume, $size));
+
+        return redirect($edit)->with('success', __('admin.volumes.resize_offline_started', ['app' => $app->label, 'size' => $size]));
     }
 
     /**

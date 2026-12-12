@@ -136,6 +136,19 @@ class ClaimGrowth extends Kubernetes
         return $requested !== null;
     }
 
+    /** What the claim has now, in Gi, as the cluster has it: 0 when it says nothing of that */
+    public static function capacity(array $claim): int
+    {
+        return self::gibibytes(Arr::get($claim, 'status.capacity.storage')) ?? 0;
+    }
+
+    /** Whether the volume is grown and only its filesystem is left, which is done when an app mounts it */
+    public static function awaitsFilesystem(array $claim): bool
+    {
+        return collect((array) Arr::get($claim, 'status.conditions', []))
+            ->contains(fn ($condition) => ($condition['type'] ?? null) === 'FileSystemResizePending' && ($condition['status'] ?? null) === 'True');
+    }
+
     /** What the claim asks for, in Gi, as the cluster has it */
     public static function requested(array $claim): ?int
     {
