@@ -368,7 +368,7 @@ class Subscription extends Controller
 
         Action::execute(new SubscriptionUpdate($organization, $organization_subscription));
 
-        return redirect("/subscription/{$organization->id}/options")->with('success', __('organization.subscription.updated'))->with('reset_menu', true);
+        return redirect("/subscription/{$organization->id}/options")->with('success', __('organization.subscription.updated'));
     }
 
     public function cancel(Request $request, \App\Organization $organization)

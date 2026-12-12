@@ -179,9 +179,6 @@ class HandleInertiaRequests extends Middleware
             'pending_updates_count' => fn () => $request->user() && Gate::allows('admin') ? app(PendingUpdates::class)->count() : 0,
             // Whether the queued billing update of the organization is still running or failed
             'billing_sync' => fn () => $request->user()?->organization ? BillingSyncState::for($request->user()->organization) : null,
-            'reset' => [
-                'menu' => session('reset_menu') !== null,
-            ],
             'documentation' => $request->user() ? Settings::get('docs_url') : null,
             'theme' => [
                 'primary_color' => Settings::get('primary_color', '#6042B3'),

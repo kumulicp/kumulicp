@@ -376,7 +376,7 @@ class Domains extends Controller
 
         $task = Action::execute(new AddEmailDomain($organization, $domain));
 
-        return redirect('/settings/domains/'.$domain->name)->with('success', __('organization.domain.enable_email', ['domain' => $domain->name]))->with('reset_menu', true);
+        return redirect('/settings/domains/'.$domain->name)->with('success', __('organization.domain.enable_email', ['domain' => $domain->name]));
     }
 
     public function request_transfer(OrgDomain $domain)
