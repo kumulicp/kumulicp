@@ -18,7 +18,9 @@ class SingleOrganizationTerms
     {
         $translator = app('translator');
 
-        foreach (array_unique([$locale ?? app()->getLocale(), app()->getFallbackLocale()]) as $language) {
+        $languages = array_filter([$locale ?? app()->getLocale(), app()->getFallbackLocale()]);
+
+        foreach (array_unique($languages) as $language) {
             $lines = self::lines($language);
 
             // A group that hasn't been read yet would be taken as just these lines,
