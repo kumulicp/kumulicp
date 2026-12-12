@@ -42,15 +42,9 @@ beforeEach(function () {
 /** How many groups the dashboard counts. */
 function filterDashboardGroups($response): int
 {
-    $count = null;
+    $blocks = $response->viewData('page')['props']['info_blocks'];
 
-    $response->assertInertia(fn ($page) => $page->where('info_blocks', function ($blocks) use (&$count) {
-        $count = collect($blocks)->first(fn ($block) => str_starts_with($block['label'], 'Group'))['value'];
-
-        return true;
-    }));
-
-    return $count;
+    return collect($blocks)->first(fn ($block) => str_starts_with($block['label'], 'Group'))['value'];
 }
 
 it('counts the organization own groups when nothing is filtered', function () {
