@@ -43,15 +43,7 @@ beforeEach(function () {
 /** The names of the organizations the apps on the Apps page belong to. */
 function filterAppsOrganizations($response): array
 {
-    $listed = [];
-
-    $response->assertInertia(fn ($page) => $page->where('apps', function ($apps) use (&$listed) {
-        $listed = collect($apps)->pluck('organization.name')->sort()->values()->all();
-
-        return true;
-    }));
-
-    return $listed;
+    return collect($response->viewData('page')['props']['apps'])->pluck('organization.name')->sort()->values()->all();
 }
 
 it('lists the apps of every organization in the family', function () {
