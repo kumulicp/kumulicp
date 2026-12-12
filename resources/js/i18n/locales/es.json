@@ -204,6 +204,7 @@
         },
         "other": {
           "quiesced": "Detenida por una mudanza",
+          "stoppedForResize": "Detenida para redimensionar un volumen",
           "managedExternally": "Gestionada fuera del panel de control",
           "storageQuota": "Cuota de almacenamiento",
           "expandStorage": "Se puede ampliar el almacenamiento",
@@ -940,6 +941,9 @@
       "ceiling_label": "Hasta",
       "pending_size": "La suscripción ha crecido desde la última versión de este volumen. La próxima versión de la aplicación lo dejará en {size} Gi.",
       "change_sizing": "Cambiar dimensionado",
+      "resize_offline": "Redimensionar sin conexión",
+      "resize_offline_warning": "Se detiene la aplicación, el volumen pasa a {size} Gi y la aplicación se inicia de nuevo. La aplicación no está disponible mientras tanto, lo que puede tardar. El volumen no se reduce después.",
+      "resize_offline_confirm": "Detener la aplicación y redimensionar",
       "sizing_warning": "La próxima versión de la aplicación lo usará. Un volumen dimensionado por uso crece a medida que se llena, hasta lo que permite el plan; uno dimensionado por el almacenamiento del plan se crea tan grande como el plan permite. El reclamo no se reduce.",
       "edit_defaults": "Editar valores predeterminados",
       "plan_note": "Lo que recibe una aplicación de este plan cuando no dice nada. Una aplicación que ya usa un volumen conserva sus ajustes.",
