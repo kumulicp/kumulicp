@@ -28,9 +28,9 @@ use App\Ldap\Models\Organization as LdapOrganization;
 use App\Ldap\Models\OrganizationalUnit;
 use App\Ldap\Models\User as LdapUser;
 use App\Organization;
+use App\SuborgUser;
 use App\Support\Facades\AccountManager;
 use App\Support\Facades\Organization as OrganizationFacade;
-use App\SuborgUser;
 use App\User;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\TestSupports;
@@ -50,7 +50,7 @@ function suborgGroupsMakeSuborg(string $slug, string $username): array
         'slug' => $slug,
         'name' => ucfirst($slug),
         'type' => $parent->type,
-        'settings' => ['step' => 4, 'include_in_parent_invoice' => true],
+        'settings' => ['include_in_parent_invoice' => true],
     ]);
 
     OrganizationFacade::setOrganization($suborg);
@@ -81,7 +81,7 @@ function suborgGroupsMakeSuborg(string $slug, string $username): array
 /**
  * Seed org 1 (the parent, user "demo") and two suborgs, "suba" and "subb".
  *
- * @return array{0: User, 1: User, 2: User}  parent admin, suba user, subb user
+ * @return array{0: User, 1: User, 2: User} parent admin, suba user, subb user
  */
 function suborgGroupsSetup(string $driver): array
 {

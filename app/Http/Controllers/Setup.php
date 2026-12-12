@@ -145,7 +145,7 @@ class Setup extends Controller
         $organization->status = 'active';
         $organization->type = 'superaccount';
         $organization->plan_id = $plan->id;
-        $organization->settings = ['step' => 4];
+        $organization->settings = [];
         $organization->save();
         Organization::setOrganization($organization);
 

@@ -31,7 +31,8 @@ class SubscriptionRequestBuilder
             $subscription = Subscription::all();
         }
 
-        $firstSubscription = $organization->setting('step') === 1;
+        // The first subscription is the one an organization has never had before, whatever has happened since it signed up
+        $firstSubscription = ! $organization->subscriptions()->exists();
 
         return new SubscriptionRequest(
             organization: $organization,

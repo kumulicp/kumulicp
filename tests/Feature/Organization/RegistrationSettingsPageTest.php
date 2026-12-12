@@ -112,10 +112,13 @@ it('keeps each choice on its own', function () {
 });
 
 it('keeps what else the organization has in its settings', function () {
+    $organization = Organization::find(1);
+    $organization->updateSetting('include_in_parent_invoice', true);
+    $organization->save();
+
     $this->put('/settings/registration', ['notify_admins' => true, 'require_approval' => false])->assertSessionHasNoErrors();
 
-    // The seeded organization has a step in its settings; it is still there
-    expect(Organization::find(1)->setting('step'))->toBe(4);
+    expect(Organization::find(1)->setting('include_in_parent_invoice'))->toBeTrue();
 });
 
 it('changes only the organization of whoever saves it', function () {

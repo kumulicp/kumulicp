@@ -127,7 +127,6 @@ class Suborganization extends Controller
             $suborganization->contact_phone_number = $organization->contact_phone_number;
             $suborganization->primary_contact()->associate($organization->primary_contact);
             $suborganization->settings = [
-                'step' => 4,
                 'include_in_parent_invoice' => true,
             ];
             $suborganization->status = 'active';

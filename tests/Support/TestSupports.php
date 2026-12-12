@@ -192,7 +192,7 @@ class TestSupports
             'type' => 'superaccount',
             'secretpw' => Crypt::encryptString(Str::password(20, true, true, false)),
             'api_token' => Hash::make(Str::random(60)),
-            'settings' => '{"step": 4}',
+            'settings' => '{}',
             'status' => 'active',
         ]]);
 

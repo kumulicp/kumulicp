@@ -68,10 +68,6 @@ class Subscription extends Controller
             return redirect('/subscription/'.auth()->user()->organization_id.'/options');
         }
 
-        if ($organization->setting('step') === 1) {
-            return redirect('/discover');
-        }
-
         // Plans the organization's usage would exceed stay listed, but can't be selected
         $plans = (new SubscriptionService($organization))->base()->allListed();
 
@@ -367,9 +363,6 @@ class Subscription extends Controller
         $organization_subscription = (new SubscriptionService($organization))->all();
         $organization_subscription->updateBase($plan);
 
-        if ($organization->status === 'new' && ! $organization->setting('step')) {
-            $organization->updateSetting('step', 1);
-        }
         $organization->status = 'active';
         $organization->save();
 

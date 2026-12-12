@@ -148,9 +148,7 @@ class RegisterController extends Controller
             $organization->country = '';
             $organization->secretpw = Str::password(20, true, true, false, false);
             $organization->type = $data['type'];
-            $organization->settings = [
-                'step' => 0,
-            ];
+            $organization->settings = [];
             $organization->status = 'new';
             $organization->save();
 

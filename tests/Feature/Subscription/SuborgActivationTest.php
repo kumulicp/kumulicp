@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Gate;
 
 function suborgActivationMakeSuborg($test, array $overrides = []): Organization
 {
-    $settings = ($overrides['settings'] ?? []) + ['step' => 4, 'include_in_parent_invoice' => true];
+    $settings = ($overrides['settings'] ?? []) + ['include_in_parent_invoice' => true];
     unset($overrides['settings']);
 
     return Organization::factory()->create($overrides + [

@@ -291,7 +291,7 @@ it('lets the parent allow a suborganization to activate apps', function () {
         'slug' => 'subactivate',
         'parent_organization_id' => $this->organization->id,
         'plan_id' => $this->organization->plan_id,
-        'settings' => ['step' => 4, 'include_in_parent_invoice' => true],
+        'settings' => ['include_in_parent_invoice' => true],
     ]);
 
     $this->put('/settings/suborganizations/'.$suborganization->id, suborganizationUpdatePayload($suborganization, ['allow_app_activation' => true]))
@@ -306,7 +306,7 @@ it('does not let a suborganization allow itself to activate apps', function () {
         'parent_organization_id' => $this->organization->id,
         'plan_id' => $this->organization->plan_id,
         'status' => 'active',
-        'settings' => ['step' => 4, 'include_in_parent_invoice' => true],
+        'settings' => ['include_in_parent_invoice' => true],
     ]);
     $user = User::factory()->create([
         'organization_id' => $suborganization->id,

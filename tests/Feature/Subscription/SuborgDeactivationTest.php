@@ -29,7 +29,7 @@ function suborgDeactivationMakeSuborg($test, string $status = 'active'): Organiz
         'plan_id' => $test->support->base_1->id,
         'parent_organization_id' => 1,
         'type' => Organization::find(1)->type,
-        'settings' => ['step' => 4, 'include_in_parent_invoice' => true],
+        'settings' => ['include_in_parent_invoice' => true],
         'status' => $status,
     ]);
 }

@@ -32,6 +32,14 @@ function paidPackageOrganization(): Organization
     return $admin->organization;
 }
 
+/** An organization that was subscribed before, and let it end */
+function withEndedSubscription(Organization $organization): void
+{
+    $organization->subscriptions()->create([
+        'name' => 'default', 'type' => 'default', 'stripe_id' => 'sub_before', 'stripe_status' => 'canceled', 'ends_at' => now()->subDay(),
+    ]);
+}
+
 beforeEach(function () {
     RecordingSubscriptionGateway::reset();
 });
@@ -58,8 +66,6 @@ describe('SubscriptionRequestBuilder', function () {
     it('gives the first subscription a trial of the configured length', function () {
         config(['billing.trial_days' => 14]);
         $organization = paidPackageOrganization();
-        $organization->updateSetting('step', 1);
-        $organization->save();
 
         $request = app(SubscriptionRequestBuilder::class)->build($organization);
 
@@ -67,10 +73,9 @@ describe('SubscriptionRequestBuilder', function () {
         expect($request->trialDays)->toBe(14);
     });
 
-    it('gives no trial once the organization is past its first step', function () {
+    it('gives no trial to an organization that has had a subscription before', function () {
         $organization = paidPackageOrganization();
-        $organization->updateSetting('step', 4);
-        $organization->save();
+        withEndedSubscription($organization);
 
         $request = app(SubscriptionRequestBuilder::class)->build($organization);
 
@@ -126,8 +131,6 @@ describe('BillingService::update', function () {
 
     it('tells the superaccount admins when the first subscription is created', function () {
         $organization = paidPackageOrganization();
-        $organization->updateSetting('step', 1);
-        $organization->save();
         config(['billing.default' => 'recording']);
         RecordingSubscriptionGateway::$creates = true;
         Notification::fake();
@@ -140,8 +143,6 @@ describe('BillingService::update', function () {
 
     it('stays quiet when the driver only changed an existing subscription', function () {
         $organization = paidPackageOrganization();
-        $organization->updateSetting('step', 1);
-        $organization->save();
         config(['billing.default' => 'recording']);
         RecordingSubscriptionGateway::$creates = false;
         Notification::fake();
@@ -151,10 +152,9 @@ describe('BillingService::update', function () {
         Notification::assertNothingSent();
     });
 
-    it('stays quiet when a subscription is created after the first step', function () {
+    it('stays quiet when a subscription is created for an organization that had one before', function () {
         $organization = paidPackageOrganization();
-        $organization->updateSetting('step', 4);
-        $organization->save();
+        withEndedSubscription($organization);
         config(['billing.default' => 'recording']);
         RecordingSubscriptionGateway::$creates = true;
         Notification::fake();

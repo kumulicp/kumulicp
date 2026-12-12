@@ -279,13 +279,6 @@ class Users extends Controller
             $lock->release();
         }
 
-        if ($organization->setting('step') === 2) {
-            $organization->updateSetting('step', 3);
-            $organization->save();
-
-            return to_route('users.permissions.edit', ['user' => $user->attribute('username')]);
-        }
-
         return to_route('users.permissions.edit', ['user' => $user->attribute('username')]);
     }
 

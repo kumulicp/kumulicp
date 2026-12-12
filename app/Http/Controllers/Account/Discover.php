@@ -444,13 +444,6 @@ class Discover extends Controller
 
         $activate_app = Action::execute(new ApplicationActivate($organization, $app, $plan, $request->input('customizations'), $parent_app, label: $validatedData['label'], domain: $subdomain, configurations: $this->personalizedConfigurations($app, $request->configurations)));
 
-        if ($organization->setting('step') === 1) {
-            $organization->updateSetting('step', 2);
-            $organization->save();
-
-            return redirect('/users')->with('success', __('organization.app.activating', ['app' => $validatedData['label']]));
-        }
-
         return redirect('/apps')->with('success', __('organization.app.activating', ['app' => $validatedData['label']]));
     }
 
