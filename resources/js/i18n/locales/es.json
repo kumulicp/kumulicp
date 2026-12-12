@@ -1761,6 +1761,7 @@
       "button": "Filtrar por organización",
       "title": "¿Qué organización desea ver?",
       "message": "Todas las páginas muestran solo esta organización hasta que la cambie.",
+      "showing": "Mostrando {name}",
       "apply": "Aplicar",
       "suborganization": "Suborganización"
     },
