@@ -9,6 +9,7 @@ use App\ServerSetting;
 use App\Services\Plans\ExamplePlansService;
 use App\Support\Facades\AccountManager;
 use App\Support\Facades\Action;
+use App\Support\Facades\Application;
 use App\Support\Facades\Organization;
 use App\Support\Facades\Settings;
 use App\Support\Facades\Subscription;
@@ -177,6 +178,14 @@ class Setup extends Controller
         // Example tiers are a convenience for admins, so a failure here must not abort the install
         try {
             (new ExamplePlansService)->create();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // The apps the installation can offer, with the version and default plan each one recommends.
+        // Also done by `upgrade`, so a failure here must not abort the install either.
+        try {
+            Application::all();
         } catch (\Throwable $e) {
             report($e);
         }

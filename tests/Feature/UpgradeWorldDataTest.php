@@ -1,5 +1,6 @@
 <?php
 
+use App\Application;
 use App\Support\Facades\Settings;
 use Composer\InstalledVersions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,4 +77,24 @@ it('clears the cached location lists after reloading', function () {
     $this->artisan('upgrade')->assertSuccessful();
 
     expect(Cache::has('locations.countries'))->toBeFalse();
+});
+
+it('creates the apps of the built-in profiles so there is something to offer', function () {
+    Application::query()->delete();
+
+    $this->artisan('upgrade')->assertSuccessful();
+
+    expect(Application::where('slug', 'wordpress')->exists())->toBeTrue();
+    expect(Application::where('slug', 'nextcloud')->exists())->toBeTrue();
+});
+
+it('leaves an app that already exists as the admin has it', function () {
+    $this->artisan('upgrade')->assertSuccessful();
+
+    Application::where('slug', 'wordpress')->update(['short_description' => 'Edited by an admin']);
+
+    $this->artisan('upgrade')->assertSuccessful();
+
+    expect(Application::where('slug', 'wordpress')->count())->toBe(1);
+    expect(Application::where('slug', 'wordpress')->value('short_description'))->toBe('Edited by an admin');
 });

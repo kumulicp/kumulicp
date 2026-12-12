@@ -7,6 +7,7 @@ use App\Monitoring\AppMonitors;
 use App\Organization;
 use App\Plan;
 use App\RepoSecret;
+use App\Support\Facades\Application;
 use App\Support\Facades\Settings;
 use Composer\InstalledVersions;
 use Database\Seeders\WorldSeeder;
@@ -62,6 +63,7 @@ class Upgrade extends Command
         Settings::update('installed_version', array_key_last($this->versions));
 
         $this->syncWorldData();
+        $this->syncApplications();
 
         if ($new_install) {
             $this->addDefaultImageRegistry();
@@ -79,6 +81,15 @@ class Upgrade extends Command
             ['registry' => 'docker.io'],
             ['name' => 'Docker Hub', 'type' => RepoSecret::TYPE_IMAGE]
         );
+    }
+
+    // The built-in apps are PHP profiles, and only get a database row (with the version and default
+    // plan they recommend) when they are loaded. Nothing else loads them, so a new install, or a
+    // profile added by an upgrade, would have no app to show until this ran. Apps that already
+    // have a row are left as they are.
+    private function syncApplications()
+    {
+        Application::all();
     }
 
     // The country/state data ships inside the nnjeim/world package, so it only
