@@ -233,6 +233,10 @@ export default {
   props: {
     app: Object,
     group_id: Number,
+    add: {
+      type: Boolean,
+      default: false
+    },
     groups: {
       type: Array,
       default: () => []
@@ -351,7 +355,7 @@ export default {
           value: 'none'
         }
       ],
-      showAddVersion: false,
+      showAddVersion: this.add,
       showGroupModal: false,
       groupMode: 'add',
       groupForm: useForm({ name: '' }),
@@ -363,7 +367,8 @@ export default {
       form: useForm({
         version: '',
         version_group_id: this.group_id,
-        copy_from: 'previous_version',
+        // There is nothing to copy from until the app has a version
+        copy_from: Object.keys(this.versions).length > 0 ? 'previous_version' : 'recommendations',
         copy_version: '',
         images: []
       })

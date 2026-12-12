@@ -94,7 +94,7 @@ it('shows an admin what is wrong with an app and where to fix it', function () {
         ->assertInertia(fn ($page) => $page
             ->where('readiness.status', 'blocked')
             ->where('readiness.items.0.key', 'version')
-            ->where('readiness.items.0.actions.0.url', '/admin/apps/blocked-app/versions/create')
+            ->where('readiness.items.0.actions.0.url', '/admin/apps/blocked-app/versions?add=1')
             ->where('can.activate', false)
             ->where('authorization.deny.code', 'app_not_ready'));
 });

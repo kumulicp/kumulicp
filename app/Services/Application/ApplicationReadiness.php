@@ -104,7 +104,7 @@ class ApplicationReadiness
 
         if (! $latest) {
             return $this->issue('version', true, __('organization.readiness.version_missing.message', ['app' => $this->app->name]), [
-                $this->action(__('organization.readiness.version_missing.action'), "/admin/apps/{$this->app->slug}/versions/create"),
+                $this->action(__('organization.readiness.version_missing.action'), "/admin/apps/{$this->app->slug}/versions?add=1"),
             ]);
         }
 

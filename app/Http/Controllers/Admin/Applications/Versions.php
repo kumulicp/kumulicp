@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin\Applications;
 
 use App\Actions\Apps\MassApplicationUpgrade;
 use App\Announcement;
-use App\Application;
 use App\AppChart;
+use App\Application;
 use App\AppVersion;
 use App\AppVersionGroup;
 use App\Console\Calls\CheckVersionUpdates;
@@ -39,6 +39,8 @@ class Versions extends Controller
                 'slug' => $app->slug,
             ],
             'group_id' => $group?->id,
+            // The readiness checklist sends an admin here to add the first version
+            'add' => request()->boolean('add'),
             'groups' => $this->groupOptions($app),
             'versions' => $versions->map(function ($version) {
                 return [

@@ -3,8 +3,8 @@
 use App\Application;
 use App\AppPlan;
 use App\AppVersion;
-use App\Server;
 use App\Console\Calls\SyncApplicationReadiness;
+use App\Server;
 use App\Services\Application\ApplicationReadiness;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\TestSupports;
@@ -63,7 +63,7 @@ it('blocks an app with no version and links to adding one', function () {
     $issue = readinessIssue(new ApplicationReadiness($app), 'version');
 
     expect($issue['blocking'])->toBeTrue();
-    expect($issue['actions'][0]['url'])->toBe("/admin/apps/{$app->slug}/versions/create");
+    expect($issue['actions'][0]['url'])->toBe("/admin/apps/{$app->slug}/versions?add=1");
 });
 
 it('blocks an app whose versions are all disabled and links to the newest one', function () {

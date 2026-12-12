@@ -99,7 +99,6 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                 });
                 Route::prefix('versions')->group(function () {
                     Route::get('', 'Admin\Applications\Versions@index');
-                    Route::get('create', 'Admin\Applications\Versions@create')->name('app.new.version');
                     Route::post('', 'Admin\Applications\Versions@store')->name('app.store.version');
                     Route::post('check-updates', 'Admin\Applications\Versions@checkUpdates')->name('app.versions.check-updates');
                     Route::prefix('{version:id}')->group(function () {

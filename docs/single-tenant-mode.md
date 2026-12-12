@@ -120,7 +120,7 @@ New `ApplicationReadiness` service (`Application::readiness()`) returns an order
 
 | Check | Fails when | Link target |
 |---|---|---|
-| `version` | No `AppVersion` exists, or none is `active` (usually untested, see `AppVersion::canBeEnabled()` and the tests flow) | `/admin/apps/{slug}/versions/create` when there is none, otherwise the newest version's page (`/admin/apps/{slug}/versions/{name}`) to test and enable it |
+| `version` | No `AppVersion` exists, or none is `active` (usually untested, see `AppVersion::canBeEnabled()` and the tests flow) | `/admin/apps/{slug}/versions?add=1` (the versions list, with the add version form open) when there is none, otherwise the newest version's page (`/admin/apps/{slug}/versions/{name}`) to test and enable it |
 | `plan` | No non-archived `AppPlan` | `/admin/apps/{slug}/plans/create`, plus a **"Create default plan"** button that runs the same logic as `Admin\Applications::store()` |
 | `plan_configured` | The plan has never been edited: `updated_at` equals `created_at`. A plan almost always needs a change or two to work on a given server, and a freshly created one has identical timestamps (decided). This replaces separate features/servers checks. | `/admin/apps/{slug}/plans/{id}/edit`. Shared-app plans (`AppPlan::usesSharedApp()`) are skipped: they are configured on the shared app, which single mode hides. |
 | `servers` | No default web server, and no plan names one of its own | `/admin/server/servers` |
