@@ -37,7 +37,7 @@ import { currencyByCode, buildCurrencyPrices } from '@/constants/currencies'
             </td>
           </tr>
           <tr>
-            <td class="setting-label">{{ $t('admin.plans.description') }} <span class="va-text-danger">*</span></td>
+            <td class="setting-label">{{ $t('admin.plans.description') }}</td>
             <td v-for="plan in plans" :key="plan.id">
               <va-input
                 :id="'plan-'+plan.id+'-description'"

@@ -38,15 +38,6 @@ import draggable from 'vuedraggable'
             :error="$page.props.errors.name"
             :error-messages="$page.props.errors.name"
             />
-          <va-input v-model="form.description"
-            id="description"
-            :label="$t('admin.plans.description')"
-            class="mb-3"
-            required-mark
-            immediateValidation
-            :error="$page.props.errors.description"
-            :error-messages="$page.props.errors.description"
-            />
           <va-select v-if="version_groups.length > 1"
             v-model="form.version_group_id"
             id="versionGroup"
@@ -229,6 +220,11 @@ export default {
       type: Array,
       default: () => []
     },
+    // The readiness checklist sends an admin here to add the first plan
+    add: {
+      type: Boolean,
+      default: false
+    },
     errors: Object
   },
   data() {
@@ -237,7 +233,7 @@ export default {
         { text: this.$t('admin.plans.serverTypeSeparate'), value: 'separate' },
         { text: this.$t('admin.plans.serverTypeShared'), value: 'shared' }
       ],
-      showAddPlan: false,
+      showAddPlan: this.add,
       showClonePlan: false,
       cloneTarget: null,
       cloneForm: useForm({
@@ -248,7 +244,6 @@ export default {
       selectedPlans: [],
       form: useForm({
         name: '',
-        description: '',
         server_type: 'separate',
         shared_app: null,
         version_group_id: null

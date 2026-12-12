@@ -13,6 +13,7 @@ use App\Support\Facades\Tenancy;
 use App\Support\InstanceSettings\ConfigurationDefinition;
 use App\Support\InstanceSettings\FeatureSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
+use App\Support\PlanWebServer;
 use App\Support\SingleModePlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -176,7 +177,7 @@ class BulkEdit extends Controller
         $request->validate(array_merge([
             'plan_ids' => 'array',
             'plans.*.name' => 'required|string',
-            'plans.*.description' => 'required|string',
+            'plans.*.description' => 'nullable|string',
             'plans.*.server_type' => 'required|in:separate,shared',
             'plans.*.default' => 'nullable',
             'plans.*.payment_enabled' => 'nullable',
@@ -239,6 +240,7 @@ class BulkEdit extends Controller
 
             $plan->updateSettings($planSettings);
             SingleModePlan::enforce($plan);
+            PlanWebServer::fillBlank($plan);
             $plan->save();
 
             $prices = [];

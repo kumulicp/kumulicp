@@ -13,6 +13,7 @@ use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings as SettingsFacade;
 use App\Support\Facades\Tenancy;
 use App\Support\PlanBreadcrumbs;
+use App\Support\PlanWebServer;
 use App\Support\SingleModePlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -40,6 +41,7 @@ class Plans extends Controller
             ->get();
 
         return inertia()->render('Admin/Applications/Plans/PlansList', [
+            'add' => request()->boolean('add'),
             'app' => [
                 'id' => $app->id,
                 'name' => $app->name,
@@ -160,7 +162,6 @@ class Plans extends Controller
         /* Validate */
         $validated = $request->validate([
             'name' => 'required',
-            'description' => 'required',
             'server_type' => ['nullable', Rule::in($shareable ? ['separate', 'shared'] : ['separate'])],
             'shared_app' => [
                 Rule::requiredIf($request->input('server_type') === 'shared'),
@@ -174,7 +175,7 @@ class Plans extends Controller
 
         $server_type = $validated['server_type'] ?? 'separate';
 
-        $plan = $this->newPlan($app, $request->name, $request->description, $server_type);
+        $plan = $this->newPlan($app, $request->name, null, $server_type);
         $plan->version_group_id = $validated['version_group_id'] ?? null;
 
         if ($server_type === 'shared') {
@@ -204,7 +205,7 @@ class Plans extends Controller
     /**
      * An unsaved plan at the end of the display order, with every pricing component present but empty.
      */
-    private function newPlan(Application $app, string $name, string $description, string $server_type = 'separate'): AppPlan
+    private function newPlan(Application $app, string $name, ?string $description = null, string $server_type = 'separate'): AppPlan
     {
         // Get bottom display order number
         $order_num = AppPlan::where('display_order', '>', 0)->orderBy('display_order', 'desc')->first();
@@ -228,6 +229,7 @@ class Plans extends Controller
         ];
 
         SingleModePlan::enforce($plan);
+        PlanWebServer::forNewPlan($plan);
 
         return $plan;
     }
@@ -356,7 +358,7 @@ class Plans extends Controller
         $validated = $request->validate(array_merge([
             'name' => 'required',
             'default' => 'nullable',
-            'description' => 'required',
+            'description' => 'nullable|string',
             'admin_access' => 'nullable|bool',
             'base.storage' => 'numeric|nullable',
             'base.max' => 'numeric|nullable',
@@ -408,9 +410,12 @@ class Plans extends Controller
         $plan->database_server_id = $database_server;
         $plan->sso_server_id = $sso_server;
         $plan->shared_app_id = $request->shared_app;
-        $plan->domain_enabled = $request->domain_enabled;
+        $plan->domain_enabled = $request->boolean('domain_enabled');
         // A single-organization install has no limits to set: it always has as many as it needs
         $plan->domain_max = Tenancy::isSingle() ? null : $request->domain_max;
+
+        // Saved without a web server, a plan runs on the only one there is
+        PlanWebServer::fillBlank($plan);
 
         if ($plan->version_group_id === null && $request->filled('version_group_id')) {
             $plan->version_group_id = (int) $request->input('version_group_id');
