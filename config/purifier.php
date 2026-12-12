@@ -40,7 +40,7 @@ return [
         ],
         'custom_definition' => [
             'id' => 'html5-definitions',
-            'rev' => 1,
+            'rev' => 2,
             'debug' => false,
             'elements' => [
                 // http://developers.whatwg.org/sections.html
@@ -87,6 +87,20 @@ return [
                 ['del', 'Block', 'Flow', 'Common', ['cite' => 'URI', 'datetime' => 'CDATA']],
             ],
             'attributes' => [
+                // What the editor's grid (resources/js/components/TinymcePlugins/persistentgrid.js) finds itself again by
+                ['div', 'data-tmce-grid', 'Text'],
+                ['div', 'data-tmce-grid-item', 'Text'],
+                ['div', 'data-columns', 'Text'],
+                ['div', 'data-minwidth', 'Text'],
+                ['div', 'data-gap', 'Text'],
+                ['div', 'data-containerbg', 'Text'],
+                ['div', 'data-cellbg', 'Text'],
+                ['div', 'data-align', 'Text'],
+                ['div', 'data-grid-padding', 'Text'],
+                ['div', 'data-cell-padding', 'Text'],
+                ['div', 'data-cell-border-color', 'Text'],
+                ['div', 'data-cell-border-width', 'Text'],
+                ['div', 'data-widths', 'Text'],
                 ['iframe', 'allowfullscreen', 'Bool'],
                 ['table', 'height', 'Text'],
                 ['td', 'border', 'Text'],
@@ -122,14 +136,14 @@ return [
         ],
         'rich_text' => [
             'HTML.Doctype' => 'HTML 4.01 Transitional',
-            'HTML.Allowed' => 'div[style|class],p[style],br,b,strong,i,em,u,s,strike,
+            'HTML.Allowed' => 'div[style|class|data-tmce-grid|data-tmce-grid-item|data-columns|data-minwidth|data-gap|data-containerbg|data-cellbg|data-align|data-grid-padding|data-cell-padding|data-cell-border-color|data-cell-border-width|data-widths],p[style],br,b,strong,i,em,u,s,strike,
                 h1,h2,h3,h4,h5,h6,blockquote,pre,code,
                 ul,ol,li,a[href|title|target],
                 span[style|class],img[src|alt|width|height|style],
                 table[border|cellpadding|cellspacing|style|class],
                 thead,tbody,tfoot,tr[style],th[style|colspan|rowspan],td[style|colspan|rowspan],
                 hr,sub,sup',
-            'CSS.AllowedProperties' => 'font,font-size,font-weight,font-style,font-family,text-decoration,text-align,padding,padding-left,padding-right,padding-top,padding-bottom,margin,margin-left,color,background-color,border,border-collapse,width,height,vertical-align,list-style-type',
+            'CSS.AllowedProperties' => 'font,font-size,font-weight,font-style,font-family,text-decoration,text-align,padding,padding-left,padding-right,padding-top,padding-bottom,margin,margin-left,color,background-color,border,border-color,border-width,border-style,background,border-collapse,width,height,vertical-align,list-style-type',
             'AutoFormat.RemoveEmpty' => true,
             'URI.AllowedSchemes' => ['http' => true, 'https' => true, 'mailto' => true],
             'Attr.AllowedFrameTargets' => ['_blank', '_self'],

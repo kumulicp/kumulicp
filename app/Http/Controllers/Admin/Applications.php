@@ -12,6 +12,7 @@ use App\Integrations\Applications\AppProfile;
 use App\Services\Application\ApplicationReadiness;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Tenancy;
+use App\Support\Purifier\RichText;
 use App\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -126,7 +127,7 @@ class Applications extends Controller
         $app->source = ApplicationSource::Generic;
         $app->category = $request->category;
         $app->short_description = strip_tags($request->description);
-        $app->description = clean($request->description, 'rich_text');
+        $app->description = RichText::clean($request->description);
         $app->enabled = false;
         $app->save();
 
@@ -295,7 +296,7 @@ class Applications extends Controller
         $app->name = $request->name;
         $app->category = $request->category;
         $app->short_description = strip_tags($request->short_description);
-        $app->description = clean($request->description, 'rich_text');
+        $app->description = RichText::clean($request->description);
         $app->save();
         $app->tags()->sync(Tag::findOrCreateMany($request->input('tags', []))->modelKeys());
 

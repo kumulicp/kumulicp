@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Organization;
 use App\Support\Facades\Settings as SettingsFacade;
+use App\Support\Purifier\RichText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
@@ -63,7 +64,7 @@ class Settings extends Controller
         SettingsFacade::update('base_domain', $validated['base_domain']);
         SettingsFacade::update('terms_url', $validated['terms_url']);
         SettingsFacade::update('docs_url', $validated['docs_url']);
-        SettingsFacade::update('welcome_page', clean($validated['welcome_page'], 'rich_text'));
+        SettingsFacade::update('welcome_page', RichText::clean($validated['welcome_page']));
         SettingsFacade::update('primary_color', $validated['primary_color']);
         SettingsFacade::update('secondary_color', $validated['secondary_color']);
         SettingsFacade::update('text_secondary_color', Arr::get($validated, 'text_secondary_color'));
