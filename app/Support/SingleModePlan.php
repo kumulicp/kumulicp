@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\AppPlan;
+use App\Plan;
 use App\Support\Facades\Application;
 use App\Support\Facades\Tenancy;
 
@@ -12,6 +13,9 @@ use App\Support\Facades\Tenancy;
  * is not a choice there, and neither is which features are on: each is offered when the app is
  * activated (see Account\Discover), so the admin picks them there. None of it can be set on the
  * plan's pages, so the plan is made to match wherever it is made or saved.
+ *
+ * The one organization's own plan is always the default one: a single-organization install has no
+ * plans to choose between.
  */
 class SingleModePlan
 {
@@ -54,7 +58,7 @@ class SingleModePlan
             return 0;
         }
 
-        $changed = 0;
+        $changed = self::makeOrganizationPlanDefault() ? 1 : 0;
 
         foreach (AppPlan::with('application')->get() as $plan) {
             self::enforce($plan);
@@ -64,6 +68,36 @@ class SingleModePlan
                 $plan->save();
                 $changed++;
             }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * The plan of the one organization is the default of its kind, and no other is. Returns whether
+     * anything changed.
+     */
+    public static function makeOrganizationPlanDefault(): bool
+    {
+        if (! Tenancy::isSingle()) {
+            return false;
+        }
+
+        $plan = Tenancy::organization()?->plan;
+
+        if (! $plan) {
+            return false;
+        }
+
+        $changed = Plan::where('org_type', $plan->org_type)
+            ->where('id', '!=', $plan->id)
+            ->where('is_default', true)
+            ->update(['is_default' => false]) > 0;
+
+        if (! $plan->is_default) {
+            $plan->is_default = true;
+            $plan->save();
+            $changed = true;
         }
 
         return $changed;

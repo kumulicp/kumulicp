@@ -125,6 +125,8 @@ class Setup extends Controller
             // Connecting a domain you own. Registering or transferring one needs a payment method.
             $plan->updateSettings(['domains.connect' => true]);
         }
+        // Nothing to choose between in a single-organization install: its one plan is the default
+        $plan->is_default = $mode === TenancyMode::Single;
         $plan->archive = true;
         $plan->save();
 
