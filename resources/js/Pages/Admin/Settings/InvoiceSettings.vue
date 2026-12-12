@@ -4,6 +4,7 @@ import SettingsLayout from './SettingsLayout.vue'
 import SettingsFooter from '@/components/SettingsFooter.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
 import { useForm } from '@inertiajs/vue3'
+import { CURRENCIES } from '@/constants/currencies'
 import { ref } from 'vue'
 import { useInputMask, createRegexMask } from 'vuestic-ui'
 
@@ -97,6 +98,35 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
       </div>
     </settings-section>
 
+    <settings-section icon="payments" :title="$t('settings.currency')" :description="$t('settings.currencyDescription')">
+      <va-select
+        v-model="form.default_currency"
+        :label="$t('settings.defaultCurrency')"
+        :options="currencyOptions"
+        value-by="value"
+        text-by="text"
+        class="full-width"
+        id="defaultCurrency"
+        immediateValidation
+        :error="!!$page.props.errors.default_currency"
+        :error-messages="$page.props.errors.default_currency"
+      />
+      <va-select
+        v-model="form.enabled_currencies"
+        :label="$t('settings.enabledCurrencies')"
+        :options="currencyOptions"
+        value-by="value"
+        text-by="text"
+        multiple
+        class="full-width"
+        id="enabledCurrencies"
+        immediateValidation
+        :error="!!$page.props.errors.enabled_currencies"
+        :error-messages="$page.props.errors.enabled_currencies"
+      />
+      <p class="va-text-secondary m-0">{{ $t('settings.currencyNote') }}</p>
+    </settings-section>
+
     <settings-footer>
       <va-button v-if="stripe"
         id="stripe-webhook-help"
@@ -180,6 +210,7 @@ export default {
     return {
       showStripeWebhook: false,
       copied: false,
+      currencyOptions: CURRENCIES.map(c => ({ value: c.code, text: `${c.code} — ${c.label}` })),
       form: useForm({
         invoice_vendor_name: this.settings.invoice_vendor_name,
         invoice_vendor_product: this.settings.invoice_vendor_product,
@@ -188,7 +219,9 @@ export default {
         invoice_vendor_phone_number: this.settings.invoice_vendor_phone_number,
         invoice_vendor_email: this.settings.invoice_vendor_email,
         invoice_vendor_url: this.settings.invoice_vendor_url,
-        invoice_vendor_vat: this.settings.invoice_vendor_vat
+        invoice_vendor_vat: this.settings.invoice_vendor_vat,
+        default_currency: this.settings.default_currency ?? 'USD',
+        enabled_currencies: this.settings.enabled_currencies ?? ['USD']
       })
     }
   }

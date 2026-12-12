@@ -6,7 +6,6 @@ import SettingsSection from '@/components/SettingsSection.vue'
 import TinymceEditor from '@/components/FormInputs/TinymceEditor.vue'
 import { useForm } from '@inertiajs/vue3'
 import { useColors } from 'vuestic-ui'
-import { CURRENCIES } from '@/constants/currencies'
 
 </script>
 <template>
@@ -108,36 +107,8 @@ import { CURRENCIES } from '@/constants/currencies'
       </div>
     </settings-section>
 
-    <settings-section icon="payments" :title="$t('settings.currency')" :description="$t('settings.currencyDescription')">
-      <va-select
-        v-model="form.default_currency"
-        :label="$t('settings.defaultCurrency')"
-        :options="currencyOptions"
-        value-by="value"
-        text-by="text"
-        class="full-width"
-        id="defaultCurrency"
-        immediateValidation
-        :error="!!$page.props.errors.default_currency"
-        :error-messages="$page.props.errors.default_currency"
-      />
-      <va-select
-        v-model="form.enabled_currencies"
-        :label="$t('settings.enabledCurrencies')"
-        :options="currencyOptions"
-        value-by="value"
-        text-by="text"
-        multiple
-        class="full-width"
-        id="enabledCurrencies"
-        immediateValidation
-        :error="!!$page.props.errors.enabled_currencies"
-        :error-messages="$page.props.errors.enabled_currencies"
-      />
-      <p class="va-text-secondary m-0">{{ $t('settings.currencyNote') }}</p>
-    </settings-section>
-
-    <settings-section icon="waving_hand" :title="$t('settings.welcomePage')" stacked>
+    <!-- New users only exist with several organizations -->
+    <settings-section v-if="!$page.props.tenancy.single" icon="waving_hand" :title="$t('settings.welcomePage')" stacked>
       <tinymce-editor v-model:htmlContent="form.welcome_page" />
     </settings-section>
 
@@ -167,7 +138,6 @@ export default {
       defaultPrimaryColor: primary,
       defaultSecondaryColor: secondary,
       defaultTextSecondaryColor: textSecondary,
-      currencyOptions: CURRENCIES.map(c => ({ value: c.code, text: `${c.code} — ${c.label}` })),
       localeOptions: Object.entries(this.locales || {}).map(([code, name]) => ({ code, name })),
       form: useForm({
         base_domain: this.settings.base_domain,
@@ -179,8 +149,6 @@ export default {
         text_secondary_color: this.settings.text_secondary_color,
         support_email: this.settings.support_email,
         error_email: this.settings.error_email,
-        default_currency: this.settings.default_currency ?? 'USD',
-        enabled_currencies: this.settings.enabled_currencies ?? ['USD'],
         default_locale: this.settings.default_locale
       })
     }

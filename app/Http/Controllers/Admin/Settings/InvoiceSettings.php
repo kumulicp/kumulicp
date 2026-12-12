@@ -21,6 +21,8 @@ class InvoiceSettings extends Controller
                 'invoice_vendor_email' => SettingsFacade::get('invoice_vendor_email'),
                 'invoice_vendor_url' => SettingsFacade::get('invoice_vendor_url'),
                 'invoice_vendor_vat' => SettingsFacade::get('invoice_vendor_vat'),
+                'default_currency' => SettingsFacade::get('default_currency', 'USD'),
+                'enabled_currencies' => json_decode(SettingsFacade::get('enabled_currencies', '["USD"]'), true) ?: ['USD'],
             ],
             // Only present when Stripe is the billing driver; the page shows
             // the webhook setup help only in that case.
@@ -52,7 +54,16 @@ class InvoiceSettings extends Controller
             'invoice_vendor_email' => 'string|required',
             'invoice_vendor_url' => 'string|required',
             'invoice_vendor_vat' => 'string|nullable',
+            'default_currency' => 'required|string|size:3',
+            'enabled_currencies' => 'required|array|min:1',
+            'enabled_currencies.*' => 'string|size:3',
         ]);
+
+        // The default currency is always one of the enabled ones
+        $enabledCurrencies = $validated['enabled_currencies'];
+        if (! in_array($validated['default_currency'], $enabledCurrencies)) {
+            $enabledCurrencies[] = $validated['default_currency'];
+        }
 
         SettingsFacade::update('invoice_vendor_name', $validated['invoice_vendor_name']);
         SettingsFacade::update('invoice_vendor_product', $validated['invoice_vendor_product']);
@@ -62,6 +73,8 @@ class InvoiceSettings extends Controller
         SettingsFacade::update('invoice_vendor_email', $validated['invoice_vendor_email']);
         SettingsFacade::update('invoice_vendor_url', $validated['invoice_vendor_url']);
         SettingsFacade::update('invoice_vendor_vat', $validated['invoice_vendor_vat']);
+        SettingsFacade::update('default_currency', $validated['default_currency']);
+        SettingsFacade::update('enabled_currencies', json_encode($enabledCurrencies));
 
         return redirect('admin/settings/invoice')->with('success', __('admin.settings.updated'));
     }

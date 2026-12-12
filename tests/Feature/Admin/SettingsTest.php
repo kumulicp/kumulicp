@@ -52,8 +52,6 @@ class SettingsTest extends TestCase
             'primary_color' => '#123456',
             'secondary_color' => '#abcdef',
             'text_secondary_color' => '#654321',
-            'default_currency' => 'USD',
-            'enabled_currencies' => ['USD'],
             'default_locale' => 'en',
         ]);
 
@@ -185,6 +183,34 @@ class SettingsTest extends TestCase
         $response = $this->put('/admin/settings/invoice', $this->validInvoicePayload(['invoice_vendor_url' => '']));
 
         $response->assertSessionHasErrors('invoice_vendor_url');
+    }
+
+    public function test_invoice_settings_saves_the_currencies_and_keeps_the_default_enabled()
+    {
+        $response = $this->put('/admin/settings/invoice', $this->validInvoicePayload([
+            'default_currency' => 'CAD',
+            'enabled_currencies' => ['USD'],
+        ]));
+
+        $response->assertRedirect('admin/settings/invoice');
+        $this->assertDatabaseHas('server_settings', ['key' => 'default_currency', 'value' => 'CAD']);
+        $this->assertDatabaseHas('server_settings', ['key' => 'enabled_currencies', 'value' => json_encode(['USD', 'CAD'])]);
+    }
+
+    public function test_invoice_settings_requires_a_currency()
+    {
+        $response = $this->put('/admin/settings/invoice', $this->validInvoicePayload([
+            'default_currency' => '',
+            'enabled_currencies' => [],
+        ]));
+
+        $response->assertSessionHasErrors(['default_currency', 'enabled_currencies']);
+    }
+
+    public function test_control_panel_settings_no_longer_carry_the_currencies()
+    {
+        $this->get('/admin/settings')
+            ->assertInertia(fn ($page) => $page->missing('settings.default_currency')->missing('settings.enabled_currencies'));
     }
 
     public function test_invoice_settings_vat_is_optional()
@@ -472,6 +498,8 @@ class SettingsTest extends TestCase
             'invoice_vendor_email' => 'billing@acme.com',
             'invoice_vendor_url' => 'https://acme.com',
             'invoice_vendor_vat' => 'US123456789',
+            'default_currency' => 'USD',
+            'enabled_currencies' => ['USD'],
         ], $overrides);
     }
 }
