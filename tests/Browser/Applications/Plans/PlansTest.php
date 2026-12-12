@@ -38,6 +38,8 @@ describe('App Plans', function () {
             ->fill('#base-price-CAD input', '14')
             ->fill('#base-price-id-CAD input', 'cad_base_id')
             ->click('#submit')
+            // The form is already on this path, so it is the flash message that says the save went through
+            ->assertSee('Plan added')
             ->assertPathIs("/admin/apps/{$this->demoApp->slug}/plans/{$plan->id}/subscription");
 
         $plan->refresh();
