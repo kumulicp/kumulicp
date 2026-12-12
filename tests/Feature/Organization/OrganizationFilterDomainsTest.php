@@ -46,15 +46,7 @@ beforeEach(function () {
 /** The names of the domains the Domains page lists. */
 function filterDomainsListed($response): array
 {
-    $listed = [];
-
-    $response->assertInertia(fn ($page) => $page->where('domains', function ($domains) use (&$listed) {
-        $listed = collect($domains)->pluck('name')->sort()->values()->all();
-
-        return true;
-    }));
-
-    return $listed;
+    return collect($response->viewData('page')['props']['domains'])->pluck('name')->sort()->values()->all();
 }
 
 it('lists the domains of every organization in the family', function () {
