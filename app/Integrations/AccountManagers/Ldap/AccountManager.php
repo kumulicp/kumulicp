@@ -35,7 +35,7 @@ class AccountManager implements AccountManagerContract
             $ou->save();
         }
 
-        $admin_group_dn = Dn::create('server', 'controlPanelAccess', 'admin');
+        $admin_group_dn = LdapSupport::adminGroupDn();
 
         if (! $admin_group = Group::find($admin_group_dn)) {
             $admin_group = new Group;
@@ -44,6 +44,18 @@ class AccountManager implements AccountManagerContract
             $admin_group->setAttribute('member', $server_dn);
             $admin_group->setDn($admin_group_dn);
             $admin_group->save();
+        }
+
+        // Accounts::create adds this too, but a fresh install needs it before any organization exists.
+        $org_admin_group_dn = LdapSupport::orgAdminGroupDn();
+
+        if (! Group::find($org_admin_group_dn)) {
+            $org_admin_group = new Group;
+            $org_admin_group->setAttribute('cn', 'orgAdmin');
+            $org_admin_group->setAttribute('description', 'Organization Admin');
+            $org_admin_group->setAttribute('member', $server_dn);
+            $org_admin_group->setDn($org_admin_group_dn);
+            $org_admin_group->save();
         }
     }
 

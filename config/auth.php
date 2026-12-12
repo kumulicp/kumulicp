@@ -88,8 +88,9 @@ return [
                 OrganizationAccountExists::class,
                 ControlPanelAccess::class,
             ],
-            // List groups separated by |
-            'groups' => env('LDAP_ACCESS_GROUPS', ''),
+            // The control panel's own groups (admin and orgAdmin under ou=controlPanelAccess,o=server) always
+            // grant login. List any additional groups, separated by |, whose members may also log in.
+            'extra_groups' => env('LDAP_EXTRA_ACCESS_GROUPS', ''),
             'user_object_classes' => env('LDAP_USER_OBJECT_CLASSES', ''),
             'email_user_object_classes' => env('LDAP_EMAIL_USER_OBJECT_CLASSES', ''),
             'database' => [

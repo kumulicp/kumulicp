@@ -18,7 +18,33 @@ class LdapSupport
 {
     public static function orgAdminGroup()
     {
-        return Group::find(Dn::create('server', 'controlPanelAccess', 'orgAdmin'));
+        return Group::find(self::orgAdminGroupDn());
+    }
+
+    public static function orgAdminGroupDn(): string
+    {
+        return Dn::create('server', 'controlPanelAccess', 'orgAdmin');
+    }
+
+    public static function adminGroupDn(): string
+    {
+        return Dn::create('server', 'controlPanelAccess', 'admin');
+    }
+
+    /**
+     * The DNs of the groups whose members may log in to the control panel: the built-in admin and orgAdmin
+     * groups, plus any extras from LDAP_EXTRA_ACCESS_GROUPS. The built-in groups are fixed because granting
+     * access and assigning roles both work through them.
+     *
+     * @return array<int, string>
+     */
+    public static function controlPanelAccessGroups(): array
+    {
+        $builtIn = [self::adminGroupDn(), self::orgAdminGroupDn()];
+
+        $extra = array_filter(array_map('trim', explode('|', (string) config('auth.providers.ldap.extra_groups'))));
+
+        return array_values(array_unique([...$builtIn, ...$extra]));
     }
 
     /**

@@ -6,6 +6,7 @@ use App\AppInstance;
 use App\AppRole;
 use App\Ldap\Actions\Dn;
 use App\Ldap\Actions\PasswordHash;
+use App\Ldap\LdapSupport;
 use App\Services\Email\RecoveryEmailService;
 use App\SuborgUser;
 use App\Support\Facades\FastCache;
@@ -184,15 +185,9 @@ class User extends Entry implements Authenticatable
 
     public function hasControlPanelAccess()
     {
-        $provider = config('auth.guards.web.provider');
-        $group_dns = config("auth.providers.$provider.groups") ?? [];
-        $groups = explode('|', $group_dns);
-
-        if ($group_dns) {
-            foreach ($groups as $group) {
-                if ($this->groups()->exists($group)) {
-                    return true;
-                }
+        foreach (LdapSupport::controlPanelAccessGroups() as $group) {
+            if ($this->groups()->exists($group)) {
+                return true;
             }
         }
 
