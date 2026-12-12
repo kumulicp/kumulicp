@@ -106,6 +106,8 @@ class SharedAppContext
         $plan = self::planUrl($shared_app);
         // Features, configurations and secrets are only there for an app with a registered profile
         $plan_extras = ! $external && $shared_app->plan?->hasFullSettings();
+        // Once activated, the plan, its server settings, features and chart values are all changed on the app instance
+        $plan_tabs = $state === self::SETUP;
 
         return [
             'id' => $shared_app->id,
@@ -115,7 +117,9 @@ class SharedAppContext
             'state' => $state,
             // Where each tab leads, or null while the page means nothing yet: the app
             // instance's pages wait for it to be deployed, an externally managed app
-            // has only its domain to change, and has no plan to set up.
+            // has only its domain to change, and has no plan to set up. The plan's own
+            // pages are only tabs while it is being set up: once active, the app
+            // instance's edit page changes everything they do.
             'urls' => [
                 'view' => "/admin/service/shared-apps/{$shared_app->id}",
                 'edit' => $state === self::ACTIVE || $external ? "{$instance}/edit" : null,
@@ -123,10 +127,10 @@ class SharedAppContext
                 'helm_values' => $state === self::ACTIVE || $state === self::SETUP ? "{$instance}/helm-values" : null,
                 'move' => $state === self::ACTIVE ? "{$instance}/move" : null,
                 'backups' => $state === self::ACTIVE && Toggle::active('app-backups') ? "{$instance}/backups" : null,
-                'plan' => $external ? null : $plan,
-                'plan_edit' => $external ? null : "{$plan}/edit",
-                'plan_features' => $plan_extras ? "{$plan}/features" : null,
-                'plan_configurations' => $plan_extras ? "{$plan}/configurations" : null,
+                'plan' => $plan_tabs ? $plan : null,
+                'plan_edit' => $plan_tabs ? "{$plan}/edit" : null,
+                'plan_features' => $plan_tabs && $plan_extras ? "{$plan}/features" : null,
+                'plan_configurations' => $plan_tabs && $plan_extras ? "{$plan}/configurations" : null,
                 'plan_secrets' => $plan_extras ? "{$plan}/secrets" : null,
             ],
             'setup' => $state === self::SETUP ? self::setup($shared_app) : null,
