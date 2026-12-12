@@ -10,6 +10,7 @@ use App\AppRole;
 use App\AppVersion;
 use App\Organization;
 use App\User;
+use Illuminate\Support\Facades\Facade;
 use Tests\Support\TestSupports;
 
 /**
@@ -115,6 +116,11 @@ it('keeps what else the organization has in its settings', function () {
     $organization = Organization::find(1);
     $organization->updateSetting('include_in_parent_invoice', true);
     $organization->save();
+
+    // The next request starts from the organization as it is stored now, not as it was when the test began
+    app()->forgetScopedInstances();
+    Facade::clearResolvedInstances();
+    $this->actingAs(User::where('username', 'demo')->firstOrFail());
 
     $this->put('/settings/registration', ['notify_admins' => true, 'require_approval' => false])->assertSessionHasNoErrors();
 
