@@ -6,16 +6,19 @@ use App\Application;
 use App\AppPlan;
 use App\AppScreenshot;
 use App\AppVersion;
+use App\ChartSource;
 use App\Enums\ApplicationSource;
 use App\Http\Controllers\Controller;
 use App\Integrations\Applications\AppProfile;
 use App\Services\Application\ApplicationReadiness;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Tenancy;
+use App\Support\PlanWebServer;
 use App\Support\Purifier\RichText;
 use App\Support\SingleModePlan;
 use App\Tag;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -108,6 +111,32 @@ class Applications extends Controller
         ]);
     }
 
+    /**
+     * Looks again for the apps that should be in the list, in case one slipped through: the apps of the
+     * registered profiles (the built-in ones and those from plugins) that have no row yet, and the charts
+     * of the HelmForge chart sources. The catalog is fetched over the network and can be big, so it is
+     * left to a queue worker, as the daily sync is.
+     */
+    public function rescan()
+    {
+        $before = Application::pluck('slug');
+
+        ApplicationFacade::all();
+
+        $added = Application::pluck('slug')->diff($before)->count();
+
+        // What an app is ready for follows the plans, versions and servers it has now
+        ApplicationReadiness::syncAll();
+
+        if (Toggle::active('helmforge') && ChartSource::where('enabled', true)->exists()) {
+            Artisan::queue('catalog:sync');
+
+            return redirect('/admin/apps')->with('success', __('admin.applications.rescanned_catalog', ['count' => $added]));
+        }
+
+        return redirect('/admin/apps')->with('success', __('admin.applications.rescanned', ['count' => $added]));
+    }
+
     public function store(Request $request)
     {
 
@@ -154,6 +183,7 @@ class Applications extends Controller
             'application' => [],
         ];
         SingleModePlan::enforce($plan);
+        PlanWebServer::forNewPlan($plan);
         $plan->save();
 
         return redirect("/admin/apps/{$slug}")->with('success', __('admin.applications.added', ['app' => $app->name]));

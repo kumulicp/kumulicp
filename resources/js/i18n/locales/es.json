@@ -1116,6 +1116,8 @@
       "chartVersion": "Chart de Helm",
       "updatesAvailable": "Actualizaciones",
       "addApp": "Agregar Aplicación",
+      "rescan": "Reescanear",
+      "rescanHint": "Buscar aplicaciones que falten en la lista: registradas, de complementos y de HelmForge",
       "viewApp": "Ver Aplicación",
       "status": "Estado",
       "shortDescription": "Descripción Corta",

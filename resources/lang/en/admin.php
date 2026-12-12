@@ -142,6 +142,8 @@ return [
         ],
         'added' => ':app added',
         'updated' => ':app updated',
+        'rescanned' => 'Rescan complete. New apps: :count.',
+        'rescanned_catalog' => 'Rescan complete. New apps: :count. The HelmForge catalog is updating, and its apps will appear in a few minutes.',
         'plans' => [
             'plans' => 'Plans',
             'added' => 'Plan added',

@@ -1114,6 +1114,8 @@
       "chartVersion": "Helm Chart",
       "updatesAvailable": "Updates",
       "addApp": "Add App",
+      "rescan": "Rescan",
+      "rescanHint": "Look for apps that are missing from the list: registered apps, plugin apps and HelmForge apps",
       "viewApp": "View App",
       "status": "Status",
       "shortDescription": "Short Description",

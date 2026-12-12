@@ -81,6 +81,8 @@ return [
         ],
         'added' => ':app agregada',
         'updated' => ':app actualizada',
+        'rescanned' => 'Reescaneo completado. Aplicaciones nuevas: :count.',
+        'rescanned_catalog' => 'Reescaneo completado. Aplicaciones nuevas: :count. El catálogo de HelmForge se está actualizando y sus aplicaciones aparecerán en unos minutos.',
         'plans' => [
             'plans' => 'Planes',
             'added' => 'Plan agregado',

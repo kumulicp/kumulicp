@@ -45,6 +45,7 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
             Route::get('', 'Admin\Applications@index')->name('app.index');
             Route::get('create', 'Admin\Applications@create')->name('app.create');
             Route::post('', 'Admin\Applications@store')->name('app.store');
+            Route::post('rescan', 'Admin\Applications@rescan')->name('app.rescan');
             Route::prefix('{app:slug}')->group(function () {
                 Route::get('', 'Admin\Applications@show');
                 Route::get('edit', 'Admin\Applications@edit');
@@ -52,7 +53,6 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                 Route::prefix('plans')->group(function () {
                     Route::get('', 'Admin\Applications\Plans@index')->name('app.plans');
                     Route::get('retrieve', 'Admin\Applications\Plans@retrieve')->name('app.plans.retrieve');
-                    Route::get('create', 'Admin\Applications\Plans@create')->name('app.plans.create');
                     Route::post('', 'Admin\Applications\Plans@store')->name('app.plans.store');
                     Route::post('default', 'Admin\Applications\Plans@storeDefault')->name('app.plans.default');
                     Route::post('update_order', 'Admin\Applications\Plans@updateOrder')->name('app.plans.update_order');

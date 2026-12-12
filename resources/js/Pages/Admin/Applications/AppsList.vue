@@ -19,6 +19,15 @@ import { Link, useForm, router } from '@inertiajs/vue3'
     >
       <template #actions>
         <list-search id="filterSearch" v-model="selected.search" :placeholder="$t('admin.apps.search')" @update:modelValue="searchChanged" />
+        <va-button
+          id="rescanApps"
+          preset="secondary"
+          icon="refresh"
+          :title="$t('admin.apps.rescanHint')"
+          :disabled="rescanForm.processing"
+          :loading="rescanForm.processing"
+          @click="rescanForm.post('/admin/apps/rescan')"
+        >{{ $t('admin.apps.rescan') }}</va-button>
         <va-button id="createApp" icon="add" @click="showAddApp = !showAddApp">{{ $t('admin.apps.addApp') }}</va-button>
       </template>
     </settings-header>
@@ -193,6 +202,7 @@ export default {
       curPageValue: this.meta.page,
       pageSize: 20,
       showAddApp: false,
+      rescanForm: useForm({}),
       selected: { ...this.filters, tags: [...this.filters.tags] },
       statusOptions: [
         { value: 'enabled', text: this.$t('admin.apps.filterStatusEnabled') },
