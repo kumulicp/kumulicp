@@ -218,3 +218,40 @@ it('shows the admin how a volume is sized, and what it is guaranteed and allowed
             ->where('volumes.1.effective.sizing', null)
             ->where('volumes.1.guaranteed_gi', null));
 });
+
+describe('an app with no volumes of its own', function () {
+    // The page shows none, and what would change one is not found
+    function hasNoVolumes($test, $app_instance): void
+    {
+        $test->get("/admin/organizations/{$app_instance->organization_id}/apps/{$app_instance->id}/edit")
+            ->assertInertia(fn ($page) => $page->where('volumes', []));
+
+        $test->put(volumeUrl($app_instance, 'redis-master'), ['enabled' => true])->assertNotFound();
+        $test->put(volumeUrl($app_instance, 'data', '/claim'), ['claim' => 'restored-data'])->assertNotFound();
+        $test->put(volumeUrl($app_instance, 'data', '/sizing'), ['sizing' => null])->assertNotFound();
+    }
+
+    it('is a shared app\'s child, which is deployed by the release of the app it lives in', function () {
+        $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true]]]);
+        $app_instance->forceFill(['parent_id' => Fixtures::instance('nextcloud')->id])->save();
+        $app_instance->plan->forceFill(['settings' => [...$app_instance->plan->settings, 'server_type' => 'shared']])->save();
+
+        expect($app_instance->fresh()->usesOwnResources())->toBeFalse();
+
+        hasNoVolumes($this, $app_instance->fresh());
+    });
+
+    it('is a shared app managed outside Kumuli CP, which is not deployed at all', function () {
+        $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true]], 'managed_externally' => true]);
+        $app_instance->organization->forceFill(['type' => 'shared'])->save();
+
+        hasNoVolumes($this, $app_instance->fresh());
+    });
+
+    it('does not take them from an app that has its own', function () {
+        $app_instance = Fixtures::instance('nextcloud', settings: ['volumes' => ['data' => ['enabled' => true]]]);
+
+        $this->get("/admin/organizations/{$app_instance->organization_id}/apps/{$app_instance->id}/edit")
+            ->assertInertia(fn ($page) => $page->where('volumes.0.name', 'data'));
+    });
+});
