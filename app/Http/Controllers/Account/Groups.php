@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Rules\GroupNameNotUsed;
+use App\Services\Organization\OrganizationFilter;
 use App\Support\AccountManager\GroupCatalog;
 use App\Support\AccountManager\GroupManager;
 use App\Support\Facades\AccountManager;
@@ -12,18 +13,25 @@ use App\Support\Facades\Organization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class Groups extends Controller
 {
-    public function index()
+    public function index(Request $request, OrganizationFilter $filter)
     {
         Gate::authorize('active');
 
         $organization = Organization::account();
 
+        // Narrowed to one organization by the filter, or the page's own filter, when there is one
+        $in_scope = $filter->ids($request->user(), $request);
+
         // A parent sees, and manages, its suborganizations' groups along with its own
         $categories = GroupCatalog::tag(AccountManager::groups()->all(), $organization);
-        foreach ($organization->suborganizations as $suborganization) {
+        if (! in_array($organization->id, $in_scope)) {
+            $categories = array_map(fn (array $category) => array_merge($category, ['groups' => []]), $categories);
+        }
+        foreach ($organization->suborganizations->whereIn('id', $in_scope) as $suborganization) {
             $categories = GroupCatalog::merge(
                 $categories,
                 GroupCatalog::tag(AccountManager::account($suborganization)->groups()->all(), $suborganization)
@@ -33,6 +41,7 @@ class Groups extends Controller
         return inertia('Organization/Groups/GroupsList', [
             'categories' => $categories,
             'multiple_orgs' => $organization->suborganizations->isNotEmpty(),
+            'organization_filter' => $filter->page($request->user(), $request)?->id,
         ]);
     }
 
@@ -89,31 +98,48 @@ class Groups extends Controller
             : ['group' => $slug, 'organization' => $group_organization->id];
     }
 
-    public function store(Request $request)
+    public function store(Request $request, OrganizationFilter $filter)
     {
         Gate::authorize('active');
+
+        // Which organization the group is for decides what name is taken and which apps hear of it
+        $organization = $this->creationTarget($request, $filter);
+
         /* Validate */
         $validatedData = $request->validate([
-            'name' => ['required', 'max:100', 'not_regex:/[\/\\\\]/', new GroupNameNotUsed],
+            'name' => ['required', 'max:100', 'not_regex:/[\/\\\\]/', new GroupNameNotUsed($organization)],
             'category' => 'required|in:departments,teams,projects,ministries,others',
         ]);
 
-        $organization = Organization::account();
-
-        // Check if groups exists and create if not
-        $group = AccountManager::groups()->find($validatedData['name']);
-
         // Check if groups ou exists and create if not
-        $group = AccountManager::groups()->add($validatedData);
+        $group = AccountManager::account($organization)->groups()->add($validatedData);
 
-        $task = null;
-        $active_apps = $organization->active_apps();
-
-        foreach ($active_apps as $app) {
+        foreach ($organization->active_apps() as $app) {
             Action::dispatch($app->application->slug, 'process_group_options', [$app, $group, $request->all()]);
         }
 
-        return to_route('groups.edit', ['group' => $validatedData['name']]);
+        return to_route('groups.edit', $this->parameters($organization, $validatedData['name']));
+    }
+
+    /**
+     * The organization a new group is for: the one asked for, else the one the filter is set to, else the user's
+     * own. A parent can make groups for its suborganizations; nobody can for an organization outside their own.
+     */
+    private function creationTarget(Request $request, OrganizationFilter $filter): \App\Organization
+    {
+        $user = $request->user();
+
+        if (! $request->filled('organization')) {
+            return $filter->selected($user, $request) ?? $user->organization;
+        }
+
+        $target = $filter->options($user)->firstWhere('id', (int) $request->input('organization'));
+
+        if (! $target) {
+            throw ValidationException::withMessages(['organization' => __('messages.rule.org_suborganization')]);
+        }
+
+        return $target;
     }
 
     public function edit(Request $request, $group)

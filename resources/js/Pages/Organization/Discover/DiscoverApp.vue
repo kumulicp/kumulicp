@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import OrganizationPicker from '@/components/OrganizationPicker.vue'
 import PlanCard from '@/components/cards/PlanCard.vue'
 import AppReadiness from '@/components/App/AppReadiness.vue'
 import ScreenshotGallery from '@/components/ScreenshotGallery.vue'
@@ -70,41 +71,16 @@ import { Link, router } from '@inertiajs/vue3'
   </div>
   <va-modal
     v-model="showOrganizationModal"
+    hide-default-actions
     :title="$t('organization.discover.chooseOrganization')"
-    :ok-text="$t('organization.discover.continue')"
-    :ok-disabled="!selectedOrganization"
     size="small"
-    @ok="continueWithOrganization"
   >
     <p class="org-modal__intro">{{ $t('organization.discover.chooseOrganizationMessage') }}</p>
-    <div class="org-list" id="availableOrganizations" role="radiogroup">
-      <label
-        v-for="option in organizations"
-        :key="option.id"
-        class="org-option"
-        :class="{
-          'org-option--selected': selectedOrganization === option.id,
-          'org-option--disabled': option.disabled
-        }"
-        :title="option.note || undefined"
-      >
-        <input
-          type="radio"
-          name="organization"
-          class="org-option__radio"
-          :value="option.id"
-          :disabled="option.disabled"
-          v-model="selectedOrganization"
-        />
-        <span class="org-option__body">
-          <span class="org-option__name">{{ option.name }}</span>
-          <span v-if="option.note" class="org-option__reason">
-            <va-icon name="info" size="small" />
-            {{ option.note }}
-          </span>
-        </span>
-      </label>
-    </div>
+    <organization-picker v-model="selectedOrganization" :options="organizations" />
+    <template #footer="{ cancel }">
+      <va-button color="backgroundSecondary" @click="cancel">{{ $t('common.cancel') }}</va-button>
+      <va-button id="continueWithOrganization" :disabled="!selectedOrganization" @click="continueWithOrganization">{{ $t('organization.discover.continue') }}</va-button>
+    </template>
   </va-modal>
 </template>
 
@@ -172,72 +148,6 @@ export default {
       overflow-y: hidden;
       line-height: 1.6;
     }
-  }
-
-  .org-modal__intro {
-    margin-bottom: 1rem;
-    color: var(--va-text-secondary);
-  }
-
-  .org-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    max-height: 50vh;
-    overflow-y: auto;
-    padding: 2px;
-  }
-
-  .org-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--va-background-border);
-    border-radius: 0.5rem;
-    cursor: pointer;
-    transition: border-color 0.15s, background-color 0.15s;
-  }
-
-  .org-option:hover:not(.org-option--disabled) {
-    border-color: var(--va-primary);
-  }
-
-  .org-option--selected {
-    border-color: var(--va-primary);
-    background-color: color-mix(in srgb, var(--va-primary) 8%, transparent);
-    box-shadow: 0 0 0 1px var(--va-primary);
-  }
-
-  .org-option--disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-    background-color: var(--va-background-element);
-  }
-
-  .org-option__radio {
-    margin-top: 0.3rem;
-    accent-color: var(--va-primary);
-  }
-
-  .org-option__body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 0.25rem;
-    min-width: 0;
-  }
-
-  .org-option__name {
-    font-weight: 600;
-  }
-
-  .org-option__reason {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.8125rem;
-    color: var(--va-danger);
   }
 
   .va-table {

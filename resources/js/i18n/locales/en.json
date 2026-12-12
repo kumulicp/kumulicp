@@ -1753,6 +1753,14 @@
       "approve": "Approve",
       "reject": "Turn down"
     },
+    "filter": {
+      "all": "All organizations",
+      "button": "Filter by organization",
+      "title": "Which organization do you want to see?",
+      "message": "Every page shows only this organization until you change it.",
+      "apply": "Apply",
+      "suborganization": "Suborganization"
+    },
     "discover": {
       "activate": "Activate",
       "activateParentApp": "Activate {name} here",
