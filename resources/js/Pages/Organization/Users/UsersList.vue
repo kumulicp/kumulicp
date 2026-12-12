@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ListSearch from '@/components/ListSearch.vue'
+import OrganizationFilterControl from '@/components/OrganizationFilterControl.vue'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Link, useForm } from '@inertiajs/vue3'
@@ -21,6 +22,7 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
       icon="group"
     >
       <template #actions>
+        <organization-filter-control :selected="organization_filter" />
         <list-search v-model="search" :placeholder="$t('organization.users.searchUsers')" />
         <va-button v-if="can.add_user" id="createUser" icon="person_add" @click="showAddUser = !showAddUser">{{ $t('organization.users.createUser') }}</va-button>
       </template>
@@ -38,6 +40,7 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
               <th>{{ $t('common.name') }}</th>
               <th>{{ $t('auth.email') }}</th>
               <th>{{ $t('organization.users.type') }}</th>
+              <th v-if="multiple_orgs">{{ $t('organization.organization') }}</th>
               <th class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
             </tr>
           </thead>
@@ -58,6 +61,7 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
               <td>
                 <va-chip size="small" outline color="textSecondary">{{ user.access_type }}</va-chip>
               </td>
+              <td v-if="multiple_orgs" class="data-table__muted">{{ user.organization }}</td>
               <td class="data-table__shrink">
                 <div class="data-table__actions">
                   <template v-if="can.active">
@@ -177,6 +181,8 @@ useInputMask(createRegexMask(/(\+\d \(\d{3}\)|\d{3}) (\d){3}-(\d){4}/), phoneNum
 export default {
   props: {
     users: Object,
+    multiple_orgs: Boolean,
+    organization_filter: Number,
     can: Object,
     errors: Object
   },
@@ -206,7 +212,7 @@ export default {
         return this.users
       }
 
-      return this.users.filter((user) => [user.name, user.org_email, user.personal_email]
+      return this.users.filter((user) => [user.name, user.org_email, user.personal_email, user.organization]
         .some((value) => (value ?? '').toLowerCase().includes(search)))
     },
     pages () {
