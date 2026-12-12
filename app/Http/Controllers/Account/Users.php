@@ -283,7 +283,7 @@ class Users extends Controller
             $organization->updateSetting('step', 3);
             $organization->save();
 
-            return to_route('users.permissions.edit', ['user' => $user->attribute('username')])->with('reset_step', true);
+            return to_route('users.permissions.edit', ['user' => $user->attribute('username')]);
         }
 
         return to_route('users.permissions.edit', ['user' => $user->attribute('username')]);

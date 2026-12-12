@@ -103,18 +103,6 @@ onResize()
           </template>
           {{ $t('messages.status.deactivated') }}
         </va-alert>
-        <div class="row justify-center" v-if="$page.props.step < 3">
-          <div class="flex flex-col md12 lg8">
-            <div class="item">
-              <va-stepper
-                v-model="step"
-                controlsHidden
-                :steps="steps"
-                @update:modelValue="goToPage"
-              />
-            </div>
-          </div>
-        </div>
         <va-breadcrumbs class="mb-3" v-if="$page.props.breadcrumbs"
             active-color="secondary"
             color="primary">
@@ -150,38 +138,6 @@ export default {
       secondary: this.$page.props.theme.secondary_color,
       textSecondary: this.$page.props.theme.text_secondary_color
     })
-  },
-  computed: {
-    step () {
-      return this.$page.props.step
-    },
-    steps () {
-      return [
-        {
-          label: this.$t('layout.chooseYourPlan'),
-          disabled: (this.$page.props.step < 0)
-        },
-        {
-          label: this.$t('layout.activateAnApp'),
-          disabled: (this.$page.props.step < 1)
-        },
-        {
-          label: this.$t('layout.addUsers'),
-          disabled: (this.$page.props.step < 2)
-        }
-      ]
-    }
-  },
-  methods: {
-    goToPage (step) {
-      if (step === 0) {
-        router.visit('/subscription/options')
-      } else if (step === 1) {
-        router.visit('/discover')
-      } else if (step === 2) {
-        router.visit('/users')
-      }
-    }
   }
 }
 </script>

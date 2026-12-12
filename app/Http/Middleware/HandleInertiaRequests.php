@@ -158,7 +158,6 @@ class HandleInertiaRequests extends Middleware
                 ],
                 'status' => $request->user()?->organization?->status,
             ],
-            'step' => $request->user()?->organization->setting('step') ?? 0,
             // Whether to remind the user to add a recovery email (they have an organization address and no usable one)
             'recovery_reminder' => fn () => $request->user() ? app(RecoveryEmailService::class)->needsReminder($request->user()->username) : false,
             // Set on every page of a shared app, whichever controller draws it, for the shared app layout
@@ -182,7 +181,6 @@ class HandleInertiaRequests extends Middleware
             'billing_sync' => fn () => $request->user()?->organization ? BillingSyncState::for($request->user()->organization) : null,
             'reset' => [
                 'menu' => session('reset_menu') !== null,
-                'step' => session('reset_step') !== null,
             ],
             'documentation' => $request->user() ? Settings::get('docs_url') : null,
             'theme' => [

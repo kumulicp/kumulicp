@@ -2504,11 +2504,6 @@
     "404description": "Lo sentimos, la página que buscas no se pudo encontrar.",
     "403description": "Lo sentimos, tienes prohibido el acceso a esta página."
   },
-  "layout": {
-    "chooseYourPlan": "Elige tu Plan",
-    "activateAnApp": "Activar una Aplicación",
-    "addUsers": "Agregar Usuarios"
-  },
   "navbar": {
     "welcomeToControlPanel": "Bienvenido al Panel de Control.",
     "controlPanel": "Panel de Control Kumuli",
