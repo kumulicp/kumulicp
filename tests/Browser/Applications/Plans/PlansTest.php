@@ -30,7 +30,7 @@ describe('App Plans', function () {
             ],
         ]);
 
-        visit("/admin/apps/{$this->demoApp->slug}/plans/{$plan->id}/edit")
+        visit("/admin/apps/{$this->demoApp->slug}/plans/{$plan->id}/subscription")
             ->assertSee('Price (USD)')
             ->assertSee('Price (CAD)')
             ->fill('#base-price-USD input', '10')
@@ -38,7 +38,7 @@ describe('App Plans', function () {
             ->fill('#base-price-CAD input', '14')
             ->fill('#base-price-id-CAD input', 'cad_base_id')
             ->click('#submit')
-            ->assertPathIs("/admin/apps/{$this->demoApp->slug}/plans/{$plan->id}");
+            ->assertPathIs("/admin/apps/{$this->demoApp->slug}/plans/{$plan->id}/subscription");
 
         $plan->refresh();
         expect((float) storedPrice($plan, 'base', 'USD'))->toBe(10.0);
