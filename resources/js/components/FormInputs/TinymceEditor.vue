@@ -58,6 +58,7 @@ import Editor from '@tinymce/tinymce-vue'
         promotion: false,
         contextmenu: 'persistentgrid link image table',
         content_css: tinymceCssFile,
+        content_style: 'body { padding: 12px 16px; }',
         relative_urls: false,
         file_picker_callback : function(callback, value, meta) {
 
