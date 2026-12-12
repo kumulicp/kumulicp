@@ -109,6 +109,16 @@ import { Link, useForm } from '@inertiajs/vue3'
             :placeholder="form.category.text"
             :error="$page.props.errors.category"
             :error-messages="$page.props.errors.category" />
+          <va-select v-if="chooseOrganization"
+            v-model="form.organization"
+            id="organization"
+            class="mt-3"
+            :label="$t('organization.organization')"
+            :options="organizationOptions"
+            text-by="text"
+            value-by="value"
+            :error="$page.props.errors.organization"
+            :error-messages="$page.props.errors.organization" />
         </va-card-content>
         <va-card-actions align="right">
           <va-button color="textInverted" :disabled="form.processing" @click="ok">{{ $t('common.cancel') }}</va-button>
@@ -171,12 +181,22 @@ export default {
       ],
       form: useForm({
         name: '',
-        category: ''
+        category: '',
+        // The organization the page is filtered to, else the user's own (the first option)
+        organization: this.organization_filter ?? this.$page.props.org_filter?.options?.[0]?.id ?? null
       }),
       remove: useForm({})
     }
   },
   computed: {
+    // Which organization the group is for is asked when none is chosen for every page
+    chooseOrganization () {
+      const filter = this.$page.props.org_filter
+      return Boolean(filter?.enabled && !filter?.selected)
+    },
+    organizationOptions () {
+      return (this.$page.props.org_filter?.options ?? []).map((option) => ({ text: option.name, value: option.id }))
+    },
     groups () {
       const groups = []
       for (const category of Object.values(this.categories)) {
@@ -225,7 +245,8 @@ export default {
   },
   methods: {
     save () {
-      this.form.post('/groups')
+      // With the filter set for every page, the server makes the group for that organization
+      this.form.transform((data) => ({ ...data, organization: this.chooseOrganization ? data.organization : undefined })).post('/groups')
     },
     showRemoveGroupModal (group) {
       this.removeGroup = group

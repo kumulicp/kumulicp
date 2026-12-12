@@ -172,3 +172,54 @@ it('ignores a page filter outside the family', function () {
     expect(filterGroupNames($response))->toBe(['parent-team']);
     $response->assertInertia(fn ($page) => $page->where('organization_filter', null));
 });
+
+// Making a group for an organization
+
+function filterCreateGroup($test, string $name, array $extra = [])
+{
+    return $test->post('/groups', ['name' => $name, 'category' => 'others'] + $extra);
+}
+
+it('makes a group for the suborganization it is asked to', function () {
+    $alpha = filterSuborganization('alpha');
+
+    filterCreateGroup($this, 'alpha-team', ['organization' => $alpha->id])->assertSessionHasNoErrors();
+
+    expect(AccountManager::account($alpha)->groups()->find('alpha-team'))->not->toBeNull()
+        ->and(AccountManager::groups()->find('alpha-team'))->toBeNull();
+});
+
+it('makes a group for the organization the universal filter is set to', function () {
+    $alpha = filterSuborganization('alpha');
+    $this->post('/organization-filter', ['organization' => $alpha->id]);
+
+    filterCreateGroup($this, 'alpha-team')->assertSessionHasNoErrors();
+
+    expect(AccountManager::account($alpha)->groups()->find('alpha-team'))->not->toBeNull()
+        ->and(AccountManager::groups()->find('alpha-team'))->toBeNull();
+});
+
+it('makes a group for the user own organization when nothing says otherwise', function () {
+    filterSuborganization('alpha');
+
+    filterCreateGroup($this, 'parent-team')->assertSessionHasNoErrors();
+
+    expect(AccountManager::groups()->find('parent-team'))->not->toBeNull();
+});
+
+it('refuses to make a group for an organization outside the family', function () {
+    $other = Organization::factory()->create(['plan_id' => Organization::find(1)->plan_id]);
+
+    filterCreateGroup($this, 'stray-team', ['organization' => $other->id])->assertSessionHasErrors('organization');
+
+    expect(AccountManager::account($other)->groups()->find('stray-team'))->toBeNull();
+});
+
+it('checks the name against the organization the group is for', function () {
+    $alpha = filterSuborganization('alpha');
+    AccountManager::groups()->add(['name' => 'shared-team', 'category' => 'others']);
+
+    // Free in the suborganization, taken in the parent
+    filterCreateGroup($this, 'shared-team', ['organization' => $alpha->id])->assertSessionHasNoErrors();
+    filterCreateGroup($this, 'shared-team')->assertSessionHasErrors('name');
+});

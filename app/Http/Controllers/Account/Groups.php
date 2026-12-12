@@ -13,6 +13,7 @@ use App\Support\Facades\Organization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class Groups extends Controller
 {
@@ -97,31 +98,48 @@ class Groups extends Controller
             : ['group' => $slug, 'organization' => $group_organization->id];
     }
 
-    public function store(Request $request)
+    public function store(Request $request, OrganizationFilter $filter)
     {
         Gate::authorize('active');
+
+        // Which organization the group is for decides what name is taken and which apps hear of it
+        $organization = $this->creationTarget($request, $filter);
+
         /* Validate */
         $validatedData = $request->validate([
-            'name' => ['required', 'max:100', 'not_regex:/[\/\\\\]/', new GroupNameNotUsed],
+            'name' => ['required', 'max:100', 'not_regex:/[\/\\\\]/', new GroupNameNotUsed($organization)],
             'category' => 'required|in:departments,teams,projects,ministries,others',
         ]);
 
-        $organization = Organization::account();
-
-        // Check if groups exists and create if not
-        $group = AccountManager::groups()->find($validatedData['name']);
-
         // Check if groups ou exists and create if not
-        $group = AccountManager::groups()->add($validatedData);
+        $group = AccountManager::account($organization)->groups()->add($validatedData);
 
-        $task = null;
-        $active_apps = $organization->active_apps();
-
-        foreach ($active_apps as $app) {
+        foreach ($organization->active_apps() as $app) {
             Action::dispatch($app->application->slug, 'process_group_options', [$app, $group, $request->all()]);
         }
 
-        return to_route('groups.edit', ['group' => $validatedData['name']]);
+        return to_route('groups.edit', $this->parameters($organization, $validatedData['name']));
+    }
+
+    /**
+     * The organization a new group is for: the one asked for, else the one the filter is set to, else the user's
+     * own. A parent can make groups for its suborganizations; nobody can for an organization outside their own.
+     */
+    private function creationTarget(Request $request, OrganizationFilter $filter): \App\Organization
+    {
+        $user = $request->user();
+
+        if (! $request->filled('organization')) {
+            return $filter->selected($user, $request) ?? $user->organization;
+        }
+
+        $target = $filter->options($user)->firstWhere('id', (int) $request->input('organization'));
+
+        if (! $target) {
+            throw ValidationException::withMessages(['organization' => __('messages.rule.org_suborganization')]);
+        }
+
+        return $target;
     }
 
     public function edit(Request $request, $group)
