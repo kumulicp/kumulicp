@@ -24,6 +24,9 @@ class RichText
 
             $css->info['display'] = new HTMLPurifier_AttrDef_Enum(['block', 'inline', 'inline-block', 'grid']);
             $css->info['gap'] = new CssPattern('/^'.RichText::NUMBER.'(px|rem|em)$/');
+            // Rounded corners, and a line as tall as a box, to centre an icon in one
+            $css->info['border-radius'] = new CssPattern('/^'.RichText::NUMBER.'(px|rem|em|%)( '.RichText::NUMBER.'(px|rem|em|%)){0,3}$/');
+            $css->info['line-height'] = new CssPattern('/^'.RichText::NUMBER.'(px|rem|em|%)?$/');
             // Equal columns that wrap, or one track for each column that was dragged to its width
             $css->info['grid-template-columns'] = new CssPattern(
                 '/^(repeat\(auto-(fit|fill),\s*minmax\('.RichText::NUMBER.'(px|rem|em|%),\s*'.RichText::NUMBER.'fr\)\)'

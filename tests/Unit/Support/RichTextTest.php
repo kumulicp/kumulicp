@@ -52,3 +52,13 @@ it('still removes what the rich text allows none of', function () {
         ->not->toContain('script')
         ->not->toContain('data-other');
 });
+
+it('lets rounded corners and a line height through, and nothing else in them', function () {
+    expect(RichText::clean('<div style="border-radius: 12px; line-height: 64px;">x</div>'))
+        ->toContain('border-radius:12px')
+        ->toContain('line-height:64px');
+
+    expect(RichText::clean('<div style="border-radius: expression(alert(1)); line-height: url(x);">x</div>'))
+        ->not->toContain('border-radius')
+        ->not->toContain('line-height');
+});
