@@ -27,12 +27,16 @@ use App\Support\Facades\Action as ActionFacade;
 use App\Support\Facades\Application;
 use App\Support\Facades\Organization as OrganizationFacade;
 use App\Task;
+use Illuminate\Support\Carbon;
 
 class ApplicationActivate extends NativeAction
 {
     public $slug = 'application_activate';
 
     public static bool $long_running = true;
+
+    // How long the app may be missing from the server, after it was asked for, before the activation fails
+    private const RELEASE_GRACE_SECONDS = 600;
 
     private AppPlan $plan;
 
@@ -248,6 +252,37 @@ class ApplicationActivate extends NativeAction
         return $result;
     }
 
+    /**
+     * Whether the app, missing from the server, has been missing for less than
+     * RELEASE_GRACE_SECONDS. The first time it is seen missing starts the clock.
+     */
+    private static function withinReleaseGrace(Task $task): bool
+    {
+        $missing_since = $task->getValue('release_missing_since');
+
+        if (! $missing_since) {
+            $task->custom_values = array_merge($task->customValues(), ['release_missing_since' => now()->toISOString()]);
+            $task->save();
+
+            return true;
+        }
+
+        return now()->diffInSeconds(Carbon::parse($missing_since), absolute: true) < self::RELEASE_GRACE_SECONDS;
+    }
+
+    // It showed up: a later disappearance gets the whole grace period again
+    private static function forgetMissingSince(Task $task): void
+    {
+        if (! $task->getValue('release_missing_since')) {
+            return;
+        }
+
+        $custom_values = $task->customValues();
+        unset($custom_values['release_missing_since']);
+        $task->custom_values = $custom_values;
+        $task->save();
+    }
+
     // The open task already doing $slug for this instance (and job, if given)
     private static function openTask(string $slug, AppInstance $app_instance, ?string $job_name = null): ?Task
     {
@@ -263,6 +298,7 @@ class ApplicationActivate extends NativeAction
     {
         // The app instance is already made and linked: it keeps what it was
         // created with, and is not made again
+        self::forgetMissingSince($task);
         self::begin($task);
     }
 
@@ -282,11 +318,23 @@ class ApplicationActivate extends NativeAction
             $server = $app_instance->connect('web');
 
             if (! $server->exists()) {
+                // The server installs it in the background (Rancher, for one), so the release
+                // can take a moment to show up after it was asked for: give it that long
+                // before calling it lost.
+                if (self::withinReleaseGrace($task)) {
+                    $task->error_message = $server->checkStatus()['message'];
+                    $task->save();
+
+                    return ActionResult::wait();
+                }
+
                 return ActionResult::fail(__('messages.exception.app_not_found_on_server', [
                     'app' => $app_instance->application->name,
                     'guidance' => $server->notFoundMessage(),
                 ]), TaskErrorCode::APP_NOT_FOUND);
             }
+
+            self::forgetMissingSince($task);
 
             if ($server->isActive()) {
                 // A container with no site has no users to give roles to, or domain to point

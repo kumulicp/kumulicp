@@ -242,11 +242,42 @@ it('creates the organization on the server when connecting, and carries on', fun
     expect(Task::where('action_slug', 'process_customizations')->count())->toBe(1);
 });
 
-it('fails when the app is not on the server', function () {
+// A server that installs in the background (Rancher) hasn't always made the release by the first look
+it('keeps waiting when the app is not on the server yet', function () {
     $task = activationTask();
     (new RunAction($task))->handle();
     FakeServerManager::markMissing($task->app_instance_id);
 
+    app(TaskRunner::class)->poll($task->fresh());
+
+    $fresh = $task->fresh();
+    expect($fresh->status)->toBe(TaskStatus::IN_PROGRESS);
+    expect($fresh->getValue('release_missing_since'))->not->toBeNull();
+    expect($task->app_instance->fresh()->status)->not->toBe('active');
+});
+
+it('completes when the app turns up on the server after it was missing', function () {
+    $task = activationTask();
+    (new RunAction($task))->handle();
+    FakeServerManager::markMissing($task->app_instance_id);
+    app(TaskRunner::class)->poll($task->fresh());
+
+    FakeServerManager::reset();
+    app(TaskRunner::class)->poll($task->fresh());
+
+    $fresh = $task->fresh();
+    expect($fresh->status)->toBe(TaskStatus::COMPLETE);
+    expect($fresh->getValue('release_missing_since'))->toBeNull();
+    expect($task->app_instance->fresh()->status)->toBe('active');
+});
+
+it('fails when the app is still not on the server after the grace period', function () {
+    $task = activationTask();
+    (new RunAction($task))->handle();
+    FakeServerManager::markMissing($task->app_instance_id);
+    app(TaskRunner::class)->poll($task->fresh());
+
+    $this->travel(11)->minutes();
     app(TaskRunner::class)->poll($task->fresh());
 
     $fresh = $task->fresh();
