@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Support\Facades\Organization;
 use App\Support\Facades\Settings;
 use App\Support\Facades\Tenancy;
 use Illuminate\Support\Arr;
@@ -193,8 +192,6 @@ class MenuService
 
     public function organization()
     {
-        $organization = Organization::account();
-        $organization_status = $organization->status;
         $billable = Gate::allows('has-billing-account');
         // Plans, subscriptions and billing only exist for a hosting provider's customers
         $multi = Tenancy::isMulti();
@@ -204,15 +201,7 @@ class MenuService
                 'name' => __('labels.dashboard'),
                 'url' => '/',
                 'icon' => 'vuestic-iconset-dashboard',
-                'perm' => $organization_status != 'new',
-                'external' => false,
-                'order' => 100,
-            ],
-            'welcome' => [
-                'name' => __('labels.welcome'),
-                'url' => '/',
-                'icon' => 'fa-star-of-life',
-                'perm' => $organization_status == 'new',
+                'perm' => true,
                 'external' => false,
                 'order' => 100,
             ],
@@ -220,7 +209,7 @@ class MenuService
                 'name' => __('labels.apps'),
                 'url' => '/apps',
                 'icon' => 'vuestic-iconset-components',
-                'perm' => $organization_status != 'new',
+                'perm' => true,
                 'external' => false,
                 'order' => 200,
             ],
@@ -229,31 +218,15 @@ class MenuService
                 'url' => '/discover',
                 'icon' => 'fa-compass',
                 // In a single-organization install Discover is the one catalog of apps
-                'perm' => Tenancy::isSingle() && $organization_status != 'new',
+                'perm' => Tenancy::isSingle(),
                 'external' => false,
                 'order' => 250,
-            ],
-            'plans' => [
-                'name' => __('labels.plans'),
-                'url' => '/subscription/options',
-                'icon' => 'fa-flag-checkered',
-                'perm' => $multi && $organization_status == 'new',
-                'external' => false,
-                'order' => 300,
-            ],
-            'organizations' => [
-                'name' => __('labels.organization'),
-                'url' => '/settings/organization',
-                'icon' => 'fa-building',
-                'perm' => $organization_status == 'new',
-                'external' => false,
-                'order' => 400,
             ],
             'users' => [
                 'name' => __('labels.users'),
                 'url' => '/users',
                 'icon' => 'vuestic-iconset-user',
-                'perm' => $organization_status != 'new',
+                'perm' => true,
                 'external' => false,
                 'order' => 500,
             ],
@@ -261,7 +234,7 @@ class MenuService
                 'name' => __('labels.groups'),
                 'url' => '/groups',
                 'icon' => 'entypo-users',
-                'perm' => $organization_status != 'new',
+                'perm' => true,
                 'external' => false,
                 'order' => 600,
             ],
@@ -269,7 +242,7 @@ class MenuService
                 'name' => __('labels.tickets'),
                 'url' => '/support/tickets',
                 'icon' => 'fa-life-ring',
-                'perm' => $organization_status != 'new' && Toggle::active('tickets'),
+                'perm' => Toggle::active('tickets'),
                 'external' => false,
                 'order' => 650,
             ],
@@ -277,7 +250,7 @@ class MenuService
                 'name' => __('labels.settings'),
                 'url' => '/settings',
                 'icon' => 'vuestic-iconset-statistics',
-                'perm' => $organization_status != 'new',
+                'perm' => true,
                 'external' => false,
                 'order' => 700,
                 'submenu' => [
@@ -327,7 +300,7 @@ class MenuService
                 'name' => __('labels.subscription'),
                 'url' => '/subscription',
                 'icon' => 'vuestic-iconset-forms',
-                'perm' => $multi && $organization_status != 'new',
+                'perm' => $multi,
                 'order' => 800,
                 'submenu' => [
                     [
