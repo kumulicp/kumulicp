@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\Volumes\VolumeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,7 +26,10 @@ class UpdateServerRequest extends FormRequest
             'internal_address' => 'string|required',
             'ca_cert' => 'nullable|string',
             'settings' => 'array|nullable',
-            'settings.volume_sizing' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\Volumes\VolumeRules::SIZINGS)],
+            // The settings are free-form (what each driver reads varies). A key with a rule of its own
+            // makes validated() drop the keys without one, so every key has to be named by a rule.
+            'settings.*' => 'nullable',
+            'settings.volume_sizing' => ['nullable', Rule::in(VolumeRules::SIZINGS)],
             'default_backup_server' => 'nullable|exists:servers,id',
             'is_backup_server' => 'nullable|boolean',
             // Which app servers can reach it. A database server has to say, as that can't be told from the
