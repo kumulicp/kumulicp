@@ -121,7 +121,7 @@ class ApplicationReadiness
 
         return $this->issue('plan', true, __('organization.readiness.plan_missing.message', ['app' => $this->app->name]), [
             $this->action(__('organization.readiness.plan_missing.create_default'), "/admin/apps/{$this->app->slug}/plans/default", 'post'),
-            $this->action(__('organization.readiness.plan_missing.action'), "/admin/apps/{$this->app->slug}/plans/create"),
+            $this->action(__('organization.readiness.plan_missing.action'), "/admin/apps/{$this->app->slug}/plans?add=1"),
         ]);
     }
 
