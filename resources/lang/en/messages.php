@@ -86,6 +86,15 @@ return [
         'rollback_failed' => 'The database migration failed (:reason) and returning the app to its previous database also failed: :error. Check the app\'s database server and run an app update.',
         'migrated' => ':app is now using the :server database server',
     ],
+    // Making a volume bigger with its app stopped; see ApplicationVolumeResize
+    'volume_resize' => [
+        'rolled_back' => 'The volume could not be resized, and the app was started again: :reason',
+        'stop_failed' => 'The app could not be stopped',
+        'start_failed' => 'The app could not be started again',
+        'claim_unknown' => 'The claim of the :volume volume could not be found',
+        'refused' => 'The cluster would not make the claim :claim :size Gi',
+        'not_grown' => 'The cluster did not make the :volume volume :size Gi in time',
+    ],
     // Moving an app's database, app (web) or SSO server (:type); see ApplicationServerMove
     'web_move' => [
         'rolled_back' => 'The app\'s move to another server failed and it was returned to :server: :reason',
