@@ -5,7 +5,8 @@
  *
  *   <organization-picker v-model="organization" :options="[{ id: 1, name: 'Acme' }, { id: 2, name: 'Acme West', disabled: true, note: 'Billed separately' }]" />
  *
- * An option that is `disabled` can't be picked, and its `note` says why.
+ * An option that is `disabled` can't be picked, and its `note` says why, in red. The `note` of one that can be
+ * picked is only a label, in muted text.
  */
 defineProps({
   options: {
@@ -43,8 +44,8 @@ const selected = defineModel<number | string | null>({ default: null })
       />
       <span class="org-option__body">
         <span class="org-option__name">{{ option.name }}</span>
-        <span v-if="option.note" class="org-option__reason">
-          <va-icon name="info" size="small" />
+        <span v-if="option.note" :class="option.disabled ? 'org-option__reason' : 'org-option__note'">
+          <va-icon v-if="option.disabled" name="info" size="small" />
           {{ option.note }}
         </span>
       </span>
@@ -111,11 +112,19 @@ const selected = defineModel<number | string | null>({ default: null })
     font-weight: 600;
   }
 
-  .org-option__reason {
+  .org-option__reason,
+  .org-option__note {
     display: flex;
     align-items: center;
     gap: 0.25rem;
     font-size: 0.8125rem;
+  }
+
+  .org-option__reason {
     color: var(--va-danger);
+  }
+
+  .org-option__note {
+    color: var(--va-text-secondary);
   }
 </style>
