@@ -8,6 +8,7 @@ use App\Organization;
 use App\Plan;
 use App\RepoSecret;
 use App\Support\Facades\Settings;
+use App\Support\Purifier\RichText;
 use Composer\InstalledVersions;
 use Database\Seeders\WorldSeeder;
 use Illuminate\Console\Command;
@@ -65,6 +66,7 @@ class Upgrade extends Command
 
         if ($new_install) {
             $this->addDefaultImageRegistry();
+            $this->addDefaultWelcomePage();
         }
 
         return 0;
@@ -79,6 +81,17 @@ class Upgrade extends Command
             ['registry' => 'docker.io'],
             ['name' => 'Docker Hub', 'type' => RepoSecret::TYPE_IMAGE]
         );
+    }
+
+    // What a new user is shown first, with the steps to get started. Only a new install, and only when there is none:
+    // after that it is the admin's to edit in Settings, and an upgrade does not bring back what they have cleared.
+    private function addDefaultWelcomePage()
+    {
+        if (Settings::get('welcome_page')) {
+            return;
+        }
+
+        Settings::update('welcome_page', RichText::clean(view('defaults.welcome_page', ['name' => config('app.name')])->render()));
     }
 
     // The country/state data ships inside the nnjeim/world package, so it only
