@@ -119,11 +119,11 @@ class Applications extends Controller
      */
     public function rescan()
     {
-        $before = Application::pluck('slug');
+        $before = Application::count();
 
         ApplicationFacade::all();
 
-        $added = Application::pluck('slug')->diff($before)->count();
+        $added = max(0, Application::count() - $before);
 
         // What an app is ready for follows the plans, versions and servers it has now
         ApplicationReadiness::syncAll();
