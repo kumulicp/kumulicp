@@ -816,6 +816,8 @@ return [
         'refused_name' => 'El plan no puede añadir un ajuste llamado :name: la aplicación ya tiene uno con ese nombre, o el nombre está reservado o no es válido.',
     ],
     'predefined_values' => [
+        'unknown' => ':token no es un valor predefinido. ¿Quisiste decir :suggestion?',
+        'not_allowed' => ':token no se puede usar en este ajuste.',
         'intro' => 'Lo que un plan puede pedir que cada aplicación rellene por sí misma, escrito entre llaves: {url}. Escribe {{url}} para el texto {url}.',
         'tokens' => [
             'url' => ['label' => 'Dirección del sitio', 'description' => 'La dirección completa de la aplicación, con https://.'],
