@@ -178,3 +178,14 @@ it('does not restore the revision of another plan', function () {
     $this->post(historyUrl($this->plan, "/{$revision->id}/restore"))->assertNotFound();
     $this->getJson(historyUrl($this->plan, "/{$revision->id}/restore"))->assertNotFound();
 });
+
+it('keeps what the bulk editor saves as a bulk edit', function () {
+    $this->put("/admin/apps/{$this->demoApp->slug}/plans/bulk-edit/configurations", [
+        'plan_ids' => [$this->plan->id],
+        'plans' => [$this->plan->id => ['configurations' => ['fake-config' => false]]],
+    ])->assertSessionHasNoErrors();
+
+    $latest = $this->plan->revisions()->reorder('number', 'desc')->first();
+    expect($latest->source)->toBe('bulk_edit')
+        ->and($latest->changed)->toBe(['settings.configurations.fake-config']);
+});
