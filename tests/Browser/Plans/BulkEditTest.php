@@ -3,7 +3,9 @@
 use App\Application;
 use App\AppPlan;
 use App\User;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\TestSupports;
+use Tests\Support\VersionUpdates\ChartArchive;
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -183,6 +185,25 @@ describe('Bulk Edit - Configurations Tab', function () {
             ->fill('#new-config-name input', 'my-custom-setting')
             ->click('#confirmAddConfig')
             ->assertSee('my-custom-setting');
+    });
+
+    it('adds a setting picked from the plans\' chart, with what the chart says of it', function () {
+        Http::fake([
+            'charts.example.com/index.yaml' => Http::response(ChartArchive::index('demo', ['1.1.1'])),
+            'charts.example.com/demo-1.1.1.tgz' => Http::response(ChartArchive::make('demo', '1.1.1', ['ingress' => ['enabled' => true]], [], [
+                'properties' => ['ingress' => ['properties' => ['enabled' => ['type' => 'boolean', 'description' => 'Serve the app over HTTPS']]]],
+            ])),
+        ]);
+        $this->demoApp->versions()->first()->chart()->update(['chart_name' => 'demo', 'helm_repo' => 'https://charts.example.com']);
+
+        visit($this->url)
+            ->click('#addNewConfigButton')
+            ->click('#new-config-select')
+            ->click('text=ingress.enabled')
+            ->assertSee('Serve the app over HTTPS')
+            ->assertSee('Default: true')
+            ->click('#confirmAddConfig')
+            ->assertSee('Ingress Enabled');
     });
 
     it('dismisses the new config form when Hide is clicked', function () {

@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
 import SettingInput from '@/components/Settings/SettingInput.vue'
+import ChartSettingPicker from '@/components/Settings/ChartSettingPicker.vue'
 import KeepersModal from '@/components/Settings/KeepersModal.vue'
 import VolumeCard from '@/components/VolumeCard.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
@@ -127,29 +128,9 @@ import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } f
           <!-- A setting this plan has that the app's version does not -->
           <div v-if="showAddNewConfigOptions" class="plan-config__new">
             <h4 class="plan-config__group mt-0">{{ $t('admin.plans.addConfig') }}</h4>
-            <div class="plan-config__new-fields">
-              <va-input
-                v-model="newConfig.name"
-                :label="$t('admin.plans.name')"
-                :messages="$t('admin.plans.newNameMessage')"
-              />
-              <va-select
-                v-model="newConfig.type"
-                :options="configTypes"
-                :label="$t('admin.plans.configType')"
-                value-by="value"
-                text-by="text"
-                searchable
-              />
-              <va-checkbox
-                v-model="newConfig.persistentSetting"
-                :label="$t('admin.plans.persistentSetting')"
-                :messages="$t('admin.plans.persistentSettingMessage')"
-                immediateValidation
-              />
-            </div>
+            <ChartSettingPicker v-model="newConfig" :url="chartSettingsUrl" />
             <div class="plan-config__buttons">
-              <va-button icon="add" @click="addNewConfig()">{{ $t('admin.plans.addConfig') }}</va-button>
+              <va-button id="confirmAddConfig" icon="add" :disabled="! newConfig.name" @click="addNewConfig()">{{ $t('admin.plans.addConfig') }}</va-button>
               <va-button preset="secondary" border-color="primary" @click="showAddNewConfigOptions = ! showAddNewConfigOptions">{{ $t('admin.plans.hide') }}</va-button>
             </div>
           </div>
@@ -266,24 +247,17 @@ export default {
         // Which of the profile's settings the customer may change on their own page, as the plan has it
         customerEditable: Object.fromEntries(Object.entries(this.configs).filter(([, config]) => config && ! config.additional).map(([name, config]) => [name, !! config.customer_editable]))
       }),
-      newConfig: {
-        name: '',
-        type: 'string',
-        persistent: false
-      },
+      newConfig: this.emptyNewConfig(),
       showAddNewConfigOptions: false,
       inputRefs: {},
-      firstInvalidConfig: null,
-      configTypes: [
-        { text: this.$t('admin.plans.configTypes.string'), value: 'string' },
-        { text: this.$t('admin.plans.configTypes.int'), value: 'int' },
-        { text: this.$t('admin.plans.configTypes.bool'), value: 'bool' },
-        { text: this.$t('admin.plans.configTypes.password'), value: 'password' },
-        { text: this.$t('admin.plans.configTypes.textarea'), value: 'textarea' }
-      ]
+      firstInvalidConfig: null
     }
   },
   computed: {
+    // Where the box that adds a setting reads the chart's settings from, when it is opened
+    chartSettingsUrl () {
+      return '/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/configurations/chart-settings'
+    },
     sizingOptions () {
       return [
         { value: 'quota', text: this.$t('admin.volumes.sizing_quota') },
@@ -481,25 +455,34 @@ export default {
       const el = document.getElementById('config-' + configName)
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     },
+    emptyNewConfig () {
+      return { name: '', type: 'string', persistent: false, description: null, default: null, options: null }
+    },
     addNewConfig () {
-      this.configList[this.newConfig.name] = {
-        name: this.newConfig.name,
-        type: this.newConfig.type,
-        persistent: this.newConfig.persistent,
+      const { name, type, persistent, description, options } = this.newConfig
+      if (! name) return
+
+      // What the chart says of the setting is kept with it, so the row shows it after the page is loaded again
+      const definition = {
+        name,
+        type,
+        persistent,
+        ...(description ? { description } : {}),
+        ...(options ? { options } : {}),
+        ...(this.newConfig.default !== null ? { default: this.newConfig.default } : {})
+      }
+
+      this.configList[name] = {
+        ...definition,
         additional: true,
-        label: headline(this.newConfig.name),
-        group: this.newConfig.name.includes('-') ? this.newConfig.name.split('-')[0] : 'general'
+        label: headline(name),
+        group: name.includes('-') ? name.split('-')[0] : 'general'
       }
 
-      this.form.additionalConfigs[this.newConfig.name] = {
-        name: this.newConfig.name,
-        type: this.newConfig.type,
-        persistent: this.newConfig.persistent
-      }
+      this.form.additionalConfigs[name] = definition
+      this.form.configurations[name] = this.newConfig.default
 
-      this.form.configurations[this.newConfig.name] = null
-
-      this.newConfig.name = ''
+      this.newConfig = this.emptyNewConfig()
     },
     removeConfig (name) {
       delete this.configList[name]
@@ -722,19 +705,6 @@ export default {
   padding: 1rem 1.25rem;
   border: 1px solid var(--va-background-border);
   border-radius: 0.75rem;
-}
-
-.plan-config__new-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 1rem;
-}
-
-@media (min-width: 768px) {
-  .plan-config__new-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 .array-item {

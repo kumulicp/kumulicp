@@ -56,8 +56,9 @@ final class ChartSettingsCatalog
                 return;
             }
 
-            // The name turns every dash into a dot, so a key with either can't be given back
-            if ($key === '' || str_contains($key, '-') || str_contains($key, '.')) {
+            // The name turns every dash into a dot, so a key with either can't be given back, and a plan only takes a
+            // name that starts with a letter (PlanSettingsForm::NAME)
+            if (! preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $key)) {
                 continue;
             }
 
@@ -118,12 +119,13 @@ final class ChartSettingsCatalog
         return is_string($default) && str_contains($default, "\n") ? 'textarea' : 'string';
     }
 
-    // What a chart limits a setting to, if it does and a plan setting can hold them
+    // What a chart limits a setting to, if it does and a plan setting can hold them: a choice is kept as text, so
+    // only a list of strings is one (a number the chart limits to is left a number)
     private function options(?array $schema): ?array
     {
         $enum = $schema['enum'] ?? null;
 
-        if (! is_array($enum) || ! array_is_list($enum) || $enum === [] || array_filter($enum, fn ($option) => ! is_scalar($option))) {
+        if (! is_array($enum) || ! array_is_list($enum) || $enum === [] || array_filter($enum, fn ($option) => ! is_string($option))) {
             return null;
         }
 

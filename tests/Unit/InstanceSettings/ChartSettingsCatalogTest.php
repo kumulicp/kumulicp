@@ -69,6 +69,8 @@ it('leaves out what a single value could not be given for', function () {
         'annotations' => [],
         'podLabels' => (object) [],
         'extra-env' => 'x',
+        '9lives' => 'x',
+        'with space' => 'x',
         'ingress' => ['annotations' => ['nginx.ingress/rewrite' => 'on'], 'class' => 'nginx'],
         'kept' => 'yes',
     ], ['properties' => ['tolerations' => ['type' => 'array'], 'affinity' => ['type' => 'object']]]);
@@ -90,15 +92,18 @@ it('gives a multi-line default a textarea', function () {
     expect(catalog_settings(['config' => "a: 1\nb: 2"])['config']['type'])->toBe('textarea');
 });
 
-it('ignores an enum it could not offer as options', function () {
-    $settings = catalog_settings(['mode' => 'a', 'level' => 'b'], ['properties' => [
+it('ignores an enum it could not offer as choices', function () {
+    $settings = catalog_settings(['mode' => 'a', 'level' => 'b', 'workers' => 2], ['properties' => [
         'mode' => ['enum' => []],
         'level' => ['enum' => [['nested']]],
+        'workers' => ['type' => 'integer', 'enum' => [1, 2, 4]],
     ]]);
 
     expect($settings['mode']['type'])->toBe('string')
         ->and($settings['mode']['options'])->toBeNull()
-        ->and($settings['level']['options'])->toBeNull();
+        ->and($settings['level']['options'])->toBeNull()
+        // A choice is kept as text, so a number the chart limits to stays a number
+        ->and($settings['workers'])->toMatchArray(['type' => 'int', 'options' => null]);
 });
 
 it('stops going down at a depth that a recursive schema could not run past', function () {
