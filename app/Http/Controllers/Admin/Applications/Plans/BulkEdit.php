@@ -14,6 +14,7 @@ use App\Support\InstanceSettings\ConfigurationDefinition;
 use App\Support\InstanceSettings\FeatureSettings;
 use App\Support\InstanceSettings\PlanChartSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
+use App\Support\InstanceSettings\PredefinedValues;
 use App\Support\PlanWebServer;
 use App\Support\SingleModePlan;
 use Illuminate\Http\Request;
@@ -362,6 +363,7 @@ class BulkEdit extends Controller
             'plans' => $formatted_plans,
             'plan_ids' => $plan_ids,
             'config_schema' => $config_schema,
+            'predefined_values' => PredefinedValues::all(),
             'groups' => PlanSettingsForm::groups($config_schema),
             'breadcrumbs' => $this->breadcrumbs($app),
         ]);
