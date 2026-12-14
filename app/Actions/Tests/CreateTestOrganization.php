@@ -12,6 +12,7 @@ use App\Support\Facades\Action as ActionFacade;
 use App\Support\Facades\Organization as OrganizationFacade;
 use App\Support\Facades\Settings;
 use App\Task;
+use App\User;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
 
@@ -25,17 +26,19 @@ class CreateTestOrganization
     public const DEFAULT_PASSWORD = 'thisisadumbpassword';
 
     /**
-     * The highest test number in use, so new test orgs carry on from it.
+     * The highest test number in use, so new test orgs carry on from it. Organizations and users are both
+     * looked at, trashed users included: a test user left behind (by a run that stopped part way, say) still
+     * owns its username, and the next test org must not be given the same one.
      */
     public static function lastNumber(): int
     {
-        $test = Organization::whereNotNull('account_test_id')->whereNot('account_test_id', 0)->orderBy('id', 'desc')->first();
+        $numbers = Organization::whereNotNull('account_test_id')->whereNot('account_test_id', 0)->pluck('slug')
+            ->merge(User::withTrashed()->where('username', 'like', 'test%')->pluck('username'))
+            ->map(fn ($name) => preg_match('/^test(\d+)$/', (string) $name, $matches) ? (int) $matches[1] : 0);
 
-        if ($test) {
-            return (int) $test->contact_last_name;
-        }
+        $floor = App::environment('production') ? 10 : 0;
 
-        return App::environment('production') ? 10 : 0;
+        return max($floor, (int) $numbers->max());
     }
 
     /**
