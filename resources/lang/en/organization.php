@@ -11,6 +11,7 @@ return [
         'denied' => [
             'admin_only' => 'Only administrators can install apps',
             'not_ready' => "This app can't be installed until it has been set up",
+            'no_active_version' => ':app has no version enabled for this plan, so it can\'t be installed yet',
             'activation' => ':app is unavailable to activate',
             'exists' => 'App doesn\'t exist',
             'parent_app' => 'You must select a :app instance before you can continue',

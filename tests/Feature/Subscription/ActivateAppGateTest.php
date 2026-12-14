@@ -66,6 +66,19 @@ it('denies activating an app on a plan whose parent app has not been activated',
         ->and($response->code())->toBe('missing_parent_app');
 });
 
+it('denies activating an app on a plan whose version group has no enabled version', function () {
+    $this->demoApp->delete();
+    $plan = AppPlan::where('application_id', $this->support->demo_app->id)->firstOrFail();
+    $plan->versionGroup()->activeVersion()->update(['status' => 'inactive']);
+    $plan = $plan->fresh();
+
+    $response = Gate::inspect('activate-app', [$this->support->demo_app, $plan]);
+
+    expect($plan->activeVersion())->toBeNull()
+        ->and($response->allowed())->toBeFalse()
+        ->and($response->code())->toBe('no_active_version');
+});
+
 it('does not ask for a parent app on a plan that has none', function () {
     $this->demoApp->delete();
     $plan = AppPlan::where('application_id', $this->support->demo_app->id)->firstOrFail();

@@ -215,6 +215,11 @@ class AuthServiceProvider extends ServiceProvider
 
             $plan_denials = ($plan ? collect([$plan]) : AppFacade::availablePlans($app, $organization))
                 ->map(function (AppPlan $candidate) use ($organization) {
+                    // A plan whose version group has no enabled version has nothing to install
+                    if (! $candidate->activeVersion()) {
+                        return Response::deny(__('organization.app.denied.no_active_version', ['app' => $candidate->application->name]), 'no_active_version');
+                    }
+
                     if ($candidate->parentApplication() && AppFacade::availableParents($candidate)->count() == 0) {
                         return Response::deny(__('organization.app.denied.no_parent_app', ['app' => $candidate->application->name, 'parent_app' => $candidate->parentApplication()->name]), 'missing_parent_app');
                     }
