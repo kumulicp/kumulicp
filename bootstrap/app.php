@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Vite;
+use Inertia\Inertia;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -120,6 +121,16 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if (! app()->environment(['testing']) && in_array($response->getStatusCode(), [500, 503, 404, 403])) {
+                // A missing model fails route binding, which runs before HandleInertiaRequests in the
+                // 'web' group, so nothing was shared yet and the layout would crash on the missing
+                // `auth` prop (blank page). Share what the middleware would have.
+                if (Inertia::getShared('auth') === null) {
+                    try {
+                        Inertia::share(app(HandleInertiaRequests::class)->share($request));
+                    } catch (Throwable $e) {
+                    }
+                }
+
                 if (Auth::check() && auth()?->user()?->hasVerifiedEmail()) {
                     try {
                         return SecurityHeaders::apply(
