@@ -21,6 +21,11 @@ use Illuminate\Support\Arr;
  * personalized is the profile's flag. A layer holds a value when its key is there, so a stored null is a value, as
  * it has always been.
  *
+ * What the plan says (and what the instance copied from it, for a persistent one) may hold predefined values such as
+ * `{url}` (PredefinedValues). `value` is the text with the instance's own filled in, and `raw` is the text as stored:
+ * what is compared with the plan's is `raw`, what is used and shown for the app is `value`. The layers always hold
+ * the text as stored. An admin's pin, and what a customer chose, are exactly what was typed.
+ *
  * It is read from the instance as it is when asked for, and changes nothing.
  */
 final class SettingValue
@@ -51,6 +56,9 @@ final class SettingValue
         public readonly bool $persistent,
         public readonly bool $personalized,
         public readonly array $layers,
+        public readonly mixed $raw = null,
+        // Fills in the predefined values of what a layer holds, for the layers the plan decides; null where it takes none
+        private readonly ?\Closure $filler = null,
     ) {}
 
     public static function for(AppInstance $app_instance, string $name): self
@@ -58,6 +66,8 @@ final class SettingValue
         $settings = (array) $app_instance->settings;
         $plan = $app_instance->plan;
         $definition = (array) Application::profileFor($app_instance)->configuration($name);
+        // A setting the plan adds for itself has no definition of the profile's: its own says what type it is
+        $shape = $definition ?: (array) Arr::get((array) $plan?->additionalConfigs(), $name);
 
         $persistent = (bool) Arr::get($definition, 'persistent', false)
             || (bool) Arr::get((array) $plan?->additionalConfigs(), "{$name}.persistent", false);
@@ -80,7 +90,30 @@ final class SettingValue
             }
         }
 
-        return new self($name, $source, $source === self::NONE ? null : $layers[$source]['value'], $persistent, $personalized, $layers);
+        $raw = $source === self::NONE ? null : $layers[$source]['value'];
+        $filler = PredefinedValues::allowedFor($shape)
+            ? fn (mixed $value) => PredefinedValues::resolve($value, $app_instance, PredefinedValues::onlyFor($shape))
+            : null;
+        $setting = new self($name, $source, $raw, $persistent, $personalized, $layers, $raw, $filler);
+
+        return $setting->withValue($setting->shown($source, $raw));
+    }
+
+    private function withValue(mixed $value): self
+    {
+        return new self($this->name, $this->source, $value, $this->persistent, $this->personalized, $this->layers, $this->raw, $this->filler);
+    }
+
+    /**
+     * What a layer's value is for the app: with its predefined values filled in, where the plan decides it (the plan's,
+     * the profile's, and the instance's copy of them for a persistent configuration). The pin and what the customer
+     * chose are what was typed.
+     */
+    public function shown(string $layer, mixed $value): mixed
+    {
+        $decided = in_array($layer, [self::PLAN, self::PROFILE], true) || ($layer === self::INSTANCE && $this->persistent);
+
+        return $decided && $this->filler ? ($this->filler)($value) : $value;
     }
 
     /** Whether any layer holds a value for it */
@@ -99,7 +132,7 @@ final class SettingValue
     {
         foreach (self::LAYERS as $layer) {
             if ($layer !== self::PIN && $this->layers[$layer] !== null && self::isRead($layer, $this->persistent, $this->personalized)) {
-                return ['source' => $layer, 'value' => $this->layers[$layer]['value']];
+                return ['source' => $layer, 'value' => $this->shown($layer, $this->layers[$layer]['value'])];
             }
         }
 
