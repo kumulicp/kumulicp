@@ -3,6 +3,7 @@
 namespace App\Integrations\Applications\Wordpress;
 
 use App\Integrations\Applications\Application;
+use App\Support\Facades\Application as ApplicationFacade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -15,12 +16,16 @@ class Wordpress extends Application
         return $this->app_instance->address().'/wp-json/wp/v2';
     }
 
+    // The REST API is signed in to as the site's admin, which the plan names
+    public function support_user()
+    {
+        return ApplicationFacade::profileFor($this->app_instance)->adminUsername($this->app_instance);
+    }
+
     public function auth()
     {
-        $support_user = $this->support_user();
-
         return [
-            $support_user,
+            $this->support_user(),
             $this->app_instance->api_password(),
         ];
     }
