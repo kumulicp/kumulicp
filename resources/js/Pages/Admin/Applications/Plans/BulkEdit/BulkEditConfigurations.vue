@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import BulkEditLayout from './BulkEditLayout.vue'
 import SettingInput from '@/components/Settings/SettingInput.vue'
+import ChartSettingPicker from '@/components/Settings/ChartSettingPicker.vue'
 import { headline } from '@/services/arrayConfigs'
 import { useForm } from '@inertiajs/vue3'
 
@@ -63,30 +64,9 @@ import { useForm } from '@inertiajs/vue3'
     <!-- A setting for every selected plan at once -->
     <div v-if="showAddNewConfigOptions" class="bulk-edit__new-config">
       <h3 class="bulk-edit__heading">{{ $t('admin.plans.addConfig') }}</h3>
-      <div class="bulk-edit__new-config-fields">
-        <va-input
-          id="new-config-name"
-          v-model="newConfig.name"
-          :label="$t('admin.plans.name')"
-          :messages="$t('admin.plans.newNameMessage')"
-        />
-        <va-select
-          v-model="newConfig.type"
-          :options="configTypes"
-          :label="$t('admin.plans.configType')"
-          value-by="value"
-          text-by="text"
-          searchable
-        />
-        <va-checkbox
-          v-model="newConfig.persistent"
-          :label="$t('admin.plans.persistentSetting')"
-          :messages="$t('admin.plans.persistentSettingMessage')"
-          immediateValidation
-        />
-      </div>
+      <ChartSettingPicker v-model="newConfig" :url="chartSettingsUrl" />
       <div class="bulk-edit__buttons">
-        <va-button id="confirmAddConfig" icon="add" @click="addNewConfig">{{ $t('admin.plans.addConfig') }}</va-button>
+        <va-button id="confirmAddConfig" icon="add" :disabled="! newConfig.name" @click="addNewConfig">{{ $t('admin.plans.addConfig') }}</va-button>
         <va-button preset="secondary" border-color="primary" @click="showAddNewConfigOptions = false">{{ $t('admin.plans.hide') }}</va-button>
       </div>
     </div>
@@ -133,18 +113,7 @@ export default {
     return {
       configList: { ...this.config_schema },
       showAddNewConfigOptions: false,
-      newConfig: {
-        name: '',
-        type: 'string',
-        persistent: false
-      },
-      configTypes: [
-        { text: this.$t('admin.plans.configTypes.string'), value: 'string' },
-        { text: this.$t('admin.plans.configTypes.int'), value: 'int' },
-        { text: this.$t('admin.plans.configTypes.bool'), value: 'bool' },
-        { text: this.$t('admin.plans.configTypes.password'), value: 'password' },
-        { text: this.$t('admin.plans.configTypes.textarea'), value: 'textarea' }
-      ],
+      newConfig: this.emptyNewConfig(),
       form: useForm({
         plan_ids: this.plan_ids,
         plans: plansMap
@@ -154,6 +123,10 @@ export default {
     }
   },
   computed: {
+    // Where the box that adds a setting reads the settings the plans' charts have, when it is opened
+    chartSettingsUrl () {
+      return '/admin/apps/' + this.app.slug + '/plans/bulk-edit/configurations/chart-settings?' + this.plan_ids.map((id: number) => 'plans[]=' + id).join('&')
+    },
     // The settings in the instance page's groups, in the order they first appear
     sections () {
       const titles = Object.fromEntries(this.groups.map(group => [group.id, group.title]))
@@ -206,30 +179,38 @@ export default {
       const el = document.getElementById('config-' + planId + '-' + configName)
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     },
+    emptyNewConfig () {
+      return { name: '', type: 'string', persistent: false, description: null, default: null, options: null }
+    },
     addNewConfig () {
-      if (!this.newConfig.name) return
+      const { name, type, persistent, description, options } = this.newConfig
+      if (! name) return
+
+      // What the chart says of the setting is kept with it, so the row shows it after the page is loaded again
+      const definition = {
+        name,
+        type,
+        persistent,
+        ...(description ? { description } : {}),
+        ...(options ? { options } : {}),
+        ...(this.newConfig.default !== null ? { default: this.newConfig.default } : {})
+      }
 
       // Add to the config schema so a new row appears in the table
-      this.configList[this.newConfig.name] = {
-        name: this.newConfig.name,
-        type: this.newConfig.type,
-        persistent: this.newConfig.persistent,
+      this.configList[name] = {
+        ...definition,
         additional: true,
-        label: headline(this.newConfig.name),
-        group: this.newConfig.name.includes('-') ? this.newConfig.name.split('-')[0] : 'general'
+        label: headline(name),
+        group: name.includes('-') ? name.split('-')[0] : 'general'
       }
 
-      // For each plan, add an entry in additionalConfigs and a null configurations value
+      // For each plan, add an entry in additionalConfigs and the chart's default as its value
       for (const plan of this.plans) {
-        this.form.plans[plan.id].additionalConfigs[this.newConfig.name] = {
-          name: this.newConfig.name,
-          type: this.newConfig.type,
-          persistent: this.newConfig.persistent
-        }
-        this.form.plans[plan.id].configurations[this.newConfig.name] = null
+        this.form.plans[plan.id].additionalConfigs[name] = { ...definition }
+        this.form.plans[plan.id].configurations[name] = this.newConfig.default
       }
 
-      this.newConfig.name = ''
+      this.newConfig = this.emptyNewConfig()
       this.showAddNewConfigOptions = false
     },
     removeConfig (key: string) {
