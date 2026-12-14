@@ -66,6 +66,7 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         });
                         Route::get('configurations', 'Admin\Applications\Plans\BulkEdit@editConfigurations')->name('app.plans.bulk.configurations');
                         Route::put('configurations', 'Admin\Applications\Plans\BulkEdit@updateConfigurations')->name('app.plans.bulk.configurations.update');
+                        Route::get('configurations/chart-settings', 'Admin\Applications\Plans\BulkEdit@chartSettings')->name('app.plans.bulk.configurations.chart_settings');
                     });
                     Route::prefix('{plan}')->group(function () {
                         Route::get('', 'Admin\Applications\Plans@show')->name('app.plans.show');
@@ -86,6 +87,7 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         });
                         Route::get('configurations', 'Admin\Applications\Plans\Configurations@edit')->name('app.plans.configurations.edit');
                         Route::put('configurations', 'Admin\Applications\Plans\Configurations@update')->name('app.plans.configurations.update');
+                        Route::get('configurations/chart-settings', 'Admin\Applications\Plans\Configurations@chartSettings')->name('app.plans.configurations.chart_settings');
                         Route::get('configurations/{name}/instances', 'Admin\Applications\Plans\Configurations@instances')->name('app.plans.configurations.instances')->where('name', '[A-Za-z][A-Za-z0-9_.-]*');
                         Route::put('volumes/{volume}', 'Admin\Applications\Plans\Configurations@updateVolume')->name('app.plans.volumes.update');
                         Route::post('configurations/preview', 'Admin\Applications\Plans\Configurations@preview')->name('app.plans.configurations.preview');
