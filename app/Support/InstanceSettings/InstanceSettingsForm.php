@@ -363,6 +363,8 @@ final class InstanceSettingsForm
         $mask = fn (mixed $value) => $type === 'password' ? (blank($value) ? '' : self::MASK) : $value;
 
         $plan = $setting->layers[SettingValue::PLAN] ?? $setting->layers[SettingValue::PROFILE];
+        // What the plan says for this app, its predefined values filled in; the plan's own text is what `differs` compares
+        $planNow = $setting->shown($setting->layers[SettingValue::PLAN] !== null ? SettingValue::PLAN : SettingValue::PROFILE, $plan['value'] ?? null);
         $pinned = $setting->layers[SettingValue::PIN] !== null;
         $beneath = $setting->beneath();
 
@@ -382,8 +384,8 @@ final class InstanceSettingsForm
             'pinned' => $pinned,
             'pin' => $pinned ? $mask($setting->layers[SettingValue::PIN]['value']) : null,
             'beneath' => ['source' => $beneath['source'], 'value' => $mask($beneath['value'])],
-            'plan' => $mask($plan['value'] ?? null),
-            'differs' => in_array($setting->source, [SettingValue::PIN, SettingValue::INSTANCE], true) && $setting->value !== ($plan['value'] ?? null),
+            'plan' => $mask($planNow),
+            'differs' => in_array($setting->source, [SettingValue::PIN, SettingValue::INSTANCE], true) && $setting->raw !== ($plan['value'] ?? null),
         ];
     }
 

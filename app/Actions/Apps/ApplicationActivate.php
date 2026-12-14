@@ -26,6 +26,7 @@ use App\Services\SubscriptionService;
 use App\Support\Facades\Action as ActionFacade;
 use App\Support\Facades\Application;
 use App\Support\Facades\Organization as OrganizationFacade;
+use App\Support\InstanceSettings\PredefinedValues;
 use App\Task;
 use Illuminate\Support\Carbon;
 
@@ -180,6 +181,12 @@ class ApplicationActivate extends NativeAction
         $task->save();
 
         foreach ($this->configurations ?? [] as $key => $value) {
+            // The plan's text the customer left as it was shown, with a predefined value in it, is the plan's: it is
+            // filled in for this app when it is read, and copied as it is if the setting is persistent
+            if (PredefinedValues::hasTokens($value) && $value === $this->plan->setting('configurations.'.$key)) {
+                continue;
+            }
+
             $application->updateSetting('configurations.'.$key, $value);
         }
 

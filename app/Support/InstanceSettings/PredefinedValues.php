@@ -134,6 +134,16 @@ final class PredefinedValues
     }
 
     /**
+     * Whether the text has a token in it, one that would be filled in.
+     *
+     * @param  array<int, string>|null  $only
+     */
+    public static function hasTokens(mixed $value, ?array $only = null): bool
+    {
+        return is_string($value) && self::replace($value, $only, fn () => "\0") !== $value;
+    }
+
+    /**
      * Whether a setting may hold tokens: text, unless its definition turns them off (`'predefined' => false`). It may
      * also name the tokens it allows (`'predefined' => ['url', 'domain']`).
      *
