@@ -160,6 +160,8 @@ return [
             'features_updated' => ':plan plan features updated',
             'secrets_updated' => ':plan plan secrets updated',
             'secret_value_required' => 'A value is required for a new secret',
+            'history_restored' => ':plan plan restored to revision #:number',
+            'history_unchanged' => ':plan plan already matches revision #:number',
             'denied' => [
                 'delete' => "Plan can't be deleted as organizations are currently subscribed to it. Please consider archiving for now.",
             ],

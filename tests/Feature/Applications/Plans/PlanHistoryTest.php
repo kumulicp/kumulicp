@@ -108,3 +108,73 @@ it('does not give the revision of another plan, or the history of a plan of anot
     $foreign = AppPlan::factory()->create();
     $this->get("/admin/apps/{$this->demoApp->slug}/plans/{$foreign->id}/history")->assertNotFound();
 });
+
+it('previews what restoring a revision would change, and how many apps it reaches', function () {
+    $first = $this->plan->revisions()->first();
+    $this->plan->updateSetting('configurations.fake-config', false);
+
+    $this->getJson(historyUrl($this->plan, "/{$first->id}/restore"))
+        ->assertOk()
+        ->assertJsonPath('apps', 0)
+        ->assertJsonPath('absent', [])
+        ->assertJsonCount(1, 'rows')
+        // As the plan is now, then as it would be
+        ->assertJsonPath('rows.0.from', 'false')
+        ->assertJsonPath('rows.0.to', 'true');
+});
+
+it('restores a revision as a revision of its own, which can be restored in turn', function () {
+    $first = $this->plan->revisions()->first();
+    $this->plan->updateSetting('configurations.fake-config', false);
+
+    $this->post(historyUrl($this->plan, "/{$first->id}/restore"))
+        ->assertRedirect(historyUrl($this->plan))
+        ->assertSessionHas('success');
+
+    $this->plan->refresh();
+    expect($this->plan->setting('configurations.fake-config'))->toBeTrue();
+
+    $latest = $this->plan->revisions()->reorder('number', 'desc')->first();
+    expect($latest->number)->toBe(3)
+        ->and($latest->source)->toBe('revert')
+        ->and($latest->user_id)->toBe($this->user->id)
+        ->and($latest->changed)->toBe(['settings.configurations.fake-config']);
+
+    // The edit it undid is in history, so restoring it puts the change back
+    $edit = $this->plan->revisions()->where('number', 2)->first();
+    $this->post(historyUrl($this->plan, "/{$edit->id}/restore"))->assertRedirect();
+
+    expect($this->plan->refresh()->setting('configurations.fake-config'))->toBeFalse();
+});
+
+it('keeps the secrets and the prices of the plan as they are when it restores a revision', function () {
+    $first = $this->plan->revisions()->first();
+    $this->plan->updateSetting('secrets', ['api' => 'encrypted']);
+    $this->plan->updateSetting('base.price', 12);
+    $this->plan->updateSetting('configurations.fake-config', false);
+
+    $this->post(historyUrl($this->plan, "/{$first->id}/restore"))->assertRedirect();
+
+    $this->plan->refresh();
+    expect($this->plan->setting('secrets'))->toBe(['api' => 'encrypted'])
+        ->and($this->plan->setting('base.price'))->toBe(12)
+        ->and($this->plan->setting('configurations.fake-config'))->toBeTrue();
+});
+
+it('says so, and records nothing, when the plan already is as the revision had it', function () {
+    $latest = $this->plan->revisions()->first();
+
+    $this->post(historyUrl($this->plan, "/{$latest->id}/restore"))
+        ->assertRedirect(historyUrl($this->plan))
+        ->assertSessionHas('success', __('admin.applications.plans.history_unchanged', ['plan' => $this->plan->name, 'number' => $latest->number]));
+
+    expect($this->plan->revisions()->count())->toBe(1);
+});
+
+it('does not restore the revision of another plan', function () {
+    $other = AppPlan::factory()->create(['application_id' => $this->demoApp->id]);
+    $revision = $other->revisions()->first();
+
+    $this->post(historyUrl($this->plan, "/{$revision->id}/restore"))->assertNotFound();
+    $this->getJson(historyUrl($this->plan, "/{$revision->id}/restore"))->assertNotFound();
+});

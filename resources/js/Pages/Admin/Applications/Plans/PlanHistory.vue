@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
 import axios from 'axios'
+import { router } from '@inertiajs/vue3'
 
 </script>
 <template>
@@ -41,6 +42,14 @@ import axios from 'axios'
             size="small"
             @click="toggle(revision, 'current')"
           >{{ isOpen(revision, 'current') ? $t('admin.plans.historyHideCompare') : $t('admin.plans.historyCompare') }}</va-button>
+          <va-button
+            v-if="! revision.current"
+            :id="'restore-' + revision.number"
+            preset="plain"
+            size="small"
+            color="warning"
+            @click="askRestore(revision)"
+          >{{ $t('admin.plans.historyRestore') }}</va-button>
         </div>
 
         <div v-if="open[revision.id]" class="plan-history__changes">
@@ -71,6 +80,42 @@ import axios from 'axios'
       </li>
     </ol>
   </settings-section>
+
+  <va-modal v-model="showRestore" hide-default-actions size="medium" :title="restoring ? $t('admin.plans.historyRestoreTitle', { number: restoring.number }) : ''">
+    <va-inner-loading :loading="restorePreview === null">
+      <template v-if="restorePreview">
+        <p class="mb-3">{{ $t('admin.plans.historyRestoreNote') }}</p>
+        <p v-if="restorePreview.apps" class="mb-3">{{ $t('admin.plans.historyRestoreApps', restorePreview.apps) }}</p>
+        <va-alert v-if="restorePreview.absent.length" color="warning" class="mb-3">
+          {{ $t('admin.plans.historyRestoreAbsent') }} <code>{{ restorePreview.absent.join(', ') }}</code>
+        </va-alert>
+        <p v-if="! restorePreview.rows.length" class="va-text-secondary">{{ $t('admin.plans.historyRestoreNothing') }}</p>
+        <table v-else class="plan-history__table">
+          <thead>
+            <tr>
+              <th>{{ $t('admin.plans.historySetting') }}</th>
+              <th>{{ $t('admin.plans.historyNow') }}</th>
+              <th>{{ $t('admin.plans.historyAfterRestore') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in restorePreview.rows" :key="row.path">
+              <td>
+                <div>{{ row.label }}</div>
+                <code class="plan-history__path">{{ row.path }}</code>
+              </td>
+              <td><em v-if="row.from === null" class="va-text-secondary">{{ $t('admin.plans.historyNotSet') }}</em><code v-else class="plan-history__value">{{ row.from }}</code></td>
+              <td><em v-if="row.to === null" class="va-text-secondary">{{ $t('admin.plans.historyNotSet') }}</em><code v-else class="plan-history__value">{{ row.to }}</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </template>
+    </va-inner-loading>
+    <template #footer>
+      <va-button preset="secondary" @click="showRestore = false">{{ $t('common.cancel') }}</va-button>
+      <va-button id="confirmRestore" color="warning" :disabled="restorePreview === null || restoringNow" @click="restore">{{ $t('admin.plans.historyRestoreConfirm') }}</va-button>
+    </template>
+  </va-modal>
 </template>
 
 <script lang="ts">
@@ -88,7 +133,7 @@ export default {
   },
   data () {
     // What is open under each revision: which comparison, and its rows once they have come
-    return { open: {} }
+    return { open: {}, showRestore: false, restoring: null, restorePreview: null, restoringNow: false }
   },
   methods: {
     when (time) {
@@ -96,6 +141,30 @@ export default {
     },
     isOpen (revision, against) {
       return this.open[revision.id]?.against === against
+    },
+    async askRestore (revision) {
+      this.restoring = revision
+      this.restorePreview = null
+      this.showRestore = true
+
+      try {
+        const { data } = await axios.get(this.url(revision, '/restore'))
+        if (this.restoring?.id === revision.id) this.restorePreview = data
+      } catch {
+        this.showRestore = false
+      }
+    },
+    restore () {
+      this.restoringNow = true
+      router.post(this.url(this.restoring, '/restore'), {}, {
+        onFinish: () => {
+          this.restoringNow = false
+          this.showRestore = false
+        }
+      })
+    },
+    url (revision, suffix = '') {
+      return '/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/history/' + revision.id + suffix
     },
     async toggle (revision, against) {
       if (this.isOpen(revision, against)) {
@@ -106,7 +175,7 @@ export default {
       this.open[revision.id] = { against, loading: true, rows: [] }
 
       try {
-        const { data } = await axios.get('/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/history/' + revision.id, { params: { against } })
+        const { data } = await axios.get(this.url(revision), { params: { against } })
         // Another one was opened meanwhile
         if (this.open[revision.id]?.against === against) this.open[revision.id] = { against, loading: false, rows: data.rows }
       } catch {

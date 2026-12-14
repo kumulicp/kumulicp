@@ -94,6 +94,8 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         Route::post('configurations/preview/example', 'Admin\Applications\Plans\Configurations@generatePreview')->name('app.plans.configurations.preview.example');
                         Route::get('history', 'Admin\Applications\Plans\History@index')->name('app.plans.history');
                         Route::get('history/{revision}', 'Admin\Applications\Plans\History@show')->name('app.plans.history.show');
+                        Route::get('history/{revision}/restore', 'Admin\Applications\Plans\History@restorePreview')->name('app.plans.history.restore.preview');
+                        Route::post('history/{revision}/restore', 'Admin\Applications\Plans\History@restore')->name('app.plans.history.restore');
                         Route::get('secrets', 'Admin\Applications\Plans\Secrets@edit')->name('app.plans.secrets.edit');
                         Route::put('secrets', 'Admin\Applications\Plans\Secrets@update')->name('app.plans.secrets.update');
                         Route::post('secrets/reveal', 'Admin\Applications\Plans\Secrets@reveal')->name('app.plans.secrets.reveal');

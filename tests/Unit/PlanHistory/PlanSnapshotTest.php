@@ -45,3 +45,27 @@ it('compares what was stored with what is read back', function () {
     expect($stored)->toBe($read)
         ->and($stored['features'])->toBe([['name' => 'Support']]);
 });
+
+it('puts the secrets and the prices the plan has now back into restored settings', function () {
+    $current = [
+        'secrets' => ['api' => 'encrypted-now'],
+        'base' => ['max' => 9, 'price' => 7, 'price_id' => 'price_base_now'],
+        'features' => ['sso' => ['status' => 'enabled', 'price' => 2], 'gone' => ['price' => 4]],
+        'configurations' => ['a' => 'now'],
+    ];
+    $restored = PlanSnapshot::settings([
+        'base' => ['max' => 1, 'price' => 5],
+        'standard' => ['max' => 3],
+        'features' => ['sso' => ['status' => 'disabled'], 'fresh' => ['status' => 'enabled']],
+        'configurations' => ['a' => 'then'],
+    ]);
+
+    expect(PlanSnapshot::withKept($current, $restored))->toBe([
+        // What history holds is restored; what it never held is kept
+        'base' => ['max' => 1, 'price' => 7, 'price_id' => 'price_base_now'],
+        'standard' => ['max' => 3],
+        'features' => ['sso' => ['status' => 'disabled', 'price' => 2], 'fresh' => ['status' => 'enabled']],
+        'configurations' => ['a' => 'then'],
+        'secrets' => ['api' => 'encrypted-now'],
+    ]);
+});
