@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
@@ -96,6 +97,16 @@ class AppPlan extends Model
     public function subscribers()
     {
         return $this->hasMany('App\AppInstance', 'plan_id');
+    }
+
+    /**
+     * The states the plan has been left in, oldest first (see PlanRevisions).
+     *
+     * @return HasMany<AppPlanRevision, $this>
+     */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(AppPlanRevision::class)->orderBy('number');
     }
 
     public function web_server()
