@@ -1,42 +1,55 @@
-<template>
-    <va-list class="mb-4">
-      <va-list-item v-for="(customization, index) in customizations" :key="index">
-          <va-list-item-section icon>
-          <va-checkbox v-model="customizations_values[customization.name]" :id="customization.name" @click="updateCustomizations"></va-checkbox>
-          </va-list-item-section>
+<script setup lang="ts">
+/*
+ * The optional features of an app that are chosen when it is activated or its plan is changed, one
+ * switch each, with the price of the ones that cost extra. Goes in a <settings-section>.
+ *
+ *   <app-customizations
+ *     :customizations="customizations"
+ *     :customizations_form="form.customizations"
+ *     @update:customizations="form.customizations = $event"
+ *   />
+ */
+import SettingsToggle from '@/components/SettingsToggle.vue'
 
-          <va-list-item-section>
-            <va-list-item-label>
-              <h5>{{ customization.label }} <b v-if="customization.price" class="price"> +{{ customization.price }}</b></h5>
-            </va-list-item-label>
-            <va-list-item-label lines="2" caption>
-              <p>{{ customization.description }}</p>
-            </va-list-item-label>
-          </va-list-item-section>
-      </va-list-item>
-  </va-list>
-</template>
-<script lang="ts">
-export default {
-  props: {
-    customizations: Object,
-    customizations_form: Object
+const props = defineProps({
+  customizations: {
+    type: Object,
+    required: true,
   },
-  emits: ['update:customizations'],
-  data () {
-    return {
-      customizations_values: this.customizations_form
-    }
+  customizations_form: {
+    type: Object,
+    required: true,
   },
-  methods: {
-    updateCustomizations () {
-      this.$emit('update:customizations', this.customizations_values)
-    }
-  }
+})
+
+const emit = defineEmits(['update:customizations'])
+
+function update(name: string, value: boolean) {
+  emit('update:customizations', { ...props.customizations_form, [name]: value })
 }
 </script>
-<style>
-.price {
-  color: var(--va-secondary);
-}
+
+<template>
+  <div class="app-customizations">
+    <settings-toggle
+      v-for="customization in customizations"
+      :id="customization.name"
+      :key="customization.name"
+      :model-value="!!customizations_form[customization.name]"
+      :label="customization.label"
+      :description="customization.description"
+      @update:model-value="update(customization.name, $event)"
+    >
+      <template v-if="customization.price" #badge>
+        <va-chip size="small" color="primary" outline>+{{ customization.price }}</va-chip>
+      </template>
+    </settings-toggle>
+  </div>
+</template>
+
+<style lang="scss">
+  .app-customizations {
+    display: grid;
+    gap: 0.75rem;
+  }
 </style>
