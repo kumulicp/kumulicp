@@ -12,6 +12,7 @@ use App\Support\Facades\Settings as SettingsFacade;
 use App\Support\Facades\Tenancy;
 use App\Support\InstanceSettings\ConfigurationDefinition;
 use App\Support\InstanceSettings\FeatureSettings;
+use App\Support\InstanceSettings\PlanChartSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
 use App\Support\PlanWebServer;
 use App\Support\SingleModePlan;
@@ -364,6 +365,12 @@ class BulkEdit extends Controller
             'groups' => PlanSettingsForm::groups($config_schema),
             'breadcrumbs' => $this->breadcrumbs($app),
         ]);
+    }
+
+    // The settings the charts of all the selected plans have, that none of them has yet, for the box that adds one
+    public function chartSettings(Request $request, Application $app, PlanChartSettings $chart_settings)
+    {
+        return response()->json($chart_settings->forPlans($this->getPlans($request, $app)));
     }
 
     public function updateConfigurations(Request $request, Application $app)

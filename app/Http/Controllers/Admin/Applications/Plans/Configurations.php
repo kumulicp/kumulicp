@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Support\ExampleAppInstance;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\InstanceSettings\ConfigurationDefinition;
+use App\Support\InstanceSettings\PlanChartSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
 use App\Support\PlanBreadcrumbs;
 use App\Support\PlanValuesPreview;
@@ -65,6 +66,15 @@ class Configurations extends Controller
         return response()->json(array_map(fn (array $found) => $found + [
             'url' => route('organizations.app.edit', ['organization' => $found['organization_id'], 'app' => $found['id']]),
         ], PlanSettingsForm::instances($plan, $name)));
+    }
+
+    // The settings of the plan's chart it doesn't have yet, for the box that adds one. Read when the box is opened,
+    // as it can mean downloading the chart.
+    public function chartSettings(Application $app, AppPlan $plan, PlanChartSettings $chart_settings)
+    {
+        abort_unless($plan->hasFullSettings() && $plan->application_id === $app->id, 404);
+
+        return response()->json($chart_settings->forPlans([$plan]));
     }
 
     public function updateVolume(Request $request, Application $app, AppPlan $plan, string $volume)
