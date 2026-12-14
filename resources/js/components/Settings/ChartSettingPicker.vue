@@ -1,6 +1,6 @@
 <template>
   <div class="chart-setting-picker">
-    <div class="chart-setting-picker__fields">
+    <div class="chart-setting-picker__fields" :class="{ 'chart-setting-picker__fields--typed': ! listed }">
       <div class="chart-setting-picker__name">
         <va-inner-loading :loading="loading">
           <va-select
@@ -19,11 +19,7 @@
             @update:model-value="choose"
           >
             <template #option-content="{ option }">
-              <div class="chart-setting-picker__option">
-                <span class="chart-setting-picker__path">{{ option.text }}</span>
-                <va-chip size="small" outline>{{ typeLabel(byName[option.value].type) }}</va-chip>
-                <span v-if="byName[option.value].description" class="chart-setting-picker__hint va-text-secondary">{{ byName[option.value].description }}</span>
-              </div>
+              <span class="chart-setting-picker__path" :title="byName[option.value].description || undefined">{{ option.text }}</span>
             </template>
           </va-select>
           <va-input
@@ -37,6 +33,7 @@
         </va-inner-loading>
       </div>
       <va-select
+        v-if="! listed"
         :model-value="modelValue.type"
         :options="types"
         :label="$t('admin.plans.configType')"
@@ -57,6 +54,7 @@
       <p>{{ chosen.description || $t('admin.plans.chartSettingNoDescription') }}</p>
       <p>
         <code>{{ chosen.path }}</code>
+        &middot; {{ typeLabel(chosen.type) }}
         &middot; {{ $t('admin.plans.chartSettingDefault', { value: shown(chosen.default) }) }}
       </p>
       <p v-if="chosen.options">{{ $t('admin.plans.chartSettingAllowed', { values: chosen.options.join(', ') }) }}</p>
@@ -157,25 +155,20 @@ function choose (name) {
 
 @media (min-width: 768px) {
   .chart-setting-picker__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chart-setting-picker__fields--typed {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-.chart-setting-picker__option {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-}
-
+/* An option is one line high, so a long name is cut short rather than running into the next */
 .chart-setting-picker__path {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.chart-setting-picker__hint {
-  flex-basis: 100%;
-  font-size: 0.8125rem;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chart-setting-picker__details {
