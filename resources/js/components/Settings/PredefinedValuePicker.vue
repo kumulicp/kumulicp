@@ -48,6 +48,11 @@ const emit = defineEmits(['pick'])
 </script>
 
 <style scoped>
+.predefined-picker__button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .predefined-picker__content {
   max-width: 24rem;
   max-height: 20rem;

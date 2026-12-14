@@ -169,6 +169,11 @@ defineExpose({ applyChanges: () => (yaml.value ? yaml.value.applyChanges() : tru
   min-width: 0;
 }
 
+/* The button keeps its size: the input takes what is left */
+.setting-input__with-picker > :not(:first-child) {
+  flex: 0 0 auto;
+}
+
 .setting-input__example {
   margin-top: 0.25rem;
   font-size: 0.8125rem;
