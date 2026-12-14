@@ -19,7 +19,10 @@
             @update:model-value="choose"
           >
             <template #option-content="{ option }">
-              <span class="chart-setting-picker__path" :title="byName[option.value].description || undefined">{{ option.text }}</span>
+              <span class="chart-setting-picker__option" :title="byName[option.value].description || undefined">
+                <span class="chart-setting-picker__path">{{ option.text }}</span>
+                <span class="chart-setting-picker__hint va-text-secondary">{{ byName[option.value].description }}</span>
+              </span>
             </template>
           </va-select>
           <va-input
@@ -163,12 +166,35 @@ function choose (name) {
   }
 }
 
-/* An option is one line high, so a long name is cut short rather than running into the next */
-.chart-setting-picker__path {
+/*
+ * The options are in a virtual list that sizes every row from one item height, so each is exactly two lines: the
+ * name and the description (empty or not), each cut short with an ellipsis instead of wrapping.
+ */
+.chart-setting-picker__option {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.chart-setting-picker__path,
+.chart-setting-picker__hint {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.chart-setting-picker__path {
+  height: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.chart-setting-picker__hint {
+  height: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
 
 .chart-setting-picker__details {
