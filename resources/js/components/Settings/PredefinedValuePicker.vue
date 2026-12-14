@@ -18,12 +18,13 @@
           v-for="token in tokens"
           :key="token.token"
           clickable
+          class="predefined-picker__item"
           :data-token="token.token"
           @click="emit('pick', token.token)"
         >
           <va-list-item-section>
             <va-list-item-label>
-              <code>{{ '{' + token.token + '}' }}</code>
+              <code class="predefined-picker__token">{{ '{' + token.token + '}' }}</code>
               <span class="predefined-picker__label">{{ token.label }}</span>
             </va-list-item-label>
             <va-list-item-label caption>
@@ -56,6 +57,33 @@ const emit = defineEmits(['pick'])
 .predefined-picker__intro {
   margin-bottom: 0.5rem;
   font-size: 0.8125rem;
+}
+
+.predefined-picker__item {
+  cursor: pointer;
+  border-radius: 0.375rem;
+  transition: background-color 0.15s ease;
+}
+
+.predefined-picker__item:hover,
+.predefined-picker__item:focus-visible {
+  background: var(--va-background-element);
+}
+
+.predefined-picker__item:active {
+  background: var(--va-background-border);
+}
+
+.predefined-picker__token {
+  padding: 0.0625rem 0.25rem;
+  border-radius: 0.25rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.predefined-picker__item:hover .predefined-picker__token,
+.predefined-picker__item:focus-visible .predefined-picker__token {
+  color: var(--va-on-primary);
+  background: var(--va-primary);
 }
 
 .predefined-picker__label {
