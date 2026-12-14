@@ -69,6 +69,8 @@ it('leaves out what a single value could not be given for', function () {
         'annotations' => [],
         'podLabels' => (object) [],
         'extra-env' => 'x',
+        '9lives' => 'x',
+        'with space' => 'x',
         'ingress' => ['annotations' => ['nginx.ingress/rewrite' => 'on'], 'class' => 'nginx'],
         'kept' => 'yes',
     ], ['properties' => ['tolerations' => ['type' => 'array'], 'affinity' => ['type' => 'object']]]);

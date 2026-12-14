@@ -56,8 +56,9 @@ final class ChartSettingsCatalog
                 return;
             }
 
-            // The name turns every dash into a dot, so a key with either can't be given back
-            if ($key === '' || str_contains($key, '-') || str_contains($key, '.')) {
+            // The name turns every dash into a dot, so a key with either can't be given back, and a plan only takes a
+            // name that starts with a letter (PlanSettingsForm::NAME)
+            if (! preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $key)) {
                 continue;
             }
 
