@@ -8,6 +8,7 @@ use App\AppPlanRevision;
 use App\Http\Controllers\Controller;
 use App\Support\PlanBreadcrumbs;
 use App\Support\PlanHistory\PlanRevisionDiff;
+use App\Support\PlanHistory\PlanRevisionRestore;
 use App\Support\PlanHistory\PlanSnapshot;
 use Illuminate\Http\Request;
 
@@ -76,6 +77,26 @@ class History extends Controller
 
         // The first state has nothing before it to differ from
         return response()->json(['rows' => $previous ? $diff->rows($plan, $previous->snapshot, $revision->snapshot) : []]);
+    }
+
+    // What putting the plan back as a revision had it would change, for the box that asks first
+    public function restorePreview(Application $app, AppPlan $plan, AppPlanRevision $revision, PlanRevisionRestore $restore, PlanRevisionDiff $diff)
+    {
+        $this->authorizePlan($app, $plan);
+        abort_unless($revision->app_plan_id === $plan->id, 404);
+
+        return response()->json($restore->preview($plan, $revision, $diff));
+    }
+
+    public function restore(Application $app, AppPlan $plan, AppPlanRevision $revision, PlanRevisionRestore $restore)
+    {
+        $this->authorizePlan($app, $plan);
+        abort_unless($revision->app_plan_id === $plan->id, 404);
+
+        $message = $restore->restore($plan, $revision) ? 'history_restored' : 'history_unchanged';
+
+        return redirect("/admin/apps/{$app->slug}/plans/{$plan->id}/history")
+            ->with('success', __("admin.applications.plans.{$message}", ['plan' => $plan->name, 'number' => $revision->number]));
     }
 
     private function authorizePlan(Application $app, AppPlan $plan): void

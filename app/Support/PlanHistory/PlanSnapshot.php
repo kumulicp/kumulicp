@@ -87,6 +87,34 @@ final class PlanSnapshot
     }
 
     /**
+     * Restored settings with what the plan keeps out of history put back as it is now: its secrets and its prices.
+     *
+     * @param  array<string, mixed>  $current  the plan's settings as they are
+     * @param  array<string, mixed>  $restored  settings taken from a snapshot
+     * @return array<string, mixed>
+     */
+    public static function withKept(array $current, array $restored): array
+    {
+        if (array_key_exists(PlanSecretsService::SETTING, $current)) {
+            $restored[PlanSecretsService::SETTING] = $current[PlanSecretsService::SETTING];
+        }
+
+        foreach (self::COMPONENTS as $component) {
+            if ($prices = Arr::only((array) ($current[$component] ?? []), self::PRICE_KEYS)) {
+                $restored[$component] = [...(array) ($restored[$component] ?? []), ...$prices];
+            }
+        }
+
+        foreach ((array) ($restored['features'] ?? []) as $name => $feature) {
+            if (is_array($feature) && $prices = Arr::only((array) ($current['features'][$name] ?? []), self::PRICE_KEYS)) {
+                $restored['features'][$name] = [...$feature, ...$prices];
+            }
+        }
+
+        return $restored;
+    }
+
+    /**
      * The settings that differ between two snapshots, as dotted paths (a list counts as one value), for showing what
      * a revision changed.
      *

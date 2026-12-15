@@ -15,6 +15,7 @@ use App\Support\InstanceSettings\FeatureSettings;
 use App\Support\InstanceSettings\PlanChartSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
 use App\Support\InstanceSettings\PredefinedValues;
+use App\Support\PlanHistory\PlanRevisions;
 use App\Support\PlanWebServer;
 use App\Support\SingleModePlan;
 use Illuminate\Http\Request;
@@ -23,6 +24,12 @@ use Illuminate\Support\Facades\Cache;
 
 class BulkEdit extends Controller
 {
+    // What the page saves to the plans is kept in their history as a bulk edit, not as an edit of each
+    public function callAction($method, $parameters)
+    {
+        return PlanRevisions::as(PlanRevisions::BULK_EDIT, fn () => parent::callAction($method, $parameters));
+    }
+
     private function getPlans(Request $request, Application $app)
     {
         $plan_ids = $request->input('plans', []);
