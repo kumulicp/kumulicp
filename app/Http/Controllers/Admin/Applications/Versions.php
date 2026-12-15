@@ -6,6 +6,7 @@ use App\Actions\Apps\MassApplicationUpgrade;
 use App\Announcement;
 use App\AppChart;
 use App\Application;
+use App\AppPlanDraft;
 use App\AppVersion;
 use App\AppVersionGroup;
 use App\Console\Calls\CheckVersionUpdates;
@@ -14,10 +15,13 @@ use App\RepoSecret;
 use App\Support\Facades\Action;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Tenancy;
+use App\Support\PlanHistory\PlanDraftException;
+use App\Support\PlanHistory\PlanDrafts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -148,7 +152,7 @@ class Versions extends Controller
         return redirect('/admin/apps/'.$app->slug.'/versions/'.$app_version->id)->with('success', __('admin.applications.versions.added', ['version' => $app_version->name]));
     }
 
-    public function edit(Application $app, AppVersion $version)
+    public function edit(Application $app, AppVersion $version, PlanDrafts $drafts)
     {
         $announcements = Announcement::orderBy('created_at', 'desc')->limit(10)->get();
         $roles = $app->roles;
@@ -179,6 +183,12 @@ class Versions extends Controller
                 'test' => $this->testSummary($version),
                 'is_active' => $version->status == 'active',
             ],
+            // The plan drafts that go live when this version is enabled
+            'drafts' => $version->status === 'active' ? [] : $drafts->forVersion($version)->map(fn (AppPlanDraft $draft) => [
+                'plan' => $draft->plan->name,
+                'url' => "/admin/apps/{$app->slug}/plans/{$draft->app_plan_id}/configurations?for=draft",
+                'behind' => $drafts->isBehind($draft),
+            ])->values(),
             'mass_upgrade' => $this->massUpgradeSummary($app, $version->versionGroup),
             'chart' => $this->chartSummary($version->chart()),
             'groups' => $this->groupOptions($app, $version->chart()),
@@ -329,26 +339,48 @@ class Versions extends Controller
         return redirect('/admin/apps/'.$app->slug.'/versions/'.$version->id)->with('success', __('admin.applications.versions.updated', ['version' => $version->name]));
     }
 
-    public function enable(Application $app, AppVersion $version)
+    public function enable(Application $app, AppVersion $version, PlanDrafts $drafts)
     {
         if (! $version->canBeEnabled()) {
             return redirect('/admin/apps/'.$app->slug.'/versions/'.$version->id)->with('error', __('admin.version_tests.errors.not_tested', ['version' => $version->name]));
         }
 
-        // One version is enabled per group, so the others of its group make way for it
-        $versions = AppVersion::where('application_id', $app->id)
-            ->when($version->version_group_id, fn ($query) => $query->where('version_group_id', $version->version_group_id))
-            ->get();
+        // The plans' drafts for this version go live with it, so one that the live plan has moved on from has to be
+        // rebased first: its settings would otherwise overwrite a change nobody has looked at
+        $pending = $drafts->forVersion($version);
+        $behind = $pending->filter(fn (AppPlanDraft $draft) => $drafts->isBehind($draft));
 
-        foreach ($versions as $deactivated_version) {
-            $deactivated_version->status = 'deactivated';
-            $deactivated_version->save();
+        if ($behind->isNotEmpty()) {
+            return redirect('/admin/apps/'.$app->slug.'/versions/'.$version->id)->with('error', __('admin.applications.versions.drafts_behind', ['plans' => $behind->map(fn (AppPlanDraft $draft) => $draft->plan->name)->implode(', ')]));
         }
 
-        $version->status = 'active';
-        $version->save();
+        try {
+            // Enabled and published together: if a draft can not be, the version is not enabled either
+            DB::transaction(function () use ($app, $version, $pending, $drafts) {
+                // One version is enabled per group, so the others of its group make way for it
+                $versions = AppVersion::where('application_id', $app->id)
+                    ->when($version->version_group_id, fn ($query) => $query->where('version_group_id', $version->version_group_id))
+                    ->get();
 
-        return redirect('/admin/apps/'.$app->slug.'/versions/'.$version->id)->with('success', __('admin.applications.versions.enabled', ['version' => $version->name]));
+                foreach ($versions as $deactivated_version) {
+                    $deactivated_version->status = 'deactivated';
+                    $deactivated_version->save();
+                }
+
+                $version->status = 'active';
+                $version->save();
+
+                foreach ($pending as $draft) {
+                    $drafts->publish($draft, with_version: true);
+                }
+            });
+        } catch (PlanDraftException $exception) {
+            return redirect('/admin/apps/'.$app->slug.'/versions/'.$version->id)->with('error', $exception->getMessage());
+        }
+
+        return redirect('/admin/apps/'.$app->slug.'/versions/'.$version->id)->with('success', $pending->isEmpty()
+            ? __('admin.applications.versions.enabled', ['version' => $version->name])
+            : trans_choice('admin.applications.versions.enabled_with_drafts', $pending->count(), ['version' => $version->name]));
     }
 
     /**
