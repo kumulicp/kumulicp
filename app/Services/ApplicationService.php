@@ -14,7 +14,6 @@ use App\Integrations\Applications\CiviCRMStandalone\CiviCRMStandaloneProfile;
 use App\Integrations\Applications\GenericAppProfile;
 use App\Integrations\Applications\HelmForge\HelmForgeProfile;
 use App\Integrations\Applications\Nextcloud\NextcloudProfile;
-use App\Integrations\Applications\Wordpress\WordpressProfile;
 use App\Organization;
 use App\OrgSubdomain;
 use App\Services\Application\AppPlanService;
@@ -68,7 +67,6 @@ class ApplicationService
 
         $this->register(new GenericAppProfile);
         $this->register(new NextcloudProfile);
-        $this->register(new WordpressProfile);
         $this->register(new CiviCRMStandaloneProfile);
     }
 

@@ -61,7 +61,6 @@ class EncryptedStores
             'Console/Commands/EncryptLegacyServerCredentials.php',
             'Integrations/Applications/Nextcloud/NextcloudEnvVars.php',
             'Integrations/Applications/Nextcloud/NextcloudRancherJobs.php',
-            'Integrations/Applications/Wordpress/WordpressRancherJobs.php',
             'Integrations/SSO/Authentik/API/Providers.php',
             'Integrations/ServerManagers/Kubernetes/Charts/Chart.php',
             'Integrations/ServerManagers/Kubernetes/Charts/NextcloudChart.php',

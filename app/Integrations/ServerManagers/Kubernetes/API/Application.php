@@ -22,7 +22,7 @@ use Symfony\Component\Yaml\Yaml;
  * Kubernetes API under kumulicp-deployer (see HelmReleases), so no cluster
  * tooling is needed where this app runs. Reuses the
  * same Chart value-array builders Rancher uses (NextcloudChart,
- * WordpressChart, CiviCRMStandaloneChart, ...).
+ * CiviCRMStandaloneChart, ...).
  */
 class Application extends Kubernetes
 {

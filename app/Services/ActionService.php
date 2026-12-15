@@ -8,9 +8,9 @@ use App\Actions\Apps\ApplicationActivate;
 use App\Actions\Apps\ApplicationDatabaseMigrate;
 use App\Actions\Apps\ApplicationDeactivate;
 use App\Actions\Apps\ApplicationDelete;
+use App\Actions\Apps\ApplicationDomainChecks;
 use App\Actions\Apps\ApplicationSsoCleanup;
 use App\Actions\Apps\ApplicationSsoMove;
-use App\Actions\Apps\ApplicationDomainChecks;
 use App\Actions\Apps\ApplicationSSOSetup;
 use App\Actions\Apps\ApplicationUpdate;
 use App\Actions\Apps\ApplicationUpdateJob;
@@ -106,9 +106,6 @@ class ActionService
             'process_permissions' => ProcessPermissions::class,
             'manage_addon' => ManageAddon::class,
             'process_user_options' => ProcessUserOptions::class,
-        ],
-        'wordpress' => [
-            'process_permissions' => \App\Integrations\Applications\Wordpress\Actions\ProcessPermissions::class,
         ],
         'civicrm-standalone' => [
             'process_permissions' => ActionsProcessPermissions::class,
