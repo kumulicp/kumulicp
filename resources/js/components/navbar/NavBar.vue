@@ -7,6 +7,7 @@ import AppNavbarActions from './components/AppNavbarActions.vue'
 import NotificationsDropdown from './components/dropdowns/NotificationsDropdown.vue'
 import HelpDeskModal from './components/modals/HelpDeskModal.vue'
 import TicketsBadge from '@/components/tickets/TicketsBadge.vue'
+import OrganizationFilterButton from '@/components/OrganizationFilterButton.vue'
 
 const { getColors } = useColors()
 const colors = computed(() => getColors())
@@ -34,6 +35,9 @@ const colors = computed(() => getColors())
     </va-navbar-item>
     </template>
     <template #right>
+      <va-navbar-item>
+      <organization-filter-button />
+      </va-navbar-item>
       <va-navbar-item>
       <tickets-badge />
       </va-navbar-item>
