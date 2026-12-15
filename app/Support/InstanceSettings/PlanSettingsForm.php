@@ -9,7 +9,6 @@ use App\Support\Facades\Application;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -163,19 +162,14 @@ final class PlanSettingsForm
      * @param  array<string, array<string, mixed>>  $additional  what `additional()` gives
      * @param  array<string, bool>|null  $editable  what `editable()` gives; null leaves the plan's choices as they are
      */
-    public static function apply(AppPlan $plan, array $given, array $additional, ?array $editable = null): void
+    public static function apply(AppPlan $plan, array $given, array $additional, ?array $editable = null, ?PlanSettingsStore $store = null): void
     {
-        DB::transaction(function () use ($plan, $given, $additional, $editable) {
-            $stored = AppPlan::query()->whereKey($plan->getKey())->lockForUpdate()->first() ?? $plan;
-
+        ($store ?? new LivePlanStore($plan))->write(function (AppPlan $stored) use ($given, $additional, $editable) {
             $stored->updateSettings(array_merge([
                 'configurations' => self::values($stored, $given, $additional),
                 'additionalConfigs' => $additional,
             ], $editable === null ? [] : ['customerEditable' => $editable]));
-            $stored->save();
         });
-
-        $plan->refresh();
     }
 
     /**

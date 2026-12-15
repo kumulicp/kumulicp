@@ -107,6 +107,9 @@ return [
             'draft_behind' => 'El plan cambió desde que se hizo el borrador: rebase el borrador primero',
             'draft_version_not_enabled' => 'La versión del borrador aún no está habilitada; se publica al habilitar la versión',
             'draft_published' => 'Borrador de la versión :version publicado',
+            'draft_created' => 'Borrador de la versión :version creado',
+            'draft_retargeted' => 'El borrador ahora es para la versión :version',
+            'draft_discarded' => 'Borrador descartado',
             'denied' => [
                 'delete' => 'El plan no se puede eliminar porque hay organizaciones actualmente suscritas a él. Por favor, considera archivarlo por ahora.',
             ],
