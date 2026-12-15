@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $type
  * @property int|null $helm_repo_secret_id
  * @property bool $enabled
+ * @property Carbon|null $sync_queued_at
  * @property Carbon|null $last_synced_at
  * @property string|null $last_sync_error
  */
@@ -25,10 +26,11 @@ class ChartSource extends Model
 {
     protected $table = 'chart_sources';
 
-    protected $fillable = ['name', 'slug', 'url', 'type', 'helm_repo_secret_id', 'enabled', 'last_synced_at', 'last_sync_error'];
+    protected $fillable = ['name', 'slug', 'url', 'type', 'helm_repo_secret_id', 'enabled', 'sync_queued_at', 'last_synced_at', 'last_sync_error'];
 
     protected $casts = [
         'enabled' => 'boolean',
+        'sync_queued_at' => 'datetime',
         'last_synced_at' => 'datetime',
     ];
 
