@@ -362,19 +362,19 @@ it('shows every tab of a plan that activates its own app', function () {
     $this->actingAs($this->user)
         ->get("/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}/edit")
         ->assertInertia(fn ($page) => $page
-            ->where('plan.tabs', ['subscription' => true, 'features' => true, 'configurations' => true, 'secrets' => true])
+            ->where('plan.tabs', ['subscription' => true, 'features' => true, 'configurations' => true, 'secrets' => true, 'history' => true])
         );
 });
 
-it('hides the features, configurations and secrets tabs, but not the subscription, of a plan connected to a shared app', function () {
+it('hides the features, configurations and secrets tabs, but not the subscription or the history, of a plan connected to a shared app', function () {
     $this->appPlan->updateSettings(['server_type' => 'shared']);
     $this->appPlan->save();
 
-    foreach (['', '/edit', '/subscription', '/features', '/configurations', '/secrets'] as $page) {
+    foreach (['', '/edit', '/subscription', '/features', '/configurations', '/secrets', '/history'] as $page) {
         $this->actingAs($this->user)
             ->get("/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}{$page}")
             ->assertInertia(fn ($inertia) => $inertia
-                ->where('plan.tabs', ['subscription' => true, 'features' => false, 'configurations' => false, 'secrets' => false])
+                ->where('plan.tabs', ['subscription' => true, 'features' => false, 'configurations' => false, 'secrets' => false, 'history' => true])
             );
     }
 });
@@ -388,7 +388,7 @@ it('keeps the features tab of a shared plan for a multisite app', function () {
         $this->actingAs($this->user)
             ->get("/admin/apps/{$this->demoApp->slug}/plans/{$this->appPlan->id}/edit")
             ->assertInertia(fn ($page) => $page
-                ->where('plan.tabs', ['subscription' => true, 'features' => true, 'configurations' => false, 'secrets' => false])
+                ->where('plan.tabs', ['subscription' => true, 'features' => true, 'configurations' => false, 'secrets' => false, 'history' => true])
             );
     } finally {
         DemoAppProfile::$multisite = false;

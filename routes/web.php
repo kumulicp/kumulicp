@@ -92,6 +92,8 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         Route::put('volumes/{volume}', 'Admin\Applications\Plans\Configurations@updateVolume')->name('app.plans.volumes.update');
                         Route::post('configurations/preview', 'Admin\Applications\Plans\Configurations@preview')->name('app.plans.configurations.preview');
                         Route::post('configurations/preview/example', 'Admin\Applications\Plans\Configurations@generatePreview')->name('app.plans.configurations.preview.example');
+                        Route::get('history', 'Admin\Applications\Plans\History@index')->name('app.plans.history');
+                        Route::get('history/{revision}', 'Admin\Applications\Plans\History@show')->name('app.plans.history.show');
                         Route::get('secrets', 'Admin\Applications\Plans\Secrets@edit')->name('app.plans.secrets.edit');
                         Route::put('secrets', 'Admin\Applications\Plans\Secrets@update')->name('app.plans.secrets.update');
                         Route::post('secrets/reveal', 'Admin\Applications\Plans\Secrets@reveal')->name('app.plans.secrets.reveal');

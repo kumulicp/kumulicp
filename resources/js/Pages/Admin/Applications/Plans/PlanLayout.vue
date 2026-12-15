@@ -88,6 +88,12 @@ export default {
         url: basePath + '/secrets'
       })
     }
+    if (plan.tabs?.history) {
+      tabs.push({
+        title: this.$t('admin.plans.history'),
+        url: basePath + '/history'
+      })
+    }
 
     let value = this.$t('common.view')
     Object.values(tabs).forEach((tab) => {

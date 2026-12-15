@@ -170,7 +170,7 @@ class AppPlan extends Model
      * shared app's hidden plan has none, and nor does a single-organization install, where nobody subscribes.
      * The features tab is not there either: a single-organization install offers every feature when an app is activated.
      *
-     * @return array{subscription: bool, features: bool, configurations: bool, secrets: bool}
+     * @return array{subscription: bool, features: bool, configurations: bool, secrets: bool, history: bool}
      */
     public function tabs(): array
     {
@@ -184,6 +184,7 @@ class AppPlan extends Model
             'features' => $full && (! $shared || $multisite) && ! Tenancy::isSingle(),
             'configurations' => $full && ! $shared,
             'secrets' => $full && ! $shared,
+            'history' => $full,
         ];
     }
 
