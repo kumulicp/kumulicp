@@ -265,6 +265,15 @@ return [
         'ldap_settings' => 'Configuración de LDAP',
         'ldap_attribute_not_unique' => 'Este atributo ya se usa en la asignación de :other. Necesita un atributo propio.',
         'invoice_settings' => 'Configuración de facturación',
+        'app_catalogs' => [
+            'app_catalogs' => 'Catálogos de aplicaciones',
+            'enabled' => ':name está activado. La sincronización diaria importa sus aplicaciones.',
+            'disabled' => ':name está desactivado. Su repositorio ya no se consulta; las aplicaciones ya importadas se mantienen.',
+            'sync_queued' => 'Sincronizando :name. Sus nuevas aplicaciones y versiones aparecerán en unos minutos.',
+            'sync_disabled' => ':name está desactivado. Actívelo para sincronizarlo.',
+            'sync_unsupported' => ':name no se puede sincronizar: ningún perfil de aplicación admite sus charts todavía.',
+            'feature_off' => 'Active HelmForge en Configuración → Funciones para sincronizar catálogos de aplicaciones.',
+        ],
         'features' => [
             'features' => 'Funciones',
             'flags' => [

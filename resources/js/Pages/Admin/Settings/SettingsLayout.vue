@@ -56,6 +56,10 @@ export default {
         url: basePath + '/features'
       },
       {
+        title: this.$t('settings.appCatalogs'),
+        url: basePath + '/app-catalogs'
+      },
+      {
         title: this.$t('settings.securityTools'),
         url: basePath + '/security-tools'
       },
