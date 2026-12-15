@@ -4,6 +4,7 @@ namespace App\Support\InstanceSettings;
 
 use App\AppInstance;
 use App\AppPlan;
+use App\Rules\PredefinedValueRule;
 use App\Support\Facades\Application;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Arr;
@@ -51,14 +52,36 @@ final class PlanSettingsForm
         $rules = [];
 
         foreach (self::declared($plan) as $name => $definition) {
-            $rules["{$prefix}configurations.{$name}"] = ConfigurationDefinition::rules($definition, true);
+            $rules["{$prefix}configurations.{$name}"] = self::withPredefined(ConfigurationDefinition::rules($definition, true), $definition, $configurations[$name] ?? null);
         }
 
         foreach (self::additional($plan, $configurations, $input) as $name => $config) {
-            $rules["{$prefix}configurations.{$name}"] = ConfigurationDefinition::rules(ConfigurationDefinition::normalize($name, $config, ConfigurationDefinition::PLAN), true);
+            $definition = ConfigurationDefinition::normalize($name, $config, ConfigurationDefinition::PLAN);
+            $rules["{$prefix}configurations.{$name}"] = self::withPredefined(ConfigurationDefinition::rules($definition, true), $definition, $configurations[$name] ?? null);
         }
 
         return $rules;
+    }
+
+    /**
+     * The rules, for a value that has a predefined value in it (`{url}`) or one written wrong: they are checked against
+     * the text with an example for each, and a typo of a token is refused (PredefinedValueRule).
+     *
+     * @param  array<int, mixed>  $rules
+     * @param  array<string, mixed>  $definition
+     * @return array<int, mixed>
+     */
+    private static function withPredefined(array $rules, array $definition, mixed $value): array
+    {
+        if (! is_string($value) || ! PredefinedValues::allowedFor($definition)) {
+            return $rules;
+        }
+
+        $only = PredefinedValues::onlyFor($definition);
+
+        return PredefinedValues::hasTokens($value, $only) || PredefinedValues::mistake($value, $only) !== null
+            ? [new PredefinedValueRule($rules, $only)]
+            : $rules;
     }
 
     /**

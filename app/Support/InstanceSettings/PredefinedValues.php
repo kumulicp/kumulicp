@@ -134,6 +134,51 @@ final class PredefinedValues
     }
 
     /**
+     * A token in the text that is written wrong, for the plan's form to refuse: one that is known but that the setting
+     * does not allow, or one that is a typo of a token it allows (`{dmain}`, `{URL}`). Braces that are nothing like a
+     * token are somebody else's text and are not a mistake.
+     *
+     * @param  array<int, string>|null  $only
+     * @return array{token: string, suggestion: string|null}|null
+     */
+    public static function mistake(string $value, ?array $only = null): ?array
+    {
+        $allowed = array_values(array_filter(array_keys(self::definitions()), fn (string $token) => $only === null || in_array($token, $only, true)));
+
+        // Single braces only: `{{url}}` is the way to write the text
+        preg_match_all('/(?<!\{)\{([A-Za-z][A-Za-z0-9_]*)\}(?!\})/', $value, $found);
+
+        foreach ($found[1] as $written) {
+            $name = strtolower($written);
+
+            if ($written === $name && in_array($name, $allowed, true)) {
+                continue;
+            }
+
+            if ($written === $name && self::exists($name)) {
+                return ['token' => $written, 'suggestion' => null];
+            }
+
+            $closest = null;
+            $distance = strlen($name) <= 4 ? 1 : 2;
+
+            foreach ($allowed as $token) {
+                $apart = levenshtein($name, $token);
+
+                if ($apart <= $distance) {
+                    [$closest, $distance] = [$token, $apart];
+                }
+            }
+
+            if ($closest !== null) {
+                return ['token' => $written, 'suggestion' => $closest];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Whether the text has a token in it, one that would be filled in.
      *
      * @param  array<int, string>|null  $only

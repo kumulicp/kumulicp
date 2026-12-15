@@ -913,6 +913,8 @@ return [
         'refused_name' => 'The plan cannot add a setting named :name: the app already has one by that name, or the name is reserved or is not valid.',
     ],
     'predefined_values' => [
+        'unknown' => ':token is not a predefined value. Did you mean :suggestion?',
+        'not_allowed' => ':token cannot be used in this setting.',
         'intro' => 'What a plan can ask each app to fill in for itself, written between braces: {url}. Write {{url}} for the text {url}.',
         'tokens' => [
             'url' => ['label' => 'Site address', 'description' => 'The full address of the app, with https://.'],
