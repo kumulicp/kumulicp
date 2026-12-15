@@ -14,6 +14,7 @@ use App\Organization;
 use App\SuborgUser;
 use App\Support\AccountManager\UserManager;
 use App\UserRecoveryEmail;
+use App\Support\Facades\FastCache;
 use App\Support\Facades\Settings;
 use App\User as DbUser;
 use LdapRecord\Container;
@@ -246,20 +247,32 @@ class User extends UserManager
 
     public function updateOrganization(Organization $organization)
     {
-        $suborg_user = SuborgUser::where('username', $this->attribute('username'))->first();
+        $username = $this->attribute('username');
+        $suborg_user = SuborgUser::where('username', $username)->first();
+        $previous = $suborg_user?->organization;
 
         if ($organization->parent_organization_id) {
-            if ($suborg_user && $suborg_user->organization_id !== $organization->id) {
-                $suborg_user->organization()->associate($organization);
-                $suborg_user->save();
-            } else {
-                $suborg_user = new SuborgUser;
-                $suborg_user->organization()->associate($organization);
-                $suborg_user->username = $this->attribute('username');
-                $suborg_user->save();
-            }
+            $suborg_user ??= new SuborgUser(['username' => $username]);
+            $suborg_user->organization()->associate($organization);
+            $suborg_user->save();
         } elseif ($suborg_user) {
             $suborg_user->delete();
+        }
+
+        $this->forgetCachedOrganization($username, [$previous, $organization, $organization->parent_organization]);
+    }
+
+    /**
+     * The user's organization is cached per organization, so the entry has to go from each
+     * organization that may have looked it up, not only the one that is active here.
+     */
+    private function forgetCachedOrganization(string $username, array $organizations): void
+    {
+        $key = $username.'_organization';
+
+        FastCache::clear($key);
+        foreach (array_filter($organizations) as $organization) {
+            FastCache::clear($key, $organization);
         }
     }
 
