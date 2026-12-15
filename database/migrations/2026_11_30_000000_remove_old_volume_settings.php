@@ -3,7 +3,6 @@
 use App\AppInstance;
 use App\AppPlan;
 use App\Integrations\ServerManagers\Kubernetes\Charts\NextcloudChart;
-use App\Integrations\ServerManagers\Kubernetes\Charts\WordpressChart;
 use App\Support\Facades\Application;
 use App\Support\Volumes\VolumeSettingsMigrator;
 use App\Updates\Aspects\ReleaseAspect;
@@ -133,7 +132,7 @@ return new class extends Migration
     private function hasBlobs(AppPlan|AppInstance $subject): bool
     {
         foreach ((array) Application::profileFor($subject)->chart() as $chart) {
-            if (is_string($chart) && (is_a($chart, NextcloudChart::class, true) || is_a($chart, WordpressChart::class, true))) {
+            if (is_string($chart) && (is_a($chart, NextcloudChart::class, true) || (defined($chart.'::VOLUME_LAYOUT') && constant($chart.'::VOLUME_LAYOUT') === 'wordpress'))) {
                 return true;
             }
         }

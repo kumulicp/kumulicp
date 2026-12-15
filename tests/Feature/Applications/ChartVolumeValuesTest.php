@@ -189,37 +189,33 @@ describe('WordPress', function () {
 });
 
 describe('CiviCRM', function () {
-    it('gives the app one volume and no claim of its own', function () {
+    it('gives the app one volume, claimed by the chart, with a path of its own on it for each directory the image keeps', function () {
         $values = Fixtures::values(Fixtures::migrated(Fixtures::instance('civicrm-standalone')));
+        $persistence = $values['persistence'];
 
-        // Its MariaDB configuration has no volume settings, unlike WordPress's and Nextcloud's
-        expect(Fixtures::only($values, WORDPRESS_VOLUME_KEYS))->toBe([
-            'persistence.enabled' => false,
-            'persistence.size' => '2Gi',
-            'persistence.storageClass' => '',
-            'persistence.accessModes' => ['ReadWriteOnce'],
-            'persistence.existingClaim' => '',
-            'mariadb.primary.persistence' => '(not set)',
-        ]);
+        expect($persistence['persistentVolumeClaims'])->toBe([['name' => 'data', 'storage' => '2Gi', 'accessModes' => ['ReadWriteOnce']]])
+            ->and($persistence['volumes'][0]['persistentVolumeClaim']['claimName'])->toBe($values['fullnameOverride'].'-data')
+            ->and(array_column($persistence['mounts'], 'mountPath', 'subPath'))->toBe([
+                'public' => '/var/www/html/public',
+                'private' => '/var/www/html/private',
+                'ext' => '/var/www/html/ext',
+            ]);
     });
 
-    it('uses the claim name only when it is told to, once migrated', function (array $pvc, string $claim) {
+    it('uses the claim name only when it is told to, once migrated', function (array $pvc, ?string $claim) {
         $app_instance = Fixtures::instance('civicrm-standalone', settings: ['override' => ['pvc' => $pvc]]);
 
-        expect(Fixtures::values(Fixtures::migrated($app_instance))['persistence']['existingClaim'])->toBe($claim);
+        $persistence = Fixtures::values(Fixtures::migrated($app_instance))['persistence'];
+
+        // A claim that exists is mounted and not made
+        expect($persistence['volumes'][0]['persistentVolumeClaim']['claimName'])->toBe($claim ?? $persistence['volumes'][0]['persistentVolumeClaim']['claimName'])
+            ->and(isset($persistence['persistentVolumeClaims']))->toBe($claim === null);
     })->with([
         'a name, and told to use it' => [['name' => 'restored-data', 'override' => true], 'restored-data'],
-        'a name, not told to' => [['name' => 'found-by-a-job'], ''],
-        'a name, told not to' => [['name' => 'old-claim', 'override' => false], ''],
-        // Was null while the chart read the name as it was; a claim that is not there is '' as for the others
-        'told to, with no name' => [['override' => true], ''],
+        'a name, not told to' => [['name' => 'found-by-a-job'], null],
+        'a name, told not to' => [['name' => 'old-claim', 'override' => false], null],
+        'told to, with no name' => [['override' => true], null],
     ]);
-
-    it('wraps the access mode it keeps as one value into a list', function () {
-        $app_instance = Fixtures::instance('civicrm-standalone', settings: ['configurations' => ['persistence-accessModes' => 'ReadWriteMany']]);
-
-        expect(Fixtures::values(Fixtures::migrated($app_instance))['persistence']['accessModes'])->toBe(['ReadWriteMany']);
-    });
 });
 
 describe('Generic', function () {

@@ -5,7 +5,6 @@ use App\AppVersion;
 use App\Integrations\ServerManagers\Kubernetes\Charts\Ingress\RedirectChart as IngressRedirectChart;
 use App\Integrations\ServerManagers\Kubernetes\Charts\Job\MySQLJobChart;
 use App\Integrations\ServerManagers\Kubernetes\Charts\Job\NextcloudJobChart;
-use App\Integrations\ServerManagers\Kubernetes\Charts\Job\WordpressJobChart;
 use App\Integrations\ServerManagers\Kubernetes\Charts\Middleware\RedirectChart as MiddlewareRedirectChart;
 use App\Integrations\ServerManagers\Kubernetes\Charts\NextcloudChart;
 use App\Organization;
@@ -55,7 +54,7 @@ it('labels job charts as jobs rather than apps', function () {
     $organization = Organization::factory()->create();
     $app_instance = chartLabelsAppInstance($organization);
 
-    foreach ([WordpressJobChart::class, NextcloudJobChart::class, MySQLJobChart::class] as $job_chart) {
+    foreach ([NextcloudJobChart::class, MySQLJobChart::class] as $job_chart) {
         $labels = (new $job_chart($organization, $app_instance))->labels();
 
         expect($labels['kumulicp.io/type'])->toBe('job');

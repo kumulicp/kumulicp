@@ -8,7 +8,6 @@ use App\Integrations\Applications\CiviCRMStandalone\CiviCRMStandaloneChart;
 use App\Integrations\Applications\HelmForge\HelmForgeChart;
 use App\Integrations\ServerManagers\Kubernetes\Charts\GenericChart;
 use App\Integrations\ServerManagers\Kubernetes\Charts\NextcloudChart;
-use App\Integrations\ServerManagers\Kubernetes\Charts\WordpressChart;
 use App\Support\Facades\Application;
 use App\Support\Volumes\VolumeSettingsMigrator;
 use App\Updates\Aspects\ReleaseAspect;
@@ -126,11 +125,11 @@ class MigrateVolumes extends Command
 
             return match (true) {
                 is_a($chart, NextcloudChart::class, true) => 'nextcloud',
-                is_a($chart, WordpressChart::class, true) => 'wordpress',
                 is_a($chart, CiviCRMStandaloneChart::class, true) => 'civicrm',
                 is_a($chart, HelmForgeChart::class, true) => 'catalog',
                 is_a($chart, GenericChart::class, true) => 'generic',
-                default => 'other',
+                // A chart of a module says it itself
+                default => defined($chart.'::VOLUME_LAYOUT') ? constant($chart.'::VOLUME_LAYOUT') : 'other',
             };
         }
 
