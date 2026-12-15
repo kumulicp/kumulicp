@@ -51,7 +51,7 @@ class History extends Controller
                     'source' => $revision->source,
                     'user' => $revision->user?->name,
                     'note' => $revision->note,
-                    'created_at' => $revision->created_at?->toIso8601String(),
+                    'created_at' => $revision->created_at->toIso8601String(),
                     'changed_count' => count($revision->changed ?? []),
                     'current' => $revision->number === $latest,
                 ])
