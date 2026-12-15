@@ -101,13 +101,13 @@ it('lists the top-level keys nothing knows, and counts the ones that are known',
 
 it('tells an app of the core from an app of a plugin', function () {
     auditedInstance();
-    $wordpress = VolumeFixtures::instance('wordpress');
-    $wordpress->settings = ['wordpress_only' => true];
-    $wordpress->save();
+    $nextcloud = VolumeFixtures::instance('nextcloud');
+    $nextcloud->settings = ['nextcloud_only' => true];
+    $nextcloud->save();
 
     $report = (new SettingsAudit)->run();
 
-    expect($report['keys']['wordpress_only'])->toBe([SettingsAudit::BUILT_IN => 1])
+    expect($report['keys']['nextcloud_only'])->toBe([SettingsAudit::BUILT_IN => 1])
         ->and($report['keys']['odd_key'])->toBe([SettingsAudit::PLUGIN => 1]);
 });
 

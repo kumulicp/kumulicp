@@ -115,7 +115,7 @@ it('re-detects the mapping when a chart has a new version', function () {
 
 it('skips excluded charts and apps that already exist', function () {
     Application::factory()->create(['slug' => 'ours']);
-    fakeCatalog(['generic' => ['1.0.0'], 'ours' => ['1.0.0'], 'wordpress' => ['1.0.0'], 'gitea' => ['1.0.0']]);
+    fakeCatalog(['generic' => ['1.0.0'], 'ours' => ['1.0.0'], 'nextcloud' => ['1.0.0'], 'gitea' => ['1.0.0']]);
 
     $report = app(ChartCatalogSync::class)->sync($this->source);
 
@@ -123,7 +123,7 @@ it('skips excluded charts and apps that already exist', function () {
     expect($report['skipped'])->toBe([
         'generic' => 'excluded',
         'ours' => 'an app with this slug already exists',
-        'wordpress' => 'shadowed by a built-in profile',
+        'nextcloud' => 'shadowed by a built-in profile',
     ]);
 });
 
@@ -188,7 +188,7 @@ it('lets a registered profile win over the source', function () {
 });
 
 it('marks apps created for a registered profile as profile apps', function () {
-    $application = ApplicationFacade::initialize('wordpress');
+    $application = ApplicationFacade::initialize('nextcloud');
 
     expect($application->fresh()->source)->toBe(ApplicationSource::Profile);
 });

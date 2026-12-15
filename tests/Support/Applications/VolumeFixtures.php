@@ -64,6 +64,10 @@ class VolumeFixtures
     {
         $organization = Organization::factory()->create();
 
+        if ($slug === 'wordpress') {
+            Application::register(new WordpressFixtureProfile);
+        }
+
         // A test may make several instances of the same app
         $app = ApplicationModel::where('slug', $slug)->first() ?? Application::initialize($slug);
         Application::roles($app);
