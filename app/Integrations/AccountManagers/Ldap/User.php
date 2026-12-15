@@ -252,7 +252,8 @@ class User extends UserManager
         $previous = $suborg_user?->organization;
 
         if ($organization->parent_organization_id) {
-            $suborg_user ??= new SuborgUser(['username' => $username]);
+            $suborg_user ??= new SuborgUser;
+            $suborg_user->username = $username;
             $suborg_user->organization()->associate($organization);
             $suborg_user->save();
         } elseif ($suborg_user) {
