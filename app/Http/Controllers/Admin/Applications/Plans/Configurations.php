@@ -10,6 +10,7 @@ use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\InstanceSettings\ConfigurationDefinition;
 use App\Support\InstanceSettings\PlanChartSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
+use App\Support\InstanceSettings\PredefinedValues;
 use App\Support\PlanBreadcrumbs;
 use App\Support\PlanValuesPreview;
 use App\Support\Volumes\PlanVolumes;
@@ -54,6 +55,7 @@ class Configurations extends Controller
             'groups' => PlanSettingsForm::groups($configs),
             'keeping' => PlanSettingsForm::keeping($plan, array_keys($configs)),
             'volumes' => PlanVolumes::fields($plan),
+            'predefinedValues' => PredefinedValues::all(),
             'breadcrumbs' => PlanBreadcrumbs::for($app, $plan),
         ]);
     }

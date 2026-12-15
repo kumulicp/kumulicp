@@ -89,6 +89,7 @@ import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } f
                     :ref="el => setInputRef(row.config.name, el)"
                     v-model="form['configurations'][row.config.name]"
                     :field="row.config"
+                    :predefined="predefinedValues"
                     :errors="fieldErrors(row.config.name)"
                     :min="row.config.type === 'int' ? 0 : undefined"
                     :placeholder="$t('admin.plans.leavePasswordBlank')"
@@ -203,6 +204,11 @@ export default {
       default: () => ({ apps: 0, own: {} })
     },
     volumes: {
+      type: Array,
+      default: () => []
+    },
+    // What a text setting may be given to fill in for each app ({url}, ...)
+    predefinedValues: {
       type: Array,
       default: () => []
     }

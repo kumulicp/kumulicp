@@ -38,6 +38,7 @@ import { useForm } from '@inertiajs/vue3'
                   :ref="el => setInputRef(plan.id, config.name, el)"
                   v-model="form.plans[plan.id].configurations[config.name]"
                   :field="config"
+                  :predefined="predefined_values"
                   :min="config.type === 'int' ? 0 : undefined"
                   :errors="errors && errors['plans.' + plan.id + '.configurations.' + config.name]"
                   :placeholder="$t('admin.plans.leavePasswordBlank')"
@@ -88,6 +89,10 @@ export default {
     plans: Array,
     plan_ids: Array,
     config_schema: Object,
+    predefined_values: {
+      type: Array,
+      default: () => []
+    },
     groups: {
       type: Array,
       default: () => []
