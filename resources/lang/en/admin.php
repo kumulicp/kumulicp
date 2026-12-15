@@ -214,6 +214,8 @@ return [
             'image_override_incomplete' => 'The image :key is set in the chart\'s values, so it needs the path it is set at and a tag or digest to set',
             'updates_checked' => 'Checked for newer images and charts',
             'mass_upgrade_not_enabled' => 'Only the enabled version can be rolled out to existing apps.',
+            'drafts_behind' => 'The plan drafts for this version are behind their live plans: :plans. Rebase them first.',
+            'enabled_with_drafts' => 'Version :version set to default; :count plan draft published|Version :version set to default; :count plan drafts published',
             'mass_upgrade_none' => 'Every app is already on this version.',
             'group_move_enabled' => 'An enabled version cannot change group: disable it first.',
             'mass_upgrade_started' => 'Upgrading every app that runs an older version to :version',

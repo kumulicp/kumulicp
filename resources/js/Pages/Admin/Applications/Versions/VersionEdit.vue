@@ -32,6 +32,16 @@ import { Link, useForm } from '@inertiajs/vue3'
               <div v-if="version.toggle.state == 'enable'">
                 {{ $t('admin.versions.enablingVersionWarning') }}
               </div>
+              <div v-if="version.toggle.state == 'enable' && drafts.length" id="enableDrafts" class="mt-3">
+                <p>{{ $t('admin.versions.enablingDrafts', drafts.length) }}</p>
+                <ul class="mt-1">
+                  <li v-for="draft in drafts" :key="draft.url">
+                    <a :href="draft.url">{{ draft.plan }}</a>
+                    <va-chip v-if="draft.behind" size="small" color="warning" class="ml-2">{{ $t('admin.versions.draftBehind') }}</va-chip>
+                  </li>
+                </ul>
+                <p class="va-text-secondary mt-1">{{ $t('admin.versions.draftsNotTested') }}</p>
+              </div>
             </va-card-content>
             <va-card-actions align="right" class="">
               <va-button color="textInverted" :disabled="form.processing" @click="ok">{{ $t('common.cancel') }}</va-button>
@@ -404,6 +414,11 @@ export default {
   },
   props: {
     version: Object,
+    // The plan drafts that go live when this version is enabled
+    drafts: {
+      type: Array,
+      default: () => []
+    },
     groups: {
       type: Array,
       default: () => []
