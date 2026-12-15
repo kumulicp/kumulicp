@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import EntityTile from '@/components/EntityTile.vue'
+import OrganizationFilterControl from '@/components/OrganizationFilterControl.vue'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, router } from '@inertiajs/vue3'
 import NewDomainModal from './modals/NewDomainModal.vue'
@@ -16,11 +17,14 @@ import NewDomainModal from './modals/NewDomainModal.vue'
       :subtitle="$t('organization.webDomains.domainCount', meta.total)"
       icon="language"
     >
-      <template v-if="addMode" #actions>
-        <va-button v-if="addMode === 'modal'" id="addDomain" icon="add" @click="showAddDomain = !showAddDomain">{{ $t('organization.webDomains.addDomain') }}</va-button>
-        <Link v-else id="connect" href="/settings/domains/connect">
-          <va-button id="addDomain" icon="add">{{ $t('organization.webDomains.addDomain') }}</va-button>
-        </Link>
+      <template #actions>
+        <organization-filter-control :selected="organization_filter" />
+        <template v-if="addMode">
+          <va-button v-if="addMode === 'modal'" id="addDomain" icon="add" @click="showAddDomain = !showAddDomain">{{ $t('organization.webDomains.addDomain') }}</va-button>
+          <Link v-else id="connect" href="/settings/domains/connect">
+            <va-button id="addDomain" icon="add">{{ $t('organization.webDomains.addDomain') }}</va-button>
+          </Link>
+        </template>
       </template>
     </settings-header>
 
@@ -88,6 +92,7 @@ export default {
     domains: Object,
     can: Object,
     suborganization_count: Number,
+    organization_filter: Number,
     meta: Object
   },
   data () {
@@ -113,7 +118,9 @@ export default {
     },
     changePage () {
       const url = location.protocol + '//' + location.host + location.pathname
-      router.visit(url + '?page=' + this.curPageValue, { method: 'get', preserveScroll: true })
+      // The page's own organization filter stays set on the next page
+      const organization = this.organization_filter ? '&organization=' + this.organization_filter : ''
+      router.visit(url + '?page=' + this.curPageValue + organization, { method: 'get', preserveScroll: true })
     }
   }
 }

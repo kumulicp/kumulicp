@@ -13,6 +13,7 @@ use App\Mail\DomainTransferRequest;
 use App\Organization;
 use App\OrgDomain;
 use App\Services\Email\DomainReadiness;
+use App\Services\Organization\OrganizationFilter;
 use App\Support\Facades\Action;
 use App\Support\Facades\Domain;
 use App\Support\Facades\Email;
@@ -28,19 +29,14 @@ use OffloadProject\Toggle\Facades\Toggle;
 
 class Domains extends Controller
 {
-    public function index()
+    public function index(Request $request, OrganizationFilter $filter)
     {
         Gate::authorize('view-domains');
 
         $organization = auth()->user()->organization;
-        $suborganizations = $organization->suborganizations()->with(['domains', 'domains.organization'])->get();
 
-        $web_domains = OrgDomain::where(function ($query) use ($organization, $suborganizations) {
-            $query->where('organization_id', $organization->id);
-            foreach ($suborganizations as $suborg) {
-                $query->orWhere('organization_id', $suborg->id);
-            }
-        })
+        // The organization's own and its suborganizations', narrowed by the filter, or the page's own filter
+        $web_domains = OrgDomain::whereIn('organization_id', $filter->ids($request->user(), $request))
             ->where('status', '!=', 'pending_registration')
             ->where('status', '!=', 'pending_transfer')
             ->with('organization')
@@ -70,7 +66,8 @@ class Domains extends Controller
                     ] : [],
                 ];
             }),
-            'suborganization_count' => count($suborganizations),
+            'suborganization_count' => $organization->suborganizations()->count(),
+            'organization_filter' => $filter->page($request->user(), $request)?->id,
             'can' => [
                 'add_domains' => Gate::allows('add-domains'),
                 'connect_domains' => Gate::allows('connect-domains'),
