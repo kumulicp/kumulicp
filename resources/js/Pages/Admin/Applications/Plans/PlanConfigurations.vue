@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import PlanLayout from './PlanLayout.vue'
 import SettingInput from '@/components/Settings/SettingInput.vue'
 import ChartSettingPicker from '@/components/Settings/ChartSettingPicker.vue'
+import PlanDraftBar from '@/components/Settings/PlanDraftBar.vue'
 import KeepersModal from '@/components/Settings/KeepersModal.vue'
 import VolumeCard from '@/components/VolumeCard.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
@@ -17,6 +18,8 @@ import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } f
     <title>{{ $t('admin.plans.editPlan') }} - Control Panel</title>
   </Head>
   <div>
+    <PlanDraftBar :app="app" :plan="plan" :copy="copy" :drafts="drafts" />
+
     <settings-section v-if="volumes.length" id="planVolumes" icon="storage" stacked :title="$t('admin.volumes.title')" :description="$t('admin.volumes.plan_note')">
       <div class="volume-grid">
         <div v-for="volume in volumes" :key="volume.name">
@@ -32,6 +35,7 @@ import { buildRows, headline, newArrayItem, parseArrayConfigName, removalMap } f
     <settings-section icon="tune" stacked :title="$t('admin.plans.configurations')" :description="$t('admin.plans.persistentSettingsNotice')">
       <template #actions>
         <va-button
+          v-if="copy === 'live'"
           preset="secondary"
           border-color="primary"
           size="small"
@@ -194,6 +198,15 @@ export default {
     plan: Object,
     errors: Object,
     app: Object,
+    // Which copy of the plan's settings is edited: the live plan, or its draft for the next version
+    copy: {
+      type: String,
+      default: 'live'
+    },
+    drafts: {
+      type: Object,
+      default: () => ({ live_version: null, draft: null, candidates: [] })
+    },
     configs: Object,
     groups: {
       type: Array,
@@ -242,7 +255,8 @@ export default {
         { text: this.$t('admin.plans.perUser'), value: 'user' },
         { text: this.$t('admin.plans.addToBill'), value: 'addon' }
       ],
-      previewOpen: this.storedPreviewOpen(),
+      // The example is rendered from the live plan, so it is not offered beside a draft
+      previewOpen: this.copy === 'live' && this.storedPreviewOpen(),
       previewLoading: false,
       previewRequestId: 0,
       previewTimer: null,
@@ -262,7 +276,7 @@ export default {
   computed: {
     // Where the box that adds a setting reads the chart's settings from, when it is opened
     chartSettingsUrl () {
-      return '/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/configurations/chart-settings'
+      return '/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/configurations/chart-settings' + (this.copy === 'draft' ? '?for=draft' : '')
     },
     sizingOptions () {
       return [
@@ -449,7 +463,7 @@ export default {
         return
       }
 
-      this.form.put('/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/configurations')
+      this.form.transform(data => ({ ...data, for: this.copy })).put('/admin/apps/' + this.app.slug + '/plans/' + this.plan.id + '/configurations')
     },
     scrollToFirstError () {
       if (! this.errors) return
