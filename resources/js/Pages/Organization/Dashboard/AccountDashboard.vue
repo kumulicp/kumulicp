@@ -15,6 +15,7 @@ import DashboardPendingRegistrations from './components/DashboardPendingRegistra
   <div class="dashboard">
     <DashboardTrialInfo v-if="trial_plan" />
     <DashboardGettingStarted v-if="getting_started" :steps="getting_started" />
+    <p v-if="scope" class="dashboard__scope">{{ $t('organization.filter.showing', { name: scope.name }) }}</p>
     <DashboardInfoBlock :blocks="info_blocks" />
     <div class="dashboard__grid">
       <DashboardPendingRegistrations v-if="pending_registrations?.length" :registrations="pending_registrations" />
@@ -32,6 +33,7 @@ export default {
     getting_started: Array,
     announcements: Object,
     info_blocks: Object,
+    scope: Object,
     pending_registrations: Array,
     nextcloud_folders: Object,
     trial_plan: Object
@@ -45,6 +47,12 @@ export default {
     flex-direction: column;
     gap: 1rem;
     margin-bottom: 1rem;
+
+    // Which organization the counts are for, when the top bar's filter narrows them
+    &__scope {
+      margin: 0;
+      color: var(--va-text-secondary);
+    }
 
     &__grid {
       display: grid;
