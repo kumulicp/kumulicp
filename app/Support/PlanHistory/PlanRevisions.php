@@ -27,6 +27,8 @@ final class PlanRevisions
 
     public const REVERT = 'revert';
 
+    public const PUBLISH = 'publish';
+
     public const SYSTEM = 'system';
 
     private static ?string $source = null;
