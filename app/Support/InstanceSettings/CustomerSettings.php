@@ -30,6 +30,7 @@ final class CustomerSettings
             $pinned = $setting->layers[SettingValue::PIN] !== null;
             // What they would have if they held no value of their own
             $without = $setting->layers[SettingValue::PLAN] ?? $setting->layers[SettingValue::PROFILE];
+            $withoutLayer = $setting->layers[SettingValue::PLAN] !== null ? SettingValue::PLAN : SettingValue::PROFILE;
 
             $fields[] = [
                 'name' => $name,
@@ -42,7 +43,7 @@ final class CustomerSettings
                 'locked' => $pinned,
                 // They chose it, and can go back to what the plan gives. What was fixed at activation is not a choice
                 'chosen' => ! $pinned && ! $setting->persistent && $setting->layers[SettingValue::INSTANCE] !== null,
-                'default' => self::shown($type, $without['value'] ?? null),
+                'default' => self::shown($type, $setting->shown($withoutLayer, $without['value'] ?? null)),
             ];
         }
 
