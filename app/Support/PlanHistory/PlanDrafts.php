@@ -93,6 +93,39 @@ class PlanDrafts
         return PlanSnapshot::changed($draft->base, PlanSnapshot::of($draft->plan()->firstOrFail()));
     }
 
+    /**
+     * The paths changed live and in the draft in different ways since it was cut: what a rebase has to be told.
+     *
+     * @return array<int, string>
+     */
+    public function conflicts(AppPlanDraft $draft): array
+    {
+        return PlanDraftMerge::conflicts($draft->base, PlanSnapshot::of($draft->plan()->firstOrFail()), $draft->snapshot);
+    }
+
+    /**
+     * What the plan's editor shows of its draft: the enabled version, the draft and how far behind it is, or the
+     * versions one can be made for.
+     *
+     * @return array{live_version: string|null, draft: array<string, mixed>|null, candidates: array<int, array{id: int, name: string|null}>}
+     */
+    public function summary(AppPlan $plan): array
+    {
+        $draft = $plan->draft()->with('targetVersion')->first();
+
+        return [
+            'live_version' => $plan->activeVersion()?->name,
+            'draft' => $draft ? [
+                'id' => $draft->id,
+                'version' => ['id' => $draft->targetVersion->id, 'name' => $draft->targetVersion->name],
+                'enabled' => $draft->targetVersion->status === 'active',
+                'live_changes' => count($this->liveChanges($draft)),
+                'updated_at' => $draft->updated_at->toIso8601String(),
+            ] : null,
+            'candidates' => $draft ? [] : $this->candidates($plan)->map(fn (AppVersion $version) => ['id' => $version->id, 'name' => $version->name])->values()->all(),
+        ];
+    }
+
     public function isBehind(AppPlanDraft $draft): bool
     {
         return $this->liveChanges($draft) !== [];
