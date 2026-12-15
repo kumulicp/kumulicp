@@ -17,7 +17,7 @@ return new class extends Migration
             $table->json('snapshot');
             // The settings that differ from the revision before, as dotted paths, for the list
             $table->json('changed')->nullable();
-            // created, baseline, edit, bulk_edit, revert or system
+            // created, baseline, edit, bulk_edit, revert, publish or system
             $table->string('source', 20)->default('edit');
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('note')->nullable();

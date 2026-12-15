@@ -162,6 +162,12 @@ return [
             'secret_value_required' => 'A value is required for a new secret',
             'history_restored' => ':plan plan restored to revision #:number',
             'history_unchanged' => ':plan plan already matches revision #:number',
+            'draft_not_for_plan' => "The version is not in this plan's version group",
+            'draft_version_enabled' => 'The version is already enabled: change the plan itself',
+            'draft_exists' => 'The plan already has a draft',
+            'draft_behind' => 'The plan changed since the draft was made: rebase it first',
+            'draft_version_not_enabled' => "The draft's version is not enabled yet; it is published when the version is enabled",
+            'draft_published' => 'Draft for version :version published',
             'denied' => [
                 'delete' => "Plan can't be deleted as organizations are currently subscribed to it. Please consider archiving for now.",
             ],

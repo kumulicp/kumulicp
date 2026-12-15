@@ -736,6 +736,7 @@
         "edit": "Editado",
         "bulk_edit": "Edición en lote",
         "revert": "Revertido",
+        "publish": "Publicado",
         "system": "Sistema"
       },
       "historyChanged": "{n} configuración cambiada | {n} configuraciones cambiadas",
