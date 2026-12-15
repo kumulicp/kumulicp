@@ -17,6 +17,7 @@ use App\Services\MenuService;
 use App\Sso\OidcProvider;
 use App\Support\CoreVersion;
 use App\Support\DevIngress;
+use App\Support\PlanHistory\PlanRevisionObserver;
 use App\Updates\AspectRegistry;
 use App\Updates\Aspects\ReleaseAspect;
 use App\Updates\Aspects\RolesAspect;
@@ -113,6 +114,9 @@ class AppServiceProvider extends ServiceProvider
         foreach (app(ImpactResolver::class)->watched() as $definition) {
             $definition::observe(DefinitionObserver::class);
         }
+
+        // Every state a plan is left in is kept, so it can be looked back on
+        AppPlan::observe(PlanRevisionObserver::class);
 
         // A version's images are part of the version
         AppVersionImage::observe(VersionImageObserver::class);
