@@ -1,6 +1,7 @@
 <?php
 
 use App\Integrations\Applications\AppProfile;
+use App\Integrations\Applications\CiviCRMStandalone\CiviCRMStandaloneProfile;
 
 it('has the chart a profile recommends: its name and the repository it is published in', function () {
     $profile = new class extends AppProfile
@@ -51,4 +52,12 @@ it('leaves out what a profile does not recommend', function () {
 
 it('has no settings for a profile that recommends nothing', function () {
     expect((new AppProfile)->recommendedVersionSettings())->toBe([]);
+});
+
+it('recommends the official CiviCRM image from Docker Hub for CiviCRM Standalone', function () {
+    $recommendations = (new CiviCRMStandaloneProfile)->recommendations();
+
+    expect($recommendations['image_repo'])->toBe('civicrm/civicrm')
+        ->and($recommendations['image_registry'])->toBe('docker.io')
+        ->and($recommendations['image_version'])->toBe('6.21.2');
 });

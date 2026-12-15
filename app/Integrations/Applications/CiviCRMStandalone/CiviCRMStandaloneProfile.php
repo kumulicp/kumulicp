@@ -2,7 +2,9 @@
 
 namespace App\Integrations\Applications\CiviCRMStandalone;
 
+use App\AppInstance;
 use App\Integrations\Applications\AppProfile;
+use App\Support\Facades\Application;
 
 class CiviCRMStandaloneProfile extends AppProfile
 {
@@ -10,17 +12,26 @@ class CiviCRMStandaloneProfile extends AppProfile
 
     protected $activation_type = 'chart';
 
-    protected $compatibility = ['helm_chart', 'rancher', 'ldap', 'sso', 'openid'];
+    protected $compatibility = ['helm_chart', 'rancher'];
 
     protected $helm_chart = CiviCRMStandaloneChart::class;
 
+    /**
+     * The chart creates the admin with `civicrm-username`, so that is the local admin.
+     */
+    public function adminUsername(AppInstance $app_instance): string
+    {
+        return Application::instance($app_instance)->configuration('civicrm-username') ?: 'admin';
+    }
+
     protected $recommendations = [
-        'image_repo' => 'images/civicrm-standalone',
-        'image_version' => '6.14.0',
+        'image_repo' => 'civicrm/civicrm',
+        'image_version' => '6.21.2',
         'image_registry' => 'docker.io',
-        'helm_chart_repo' => 'repo.kumuli.dev',
-        'helm_chart_name' => 'civicrm-standalone',
-        'helm_chart_version' => '0.4.0',
+        // The HelmForge generic chart, as for GenericAppProfile (see CiviCRMStandaloneChart)
+        'helm_chart_repo' => 'https://repo.helmforge.dev',
+        'helm_chart_name' => 'generic',
+        'helm_chart_version' => '3.2.4',
     ];
 
     protected $role_groups = [
@@ -50,35 +61,14 @@ class CiviCRMStandaloneProfile extends AppProfile
     ];
 
     /**
-     * The volume that holds the files. Its MariaDB's and Redis's have no volume settings of ours.
+     * The volume that holds the files, the site's settings among them: on until the plan says otherwise,
+     * as a site that loses them on a restart is not installed any more.
      */
     protected $volumes = [
-        'data' => ['label' => 'admin.volumes.data', 'size' => 'quota', 'claim' => true, 'enabled' => false, 'storage_class' => '', 'access_mode' => 'ReadWriteOnce'],
+        'data' => ['label' => 'admin.volumes.data', 'size' => 'quota', 'claim' => true, 'enabled' => true, 'storage_class' => '', 'access_mode' => 'ReadWriteOnce'],
     ];
 
     protected $configurations = [
-        'redis' => [
-            'name' => 'redis',
-            'type' => 'yaml',
-            'persistent' => true,
-            'default' => [
-                'enabled' => true,
-                'replica' => [
-                    'replicaCount' => 1,
-                    'persistence' => [
-                        'enabled' => false,
-                        'storageClass' => 'longhorn',
-                    ],
-                ],
-                'master' => [
-                    'persistence' => [
-                        'enabled' => false,
-                        'storageClass' => 'longhorn',
-                    ],
-                ],
-            ],
-            'validations' => 'nullable|array',
-        ],
         'replicaCount' => [
             'name' => 'replicaCount',
             'type' => 'int',
@@ -114,54 +104,12 @@ class CiviCRMStandaloneProfile extends AppProfile
             'persistent' => false,
             'validations' => '',
         ],
-        'updateStrategy-type' => [
-            'name' => 'updateStrategy-type',
-            'type' => 'string',
-            'default' => 'RollingUpdate',
-            'persistent' => false,
-            'validations' => 'in:RollingUpdate,Recreate',
-        ],
         'image-pullPolicy' => [
             'name' => 'image-pullPolicy',
             'type' => 'string',
             'default' => 'IfNotPresent',
             'persistent' => false,
             'validations' => 'in:IfNotPresent,Always,Never',
-        ],
-        'hpa-cputhreshold' => [
-            'name' => 'hpa-cputhreshold',
-            'type' => 'int',
-            'default' => 60,
-            'persistent' => false,
-            'validations' => 'nullable|integer',
-        ],
-        'hpa-enabled' => [
-            'name' => 'hpa-enabled',
-            'type' => 'bool',
-            'default' => false,
-            'persistent' => false,
-            'validations' => 'boolean',
-        ],
-        'hpa-maxPods' => [
-            'name' => 'hpa-maxPods',
-            'type' => 'int',
-            'default' => 10,
-            'persistent' => false,
-            'validations' => 'nullable|integer',
-        ],
-        'hpa-minPods' => [
-            'name' => 'hpa-minPods',
-            'type' => 'int',
-            'default' => 1,
-            'persistent' => false,
-            'validations' => 'nullable|integer',
-        ],
-        'externalDatabase-enabled' => [
-            'name' => 'externalDatabase-enabled',
-            'type' => 'bool',
-            'default' => false,
-            'persistent' => false,
-            'validations' => 'boolean',
         ],
         'civicrm-username' => [
             'name' => 'civicrm-username',
@@ -170,75 +118,15 @@ class CiviCRMStandaloneProfile extends AppProfile
             'persistent' => true,
             'validations' => 'nullable|string',
         ],
-        'civicrm-email' => [
-            'name' => 'civicrm-email',
-            'type' => 'string',
-            'default' => '',
-            'persistent' => true,
-            'validations' => 'nullable|string',
-        ],
-        'civicrm-mail-domain' => [
-            'name' => 'civicrm-mail-domain',
-            'type' => 'string',
-            'default' => '',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
-        'civicrm-mail-enabled' => [
-            'name' => 'civicrm-mail-enabled',
+        // The image doesn't install CiviCRM itself. On, a pod runs the image's installer first (once:
+        // it leaves a site that is installed alone), with the admin below. Off, CiviCRM is installed
+        // in the browser, or by whoever restores a site onto the volume.
+        'install-enabled' => [
+            'name' => 'install-enabled',
             'type' => 'bool',
             'default' => false,
             'persistent' => false,
             'validations' => 'boolean',
-        ],
-        'civicrm-mail-fromAddress' => [
-            'name' => 'civicrm-mail-fromAddress',
-            'type' => 'string',
-            'default' => '',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
-        'civicrm-mail-smtp-authtype' => [
-            'name' => 'civicrm-mail-smtp-authtype',
-            'type' => 'string',
-            'default' => 'PLAIN',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
-        'civicrm-mail-smtp-host' => [
-            'name' => 'civicrm-mail-smtp-host',
-            'type' => 'string',
-            'default' => '',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
-        'civicrm-mail-smtp-name' => [
-            'name' => 'civicrm-mail-smtp-name',
-            'type' => 'string',
-            'default' => '',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
-        'civicrm-mail-smtp-password' => [
-            'name' => 'civicrm-mail-smtp-password',
-            'type' => 'password',
-            'default' => '',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
-        'civicrm-mail-smtp-port' => [
-            'name' => 'civicrm-mail-smtp-port',
-            'type' => 'int',
-            'default' => 465,
-            'persistent' => false,
-            'validations' => 'nullable|integer',
-        ],
-        'civicrm-mail-smtp-secure' => [
-            'name' => 'civicrm-mail-smtp-secure',
-            'type' => 'string',
-            'default' => 'ssl',
-            'persistent' => false,
-            'validations' => 'nullable|string',
         ],
         'ingress-enabled' => [
             'name' => 'ingress-enabled',
@@ -254,6 +142,13 @@ class CiviCRMStandaloneProfile extends AppProfile
             'persistent' => false,
             'validations' => 'boolean',
         ],
+        'ingress-className' => [
+            'name' => 'ingress-className',
+            'type' => 'string',
+            'default' => 'traefik',
+            'persistent' => false,
+            'validations' => 'nullable|string',
+        ],
         'ingress-annotations' => [
             'name' => 'ingress-annotations',
             'type' => 'yaml',
@@ -266,139 +161,12 @@ class CiviCRMStandaloneProfile extends AppProfile
                 'traefik.ingress.kubernetes.io/router.middlewares' => 'https-redirect@kubernetescrd',
             ],
         ],
-        'mariadb' => [
-            'name' => 'mariadb',
-            'type' => 'yaml',
-            'persistent' => true,
-            'validations' => 'array',
-            'default' => [
-                'enabled' => false,
-                'auth' => [
-                    'rootPassword' => '',
-                    'database' => 'civicrm',
-                    'username' => 'civicrm',
-                    'password' => 'civicrmPassword',
-                ],
-            ],
-        ],
-        'civicrm-extensions' => [
-            'name' => 'civicrm-extensions',
-            'type' => 'string',
-            'default' => '',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
         'civicrm-php-memory-limit' => [
             'name' => 'civicrm-php-memory-limit',
             'type' => 'string',
             'default' => '512M',
             'persistent' => false,
             'validations' => 'required|string',
-        ],
-        'civicrm-php-upload-limit' => [
-            'name' => 'civicrm-php-upload-limit',
-            'type' => 'string',
-            'default' => '1G',
-            'persistent' => false,
-            'validations' => 'required|string',
-        ],
-        'civicrm-php-opcache-memory-consumption' => [
-            'name' => 'civicrm-php-opcache-memory-consumption',
-            'type' => 'int',
-            'default' => '128',
-            'persistent' => false,
-            'validations' => 'required|integer',
-        ],
-        'cronjob-enabled' => [
-            'name' => 'cronjob-enabled',
-            'type' => 'bool',
-            'default' => false,
-            'persistent' => false,
-            'validations' => 'required|boolean',
-        ],
-        'cronjob-image' => [
-            'name' => 'cronjob-image',
-            'type' => 'string',
-            'default' => 'example.com/docker/civicrm-cronjob:1.0',
-            'persistent' => false,
-            'validations' => 'required|string',
-        ],
-        'cronjob-resources-requests-cpu' => [
-            'name' => 'cronjob-resources-requests-cpu',
-            'type' => 'string',
-            'default' => '200m',
-            'persistent' => false,
-            'validations' => 'required|string',
-        ],
-        'cronjob-resources-requests-memory' => [
-            'name' => 'cronjob-resources-requests-memory',
-            'type' => 'string',
-            'default' => '200Mi',
-            'persistent' => false,
-            'validations' => 'required|string',
-        ],
-        'cronjob-resources-limits-cpu' => [
-            'name' => 'cronjob-resources-limits-cpu',
-            'type' => 'string',
-            'default' => '400m',
-            'persistent' => false,
-            'validations' => 'required|string',
-        ],
-        'cronjob-resources-limits-memory' => [
-            'name' => 'cronjob-resources-limits-memory',
-            'type' => 'string',
-            'default' => '500Mi',
-            'persistent' => false,
-            'validations' => 'required|string',
-        ],
-        'sample-data' => [
-            'name' => 'sample-data',
-            'type' => 'bool',
-            'default' => false,
-            'persistent' => false,
-            'validations' => 'required|boolean',
-        ],
-        'enable-sso' => [
-            'name' => 'enable-sso',
-            'type' => 'bool',
-            'default' => false,
-            'persistent' => false,
-            'validations' => 'nullable|boolean',
-        ],
-        'oidc-mode' => [
-            'name' => 'oidc-mode',
-            'type' => 'string',
-            'default' => 'optional',
-            'persistent' => false,
-            'validations' => 'nullable|in:disabled,optional,required',
-        ],
-        'oidc-auto-provision' => [
-            'name' => 'oidc-auto-provision',
-            'type' => 'bool',
-            'default' => true,
-            'persistent' => false,
-            'validations' => 'nullable|boolean',
-        ],
-        'oidc-username-claim' => [
-            'name' => 'oidc-username-claim',
-            'type' => 'string',
-            'default' => 'preferred_username',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
-        'oidc-email-claim' => [
-            'name' => 'oidc-email-claim',
-            'type' => 'string',
-            'default' => 'email',
-            'persistent' => false,
-            'validations' => 'nullable|string',
-        ],
-        'oidc-default-roles' => [
-            'name' => 'oidc-default-roles',
-            'type' => 'string',
-            'default' => 'staff',
-            'persistent' => false,
-            'validations' => 'nullable|string',
         ],
     ];
 }

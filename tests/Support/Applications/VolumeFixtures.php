@@ -40,9 +40,9 @@ class VolumeFixtures
             'image_repo_name' => 'bitnami/wordpress', 'image_registry' => 'docker.io',
         ],
         'civicrm-standalone' => [
-            'chart_name' => 'civicrm-standalone', 'chart_version' => '1.0.0',
-            'helm_repo_name' => 'https://repo.example.test',
-            'image_repo_name' => 'library/civicrm', 'image_registry' => 'docker.io',
+            'chart_name' => 'generic', 'chart_version' => '3.2.4',
+            'helm_repo_name' => 'https://repo.helmforge.dev',
+            'image_repo_name' => 'civicrm/civicrm', 'image_registry' => 'docker.io',
         ],
         'generic' => [
             'chart_name' => 'generic', 'chart_version' => '3.1.5',
