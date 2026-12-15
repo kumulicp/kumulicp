@@ -121,7 +121,7 @@ final class PredefinedValues
 
         // `{{url}}` is the text `{url}`; the double braces of a name that is not a token are not touched
         return preg_replace_callback("/\{\{({$name})\}\}|\{({$name})\}/", function (array $match) use ($allowed, $definitions, $with) {
-            if (($match[1] ?? '') !== '' && $allowed($match[1])) {
+            if ($match[1] !== '' && $allowed($match[1])) {
                 return '{'.$match[1].'}';
             }
 
