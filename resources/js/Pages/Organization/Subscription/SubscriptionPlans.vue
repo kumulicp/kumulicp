@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import BillingSyncNotice from '@/components/BillingSyncNotice.vue'
+import OrganizationFilterControl from '@/components/OrganizationFilterControl.vue'
 import PricingCard from '@/components/cards/PricingCard.vue'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
@@ -21,10 +22,15 @@ import { useForm } from '@inertiajs/vue3'
           :title="$t('organization.subscription.plansTitle')"
           :subtitle="$t('organization.subscription.plansDescription')"
           icon="workspace_premium"
-        />
+        >
+          <template #actions>
+            <organization-filter-control :selected="organization_filter" />
+          </template>
+        </settings-header>
 
         <va-card-content>
           <settings-section
+            v-if="show_organization"
             stacked
             icon="business"
             :title="organization.name"
@@ -109,6 +115,8 @@ export default {
   layout: (h, page) => h(AppLayout, [page]),
   props: {
     organization: Object,
+    show_organization: Boolean,
+    organization_filter: Number,
     plans: Object,
     prices: Object,
     suborgs: Object
