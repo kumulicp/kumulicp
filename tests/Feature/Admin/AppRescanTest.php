@@ -28,7 +28,7 @@ beforeEach(function () {
 });
 
 it('adds the apps of the registered profiles that are missing, and says how many', function () {
-    Application::whereIn('slug', ['nextcloud', 'wordpress'])->delete();
+    Application::whereIn('slug', ['nextcloud', 'civicrm-standalone'])->delete();
     $untouched = Application::factory()->create(['slug' => 'my-own-app', 'name' => 'Mine']);
 
     $this->actingAs($this->admin)->post('/admin/apps/rescan')
@@ -36,8 +36,8 @@ it('adds the apps of the registered profiles that are missing, and says how many
         ->assertSessionHas('success');
 
     expect(Application::where('slug', 'nextcloud')->exists())->toBeTrue()
-        ->and(Application::where('slug', 'wordpress')->exists())->toBeTrue()
-        ->and(Application::where('slug', 'wordpress')->count())->toBe(1)
+        ->and(Application::where('slug', 'civicrm-standalone')->exists())->toBeTrue()
+        ->and(Application::where('slug', 'civicrm-standalone')->count())->toBe(1)
         ->and($untouched->fresh()->name)->toBe('Mine');
 });
 

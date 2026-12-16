@@ -17,6 +17,7 @@ use App\Organization;
 use App\OrgSubdomain;
 use App\Server;
 use App\Support\Facades\Action;
+use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\VersionTesting\VersionFingerprint;
 use App\Task;
 use App\User;
@@ -24,6 +25,7 @@ use App\VersionTestRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Mockery;
+use Tests\Support\Applications\WordpressFixtureProfile;
 use Tests\Support\TestSupports;
 use Tests\TestCase;
 
@@ -920,6 +922,8 @@ class SharedAppsTest extends TestCase
         $this->sharedOrganization();
         $sharable = Application::where('slug', 'demo_app')->firstOrFail();
         // WordPress's profile doesn't declare it as shareable
+        // Core installs WordPress through the generic chart, which can be shared; this is the profile that can't
+        ApplicationFacade::register(new WordpressFixtureProfile);
         $wordpress = Application::factory()->create(['slug' => 'wordpress', 'name' => 'WordPress']);
 
         $this->actingAs($admin)->get('/admin/service/shared-apps')->assertInertia(fn ($page) => $page
@@ -931,6 +935,8 @@ class SharedAppsTest extends TestCase
     {
         $admin = $this->adminUser();
         $this->sharedOrganization();
+        // Core installs WordPress through the generic chart, which can be shared; this is the profile that can't
+        ApplicationFacade::register(new WordpressFixtureProfile);
         $wordpress = Application::factory()->create(['slug' => 'wordpress', 'name' => 'WordPress']);
 
         $this->actingAs($admin)->post('/admin/service/shared-apps', [

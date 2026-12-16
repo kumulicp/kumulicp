@@ -60,17 +60,17 @@ it('creates the apps of the built-in profiles so there is something to offer', f
 
     $this->artisan('upgrade')->assertSuccessful();
 
-    expect(Application::where('slug', 'wordpress')->exists())->toBeTrue();
+    expect(Application::where('slug', 'civicrm-standalone')->exists())->toBeTrue();
     expect(Application::where('slug', 'nextcloud')->exists())->toBeTrue();
 });
 
 it('leaves an app that already exists as the admin has it', function () {
     $this->artisan('upgrade')->assertSuccessful();
 
-    Application::where('slug', 'wordpress')->update(['short_description' => 'Edited by an admin']);
+    Application::where('slug', 'civicrm-standalone')->update(['short_description' => 'Edited by an admin']);
 
     $this->artisan('upgrade')->assertSuccessful();
 
-    expect(Application::where('slug', 'wordpress')->count())->toBe(1);
-    expect(Application::where('slug', 'wordpress')->value('short_description'))->toBe('Edited by an admin');
+    expect(Application::where('slug', 'civicrm-standalone')->count())->toBe(1);
+    expect(Application::where('slug', 'civicrm-standalone')->value('short_description'))->toBe('Edited by an admin');
 });

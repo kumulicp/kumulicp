@@ -4,11 +4,13 @@ use App\AppInstance;
 use App\Application;
 use App\AppPlan;
 use App\Organization;
+use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\Facades\Settings;
 use App\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Applications\DemoAppProfile;
+use Tests\Support\Applications\WordpressFixtureProfile;
 use Tests\Support\TestSupports;
 
 beforeEach(function () {
@@ -331,7 +333,8 @@ it('rejects an unknown server type when creating a plan', function () {
 });
 
 it('does not let an app that can\'t be shared create a shared plan', function () {
-    // WordPress's profile doesn't declare it as shareable
+    // WordPress's profile doesn't declare it as shareable (core installs it through the generic chart, which is)
+    ApplicationFacade::register(new WordpressFixtureProfile);
     $app = Application::factory()->create(['slug' => 'wordpress', 'name' => 'WordPress']);
     $shared = sharedDemoApp($this->demoApp);
 
