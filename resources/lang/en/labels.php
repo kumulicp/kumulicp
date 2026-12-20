@@ -44,6 +44,8 @@ return [
     'user' => 'User',
     'users' => 'Users',
     'groups' => 'Groups',
+    'reports' => 'Reports',
+    'user_permissions' => 'User permissions',
     'email_accounts' => 'Email Accounts',
     'billing' => 'Billing',
     'summary' => 'Summary',

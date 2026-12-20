@@ -264,6 +264,13 @@ return [
             'action' => 'Add a server',
         ],
     ],
+    'reports' => [
+        'user_permissions' => [
+            'control_panel' => 'Control Panel',
+            'control_panel_access' => 'Access',
+            'control_panel_admin' => 'Admin',
+        ],
+    ],
     'getting_started' => [
         'servers' => [
             'label' => 'Add a server',

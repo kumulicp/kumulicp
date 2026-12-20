@@ -3,6 +3,7 @@
 namespace App\Integrations\AccountManagers\Ldap;
 
 use App\AppInstance;
+use App\AppRole;
 use App\Ldap\Actions\Dn;
 use App\Ldap\LdapSupport;
 use App\Ldap\Models\Group;
@@ -175,6 +176,48 @@ class Users
         }
 
         return $members;
+    }
+
+    /**
+     * Who holds which roles on an app instance, read from the instance's role groups in one go: the
+     * groups are listed once and each one's members come from its own `member` values, so nothing is
+     * looked up per user.
+     *
+     * @return array<string, array<int, AppRole>> The roles of each user with any, by lowercase username
+     */
+    public function appRoleAssignments(AppInstance $app_instance): array
+    {
+        $role_app = LdapSupport::roleGroupApp($app_instance);
+        $container = Group::find(Dn::create($app_instance->organization, 'applications', $role_app->name));
+
+        if (! $container instanceof Group) {
+            return [];
+        }
+
+        $assignments = [];
+
+        foreach ($container->descendants()->get() as $group) {
+            // The app's own entry has no role in its name
+            $role = $group->roleName() ? $group->appRole() : null;
+
+            // A shared app's groups sit together, whichever of its apps a role is of
+            if (! $role || $role->application_id !== $app_instance->application_id) {
+                continue;
+            }
+
+            foreach ((array) $group->getAttribute('member') as $member_dn) {
+                $dn = Dn::split($member_dn);
+
+                // Groups can be members too: only people count
+                if (($dn['ou'][0] ?? null) !== 'users' || ! isset($dn['cn'][0])) {
+                    continue;
+                }
+
+                $assignments[strtolower($dn['cn'][0])][] = $role;
+            }
+        }
+
+        return $assignments;
     }
 
     public function appStandardUsers(AppInstance $app_instance)

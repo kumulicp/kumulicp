@@ -564,6 +564,11 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
         Route::post('retrieve', 'Account\Users@retrieve')->name('user.retrieve');
     });
 
+    Route::prefix('reports')->group(function () {
+        Route::redirect('', '/reports/user-permissions');
+        Route::get('user-permissions', 'Account\Reports\UserPermissions@index')->name('reports.user-permissions');
+    });
+
     Route::prefix('notifications')->group(function () {
         Route::get('', 'Account\Notifications@index')->name('notifications.index');
         Route::delete('', 'Account\Notifications@destroy')->name('notifications.destroy');

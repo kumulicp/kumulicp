@@ -3,6 +3,7 @@
 namespace App\Integrations\AccountManagers\Database;
 
 use App\AppInstance;
+use App\AppRole;
 use App\Support\Billing\InvoiceDelivery;
 use App\Support\Billing\InvoiceNotifier;
 use App\Support\Facades\Organization;
@@ -116,6 +117,16 @@ class Users
     public function appUsers(AppInstance $app_instance)
     {
         return collect();
+    }
+
+    /**
+     * Apps have no roles of their own to give with this driver, so nobody holds any.
+     *
+     * @return array<string, array<int, AppRole>>
+     */
+    public function appRoleAssignments(AppInstance $app_instance): array
+    {
+        return [];
     }
 
     public function appStandardUsers(AppInstance $app_instance)

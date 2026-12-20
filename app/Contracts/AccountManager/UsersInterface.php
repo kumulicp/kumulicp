@@ -3,6 +3,7 @@
 namespace App\Contracts\AccountManager;
 
 use App\AppInstance;
+use App\AppRole;
 use App\Support\Billing\InvoiceDelivery;
 use App\User;
 
@@ -23,6 +24,13 @@ interface UsersInterface
     public function basicUsers();
 
     public function appUsers(AppInstance $app_instance);
+
+    /**
+     * Who holds which roles on an app instance, in one lookup however many users there are.
+     *
+     * @return array<string, array<int, AppRole>> The roles of each user with any, by lowercase username
+     */
+    public function appRoleAssignments(AppInstance $app_instance): array;
 
     public function appStandardUsers(AppInstance $app_instance);
 

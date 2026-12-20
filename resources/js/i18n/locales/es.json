@@ -2251,6 +2251,17 @@
       "userDowngradedToMinimal": "Usuario degradado a acceso mínimo",
       "userDisabled": "Usuario deshabilitado",
       "userEnabledTo": "Usuario habilitado a {type}"
+    },
+    "reports": {
+      "userPermissions": {
+        "title": "Permisos de Usuarios",
+        "user": "Usuario",
+        "app": "Aplicación",
+        "allApps": "Todas las aplicaciones",
+        "allAccessTypes": "Todos los tipos de acceso",
+        "clearFilters": "Quitar filtros",
+        "noMatches": "Ningún usuario coincide con estos filtros."
+      }
     }
   },
   "nothing": "Nada",

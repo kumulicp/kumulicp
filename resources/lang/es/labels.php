@@ -44,6 +44,8 @@ return [
     'user' => 'Usuario',
     'users' => 'Usuarios',
     'groups' => 'Grupos',
+    'reports' => 'Informes',
+    'user_permissions' => 'Permisos de usuarios',
     'email_accounts' => 'Cuentas de correo',
     'billing' => 'Facturación',
     'summary' => 'Resumen',

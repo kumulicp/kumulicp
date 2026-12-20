@@ -2249,6 +2249,17 @@
       "userDowngradedToMinimal": "User downgraded to minimal access",
       "userDisabled": "User disabled",
       "userEnabledTo": "User enabled to {type}"
+    },
+    "reports": {
+      "userPermissions": {
+        "title": "User Permissions",
+        "user": "User",
+        "app": "App",
+        "allApps": "All apps",
+        "allAccessTypes": "All access types",
+        "clearFilters": "Clear filters",
+        "noMatches": "No users match these filters."
+      }
     }
   },
   "nothing": "Nothing",

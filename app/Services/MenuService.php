@@ -273,6 +273,24 @@ class MenuService
                 'external' => false,
                 'order' => 650,
             ],
+            'reports' => [
+                'name' => __('labels.reports'),
+                'url' => '/reports',
+                'icon' => 'fa-chart-bar',
+                'perm' => $organization_status != 'new',
+                'external' => false,
+                'order' => 675,
+                'submenu' => [
+                    [
+                        'name' => __('labels.user_permissions'),
+                        'url' => '/reports/user-permissions',
+                        'icon' => 'fa-user-shield',
+                        'perm' => true,
+                        'external' => false,
+                        'order' => 100,
+                    ],
+                ],
+            ],
             'settings' => [
                 'name' => __('labels.settings'),
                 'url' => '/settings',

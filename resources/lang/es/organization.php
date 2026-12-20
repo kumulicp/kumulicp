@@ -261,6 +261,13 @@ return [
             'action' => 'Añadir un servidor',
         ],
     ],
+    'reports' => [
+        'user_permissions' => [
+            'control_panel' => 'Panel de Control',
+            'control_panel_access' => 'Acceso',
+            'control_panel_admin' => 'Administrador',
+        ],
+    ],
     'getting_started' => [
         'servers' => [
             'label' => 'Añade un servidor',
