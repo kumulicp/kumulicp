@@ -1,11 +1,14 @@
 <?php
 
 use App\AppInstance;
+use App\AppPlan;
 use App\AppRole;
 use App\AppVersionImage;
 use App\DefinitionChange;
 use App\Organization;
+use App\OrganizationUpdateState;
 use App\Updates\AspectRegistry;
+use App\Updates\OrganizationDrift;
 use App\Updates\PendingUpdates;
 use App\Updates\UpdateDrift;
 use App\UpdateState;
@@ -259,6 +262,48 @@ it('does not tick a step for what has not changed', function () {
         ->assertInertia(fn ($page) => $page
             ->where('updates', [])
             ->where('update_steps', fn ($steps) => collect($steps)->every(fn ($step) => $step['out_of_date'] === false)));
+});
+
+it('shows an edit to an app plan as an update the subscription of its organizations needs', function () {
+    $instance = updatesInstance();
+    $organization = $instance->organization;
+    app(OrganizationDrift::class)->baseline($organization);
+    DefinitionChange::query()->delete();
+
+    editPlan($instance->plan, 5);
+
+    $change = DefinitionChange::sole();
+    $state = OrganizationUpdateState::drifted()->where('organization_id', $organization->id)->get();
+    expect($change->subject_type)->toBe(AppPlan::class)
+        ->and($state->pluck('aspect')->all())->toContain('access')
+        ->and($state->first()->definition_change_id)->toBe($change->id);
+
+    $this->actingAs(updatesAdmin());
+
+    $this->get('/admin/server/updates')->assertInertia(fn ($page) => $page
+        ->where('subscriptions.total', 1)
+        ->where('subscriptions.items.0.id', $organization->id)
+        ->where('subscriptions.items.0.aspects.0.change.id', $change->id));
+
+    $this->get('/admin/organizations')->assertInertia(fn ($page) => $page
+        ->where('organizations', fn ($organizations) => collect($organizations)->firstWhere('id', $organization->id)['subscription_out_of_date'] === true));
+
+    $this->get("/admin/organizations/{$organization->id}")->assertInertia(fn ($page) => $page
+        ->where('subscription_updates', fn ($updates) => collect($updates)->pluck('key')->contains('access')));
+});
+
+it('leaves the subscription of an organization alone when only the name of an app plan was edited', function () {
+    $instance = updatesInstance();
+    $organization = $instance->organization;
+    app(OrganizationDrift::class)->baseline($organization);
+    DefinitionChange::query()->delete();
+
+    $plan = $instance->plan;
+    $plan->name = 'Renamed';
+    $plan->save();
+
+    expect(DefinitionChange::count())->toBe(0)
+        ->and(OrganizationUpdateState::drifted()->where('organization_id', $organization->id)->exists())->toBeFalse();
 });
 
 it('tells the admin who edits a role how many instances use it', function () {

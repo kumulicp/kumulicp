@@ -2,6 +2,7 @@
 
 use App\Actions\Organizations\SubscriptionUpdate;
 use App\AppPlan;
+use App\AppRole;
 use App\Console\Calls\ScanUpdateDrift;
 use App\DefinitionChange;
 use App\Jobs\Updates\ScanOrganizationsForDrift;
@@ -174,8 +175,10 @@ it('looks only at the organizations on the plan that was edited', function () {
 
     expect($resolver->organizations(Plan::class, $organization->plan_id)->pluck('id')->all())->toContain($organization->id)
         ->and($resolver->organizations(Plan::class, $other->id)->exists())->toBeFalse()
-        // an app's plans are about its instances
-        ->and($resolver->organizations(AppPlan::class, 1))->toBeNull();
+        // an app's plan is part of the subscription of the organizations with an instance on it, and of nobody else's
+        ->and($resolver->organizations(AppPlan::class, 999999)->exists())->toBeFalse()
+        // what only app instances depend on has no organizations to look at
+        ->and($resolver->organizations(AppRole::class, 1))->toBeNull();
 });
 
 it('forgets what is out of date when the edit is undone', function () {

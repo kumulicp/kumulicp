@@ -99,16 +99,21 @@ class ImpactResolver
     }
 
     /**
-     * The organizations that depend on the definition: the ones on an organization
-     * plan. Null for a definition that only app instances depend on.
+     * The organizations whose subscription depends on the definition: the ones on
+     * an organization plan, and the ones with an app instance on an app plan (what
+     * the plan charges and gives is part of their subscription). Null for a
+     * definition that only app instances depend on.
      *
      * @param  class-string  $subject_type
      * @return Builder<Organization>|null
      */
     public function organizations(string $subject_type, int $subject_id): ?Builder
     {
-        return $subject_type === Plan::class
-            ? app(OrganizationDrift::class)->scannable()->where('plan_id', $subject_id)
-            : null;
+        return match ($subject_type) {
+            Plan::class => app(OrganizationDrift::class)->scannable()->where('plan_id', $subject_id),
+            AppPlan::class => app(OrganizationDrift::class)->scannable()
+                ->whereIn('organizations.id', AppInstance::where('plan_id', $subject_id)->select('organization_id')),
+            default => null,
+        };
     }
 }
