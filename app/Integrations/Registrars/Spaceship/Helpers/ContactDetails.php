@@ -75,7 +75,7 @@ class ContactDetails
 
     private static function clean(?string $value, string $allowed): string
     {
-        return trim(preg_replace("/[^$allowed]/", '', Str::ascii((string) $value)));
+        return trim(preg_replace("~[^$allowed]~", '', Str::ascii((string) $value)));
     }
 
     private static function build(array $contact): array

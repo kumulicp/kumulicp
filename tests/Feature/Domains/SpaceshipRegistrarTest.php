@@ -81,6 +81,7 @@ function spaceshipDomain(array $attributes = []): OrgDomain
         'tld_id' => test()->tld->id,
         'first_name' => 'Zoë',
         'last_name' => "O'Brien",
+        'address_1' => '4/12 Rue Saint-André',
         'city' => 'Montréal',
         'country' => 'CA',
         'country_phone_code' => '+1',
@@ -113,6 +114,7 @@ it('registers a domain once Spaceship says the operation succeeded', function ()
     // Plain ASCII, and the phone the way Spaceship wants it
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/v1/contacts')
         && $request['firstName'] === 'Zoe'
+        && $request['address1'] === '4/12 Rue Saint-Andre'
         && $request['city'] === 'Montreal'
         && $request['phone'] === '+1.6045550100');
     Http::assertSent(fn (Request $request) => $request->method() === 'POST'
