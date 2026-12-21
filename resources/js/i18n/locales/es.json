@@ -1309,7 +1309,9 @@
       "time": "Hora",
       "addDiscountCode": "Agregar Código de Descuento",
       "editDiscountCode": "Editar Código de Descuento",
-      "discountCodeDescription": "El código de descuento se aplica a toda la suscripción de {name}. Déjalo vacío para quitar el descuento actual."
+      "discountCodeDescription": "El código de descuento se aplica a toda la suscripción de {name}. Déjalo vacío para quitar el descuento actual.",
+      "forceUpdateSubscription": "Forzar Actualización de la Suscripción",
+      "confirmForceUpdateSubscription": "¿Actualizar ahora la suscripción de {name}, aunque no se sepa que algo haya cambiado? Se le indica al proveedor de facturación lo que se debe facturar a {name} y se actualizan los grupos de sus aplicaciones."
     },
     "tasks": {
       "taskCount": "{n} tarea | {n} tareas",

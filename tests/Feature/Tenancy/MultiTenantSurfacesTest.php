@@ -75,6 +75,7 @@ it('closes the subscription and lifecycle actions of the organization in single 
     $this->post('/admin/organizations/1/schedule_deletion', ['now' => true, 'reason' => 'custom', 'reason_note' => 'x'])->assertNotFound();
     $this->post('/admin/organizations/1/change_plan', ['plan_id' => 1])->assertNotFound();
     $this->post('/admin/organizations/1/update_subscription')->assertNotFound();
+    $this->post('/admin/organizations/1/force_update_subscription')->assertNotFound();
     $this->get('/admin/organizations/1/deactivate')->assertNotFound();
     $this->get('/admin/organizations/1/remove')->assertNotFound();
 

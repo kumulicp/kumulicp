@@ -87,6 +87,9 @@ import SettingsSection from '@/components/SettingsSection.vue'
           <va-button v-if="subscription_stats.length > 0" preset="secondary" icon="sell" id="discountCodeButton" @click="openDiscountCode">
             {{ base_plan.discount_id ? $t('admin.organizations.editDiscountCode') : $t('admin.organizations.addDiscountCode') }}
           </va-button>
+          <va-button preset="secondary" icon="sync" id="forceUpdateSubscription" :loading="forcingUpdate" @click="forceUpdateSubscription">
+            {{ $t('admin.organizations.forceUpdateSubscription') }}
+          </va-button>
         </template>
         <div v-for="(item, index) in subscription_stats" :key="index" class="subscription-stats">
           <div>
@@ -298,6 +301,7 @@ export default {
         discount_code: this.base_plan.discount_id
       }),
       destroy: useForm({}),
+      forcingUpdate: false,
       showChangePlan: false,
       showDiscountCode: false,
       showDeactivate: false,
@@ -331,6 +335,18 @@ export default {
   methods: {
     updateSubscription () {
       router.post('/admin/server/updates/subscriptions/apply', { organization_ids: [this.organization.id] }, { preserveScroll: true })
+    },
+    // For when something is out of step that nothing noticed: it does all of the update, changed or not
+    forceUpdateSubscription () {
+      if (!window.confirm(this.$t('admin.organizations.confirmForceUpdateSubscription', { name: this.organization.name }))) {
+        return
+      }
+
+      router.post('/admin/organizations/' + this.organization.id + '/force_update_subscription', {}, {
+        preserveScroll: true,
+        onStart: () => { this.forcingUpdate = true },
+        onFinish: () => { this.forcingUpdate = false }
+      })
     },
     openDiscountCode () {
       this.subscription.reset()

@@ -50,7 +50,13 @@ class SubscriptionUpdate extends Action
 
     public $subscription;
 
-    public function __construct(Organization $organization, SubscriptionService $subscription, bool $forceBilling = false)
+    /**
+     * @param  bool  $forceBilling  Tell the billing provider even though nothing changed that the snapshot shows
+     * @param  bool  $force  Do all of it as if nothing had been done before: the billing provider and the groups
+     *                       of the apps, whatever the snapshot says. For a manual update by an admin, when
+     *                       something went out of step that isn't known to have changed.
+     */
+    public function __construct(Organization $organization, SubscriptionService $subscription, bool $forceBilling = false, bool $force = false)
     {
         $this->organization = $organization;
         $this->subscription = $subscription;
@@ -59,7 +65,7 @@ class SubscriptionUpdate extends Action
         // is stored (an unserialize() of database contents breaks across deploys
         // and is an object-injection risk). The timestamp keeps successive
         // updates from being collapsed into one by Action::dedupKey().
-        $this->setCustomValues(['requested_at' => now()->toIso8601String(), 'force_billing' => $forceBilling]);
+        $this->setCustomValues(['requested_at' => now()->toIso8601String(), 'force_billing' => $forceBilling, 'force' => $force]);
         $this->description = __('actions.updating_subscription');
     }
 
@@ -73,7 +79,9 @@ class SubscriptionUpdate extends Action
 
         OrganizationFacade::setOrganization($task->organization);
 
-        $previous = app(OrganizationDrift::class)->previous($organization);
+        // Forced, nothing is known of what was done before, so all of it is: with nothing to
+        // compare with, billing and access both count as changed (and no plan change is announced)
+        $previous = Arr::get($task->custom_values, 'force') ? null : app(OrganizationDrift::class)->previous($organization);
         $current = SubscriptionSnapshot::capture($subscription);
 
         $billing_changed = (bool) Arr::get($task->custom_values, 'force_billing') || $current->billingChanged($previous);
@@ -140,6 +148,7 @@ class SubscriptionUpdate extends Action
             $task->organization,
             new SubscriptionService($task->organization),
             (bool) Arr::get($task->custom_values, 'force_billing'),
+            (bool) Arr::get($task->custom_values, 'force'),
         );
     }
 
