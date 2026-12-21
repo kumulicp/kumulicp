@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\DomainRegistrationException;
 use App\Http\Controllers\Controller;
-use App\Integrations\Registrars\Spaceship\Interfaces\PricingInterface;
+use App\Integrations\Registrars\Spaceship\API\Pricing;
+use App\Integrations\Registrars\Spaceship\Interfaces\RegistrarInterface as SpaceshipRegistrar;
 use App\Support\Facades\Domain;
 use App\Tld;
 use Illuminate\Http\Request;
@@ -12,9 +14,6 @@ use Illuminate\Validation\Rule;
 
 class Tlds extends Controller
 {
-    // The yearly prices an administrator sets for a registrar with no price API
-    private const PRICES = ['register', 'renew', 'transfer', 'restore'];
-
     public function index()
     {
         $tlds = Tld::paginate(20);
@@ -49,10 +48,11 @@ class Tlds extends Controller
     {
         $organization = auth()->user()->organization;
         $registrar = Domain::registrar(config('domains.default')); // TODO: Need default registrar setting
-        $tlds = $registrar->tldList();
 
-        if (! $tlds) {
-            return redirect('/admin/service/domains/tlds')->with('error', __('admin.domains.tlds.no_list'));
+        try {
+            $tlds = $registrar->tldList();
+        } catch (DomainRegistrationException $e) {
+            return redirect('/admin/service/domains/tlds')->with('error', $e->getMessage());
         }
 
         foreach ($tlds as $tld) {
@@ -114,7 +114,6 @@ class Tlds extends Controller
                 'standard_price' => $tld->standard_price,
                 'registration_allowed' => ! $tld->registration_disabled,
                 'registrar' => $tld->default_driver,
-                'prices' => collect(self::PRICES)->mapWithKeys(fn ($price) => [$price => $tld->manual_prices[$price] ?? null]),
             ],
             'breadcrumbs' => [
                 [
@@ -138,8 +137,6 @@ class Tlds extends Controller
             'standard_price' => 'required|numeric|decimal:0,2',
             'registration_allowed' => 'required|boolean',
             'registrar' => ['sometimes', Rule::in(['namecheap', 'spaceship', 'default'])],
-            'prices' => ['sometimes', 'array:'.implode(',', self::PRICES)],
-            'prices.*' => 'nullable|numeric|decimal:0,2|min:0.01|max:999999',
         ]);
 
         $tld = Tld::find($id);
@@ -148,7 +145,11 @@ class Tlds extends Controller
         $tld->default_driver = $validated['registrar'] ?? $tld->default_driver;
 
         if ($tld->default_driver === 'spaceship') {
-            $this->setManualPrices($tld, $validated['prices'] ?? $tld->manual_prices ?? []);
+            try {
+                $this->readSpaceshipOperations($tld);
+            } catch (DomainRegistrationException $e) {
+                return back()->withErrors(['registrar' => $e->getMessage()]);
+            }
         }
 
         $tld->save();
@@ -164,20 +165,15 @@ class Tlds extends Controller
         return redirect('/admin/service/domains/tlds/')->with('success', __('admin.domains.tld.deleted'));
     }
 
-    // Spaceship's API describes no TLDs, so what can be sold is what has a price
-    private function setManualPrices(Tld $tld, array $prices): void
+    // What can be sold on the TLD is what Spaceship has a price for
+    private function readSpaceshipOperations(Tld $tld): void
     {
-        $prices = array_map('floatval', array_filter($prices));
-
-        $tld->manual_prices = $prices;
-        $tld->is_api_registerable = isset($prices['register']);
-        $tld->is_api_renewable = isset($prices['renew']);
-        $tld->is_api_transferable = isset($prices['transfer']);
-        $tld->min_register_years ??= 1;
-        $tld->max_register_years ??= PricingInterface::MAX_YEARS;
-        $tld->min_renew_years ??= 1;
-        $tld->max_renew_years ??= PricingInterface::MAX_YEARS;
-        $tld->min_transfer_years ??= 1;
-        $tld->max_transfer_years ??= 1;
+        foreach (SpaceshipRegistrar::tldAttributes((new Pricing)->tld($tld->name)) as $attribute => $value) {
+            if (str_starts_with($attribute, 'is_api_')) {
+                $tld->$attribute = $value;
+            } elseif (str_ends_with($attribute, '_years')) {
+                $tld->$attribute ??= $value;
+            }
+        }
     }
 }

@@ -54,7 +54,7 @@ class DomainInterface extends DomainManager implements RegistrarDomainContract
     {
         $price = $this->pricing()->renewPrice($years);
 
-        return $this->buy('renew', $price, fn (string $expires) => (new Domains)->renew($this->domain->name, $years, $expires));
+        return $this->buyRenewal($price, fn (string $expires) => (new Domains)->renew($this->domain->name, $years, $expires));
     }
 
     public function maxRenewalYears(): int
@@ -65,11 +65,10 @@ class DomainInterface extends DomainManager implements RegistrarDomainContract
         return (int) ($max_years - floor(max(0, $years_left)));
     }
 
+    // Not offered: see PricingInterface::reactivatePrice()
     public function reactivate(): array
     {
-        $price = $this->pricing()->reactivatePrice();
-
-        return $this->buy('restore', $price, fn () => (new Domains)->restore($this->domain->name));
+        return ['price' => $this->pricing()->reactivatePrice()];
     }
 
     /**
@@ -128,13 +127,13 @@ class DomainInterface extends DomainManager implements RegistrarDomainContract
     }
 
     /**
-     * Renews or restores. Returns the price only once Spaceship says it is done, because the caller invoices it.
+     * Returns the price only once Spaceship says the renewal is done, because the caller invoices it.
      *
      * @param  Closure(string): string  $send  Given the current expiration date, returns the operation id
      *
      * @throws RegistrarOperationPendingException when it is still going on; the scheduled job invoices it later
      */
-    private function buy(string $type, float $price, Closure $send): array
+    private function buyRenewal(float $price, Closure $send): array
     {
         if ($this->domain->registrar_operation) {
             throw new RegistrarOperationPendingException(__('organization.domain.pending', ['domain' => $this->domain->name]));
@@ -142,7 +141,7 @@ class DomainInterface extends DomainManager implements RegistrarDomainContract
 
         $expires = (new Domains)->info($this->domain->name)['expirationDate'];
         // Recorded before asking, so a request that is never answered is not lost track of
-        $this->remember($type, ['price' => $price, 'expires' => $expires]);
+        $this->remember('renew', ['price' => $price, 'expires' => $expires]);
 
         try {
             $operation_id = $send($expires);
@@ -156,7 +155,7 @@ class DomainInterface extends DomainManager implements RegistrarDomainContract
             throw $e;
         }
 
-        $this->remember($type, ['id' => $operation_id] + $this->domain->registrar_operation);
+        $this->remember('renew', ['id' => $operation_id] + $this->domain->registrar_operation);
 
         $status = (new AsyncOperations)->await($operation_id);
 
@@ -167,9 +166,7 @@ class DomainInterface extends DomainManager implements RegistrarDomainContract
         $this->forget();
 
         if ($status !== AsyncOperations::SUCCESS) {
-            $failed = $type === 'renew' ? 'renewal_failed' : 'reactivation_failed';
-
-            throw new DomainRegistrationException(__("organization.domain.denied.$failed", ['domain' => $this->domain->name]));
+            throw new DomainRegistrationException(__('organization.domain.denied.renewal_failed', ['domain' => $this->domain->name]));
         }
 
         $this->refreshDates();

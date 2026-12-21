@@ -29,23 +29,6 @@ import { useForm } from '@inertiajs/vue3'
         :error-messages="$page.props.errors.registrar"
       />
     </settings-section>
-    <settings-section v-if="form.registrar === 'spaceship'" icon="payments" :title="$t('admin.domains.yearlyPrices')" :description="$t('admin.domains.yearlyPricesMessage')">
-      <va-input v-for="price in ['register', 'renew', 'transfer', 'restore']" :key="price"
-        v-model="form.prices[price]"
-        :id="price + 'Price'"
-        class="full-width mb-3"
-        type="number"
-        min="0.01"
-        step="0.01"
-        :label="$t('admin.domains.' + price + 'Price')"
-        :error="!!$page.props.errors['prices.' + price]"
-        :error-messages="$page.props.errors['prices.' + price]"
-      >
-        <template #prependInner>
-          $
-        </template>
-      </va-input>
-    </settings-section>
     <settings-section icon="sell" :title="$t('admin.domains.customPrice')" :description="$t('admin.domains.overridePricingMessage')">
       <va-input v-model="form.standard_price"
         id="standardPrice"
@@ -92,8 +75,7 @@ export default {
       form: useForm({
         standard_price: this.tld.standard_price,
         registration_allowed: this.tld.registration_allowed,
-        registrar: this.tld.registrar,
-        prices: { ...this.tld.prices }
+        registrar: this.tld.registrar
       })
     }
   }

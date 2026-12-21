@@ -333,8 +333,6 @@ class Domains extends Controller
 
         try {
             $registrar = Domain::registrar($domain)->reactivate();
-        } catch (RegistrarOperationPendingException $e) {
-            return redirect('/settings/domains')->with('success', $e->getMessage());
         } catch (DomainRegistrationException|ConnectionException|ConnectionFailedException $e) {
             return $this->registrarUnavailable($domain, $e);
         }

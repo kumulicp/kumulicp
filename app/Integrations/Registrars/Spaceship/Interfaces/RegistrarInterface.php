@@ -9,7 +9,9 @@ use App\Exceptions\Tasks\WaitingException;
 use App\Integrations\Registrars\Spaceship\API\AsyncOperations;
 use App\Integrations\Registrars\Spaceship\API\Contacts;
 use App\Integrations\Registrars\Spaceship\API\Domains;
+use App\Integrations\Registrars\Spaceship\API\Pricing;
 use App\Integrations\Registrars\Spaceship\Helpers\ContactDetails;
+use App\Integrations\Registrars\Spaceship\Helpers\PriceList;
 use App\OrgDomain;
 use App\Tld;
 use Illuminate\Support\Carbon;
@@ -119,17 +121,20 @@ class RegistrarInterface implements RegistrarContract
             throw new DomainRegistrationException(__('organization.domain.denied.cannont_register', ['domain' => $domain_name]));
         }
 
-        // Only premium domains come with prices
-        $prices = collect($domain['premiumPricing'] ?? [])->pluck('price', 'operation');
+        $available = $domain['result'] === 'available';
+        $quote = $available ? (new Pricing)->domain($domain_name) : [];
+        // A premium domain carries its own prices
+        $is_premium = ($quote['priceClass'] ?? 'standard') !== 'standard';
+        $price = fn (string $operation) => $is_premium ? (float) PriceList::listed($quote['prices'], $operation) : 0.0;
 
         return [
-            'available' => $domain['result'] === 'available',
-            'is_premium_name' => (float) $prices->get('register') > 0,
+            'available' => $available,
+            'is_premium_name' => $is_premium,
             'ican_fee' => 0.0,
-            'premium_registration_price' => (float) $prices->get('register'),
-            'premium_renewal_price' => (float) $prices->get('renew'),
-            'premium_restore_price' => (float) $prices->get('restore'),
-            'premium_transfer_price' => (float) $prices->get('transfer'),
+            'premium_registration_price' => $price('register'),
+            'premium_renewal_price' => $price('renew'),
+            'premium_restore_price' => 0.0,
+            'premium_transfer_price' => $price('transfer'),
         ];
     }
 
@@ -138,10 +143,45 @@ class RegistrarInterface implements RegistrarContract
         return new PricingInterface($tld, $domain_name);
     }
 
-    // Spaceship's API doesn't list the TLDs it sells, so they are added by hand
     public function tldList(): array
     {
-        return [];
+        return collect((new Pricing)->all())
+            // What the column holds
+            ->filter(fn ($item) => strlen($item['tld']) <= 20)
+            ->map(fn ($item) => ['name' => $item['tld']] + self::tldAttributes($item['prices']))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * What a TLD can be used for, going by the operations Spaceship has a yearly price for.
+     *
+     * @param  array<string, array>  $prices
+     */
+    public static function tldAttributes(array $prices): array
+    {
+        return [
+            'is_api_registerable' => PriceList::listed($prices, 'register') !== null,
+            'is_api_renewable' => PriceList::listed($prices, 'renew') !== null,
+            'is_api_transferable' => PriceList::listed($prices, 'transfer') !== null,
+            'min_register_years' => 1,
+            'max_register_years' => PricingInterface::MAX_YEARS,
+            'min_renew_years' => 1,
+            'max_renew_years' => PricingInterface::MAX_YEARS,
+            'min_transfer_years' => 1,
+            'max_transfer_years' => 1,
+            // Spaceship says none of the rest
+            'non_real_time' => false,
+            'is_epp_required' => true,
+            'is_disable_mod_contact' => false,
+            'is_disable_wgallot' => false,
+            'type' => null,
+            'is_supports_idn' => false,
+            'supports_registrar_lock' => true,
+            'add_grace_period_days' => null,
+            'whois_verification' => false,
+            'provider_api_delete' => false,
+        ];
     }
 
     private function requestRegistration(OrgDomain $org_domain, int $years, ?array $extended_attributes): string

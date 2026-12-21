@@ -11,6 +11,7 @@ use App\Tld;
 use App\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use OffloadProject\Toggle\Facades\Toggle;
@@ -35,14 +36,14 @@ beforeEach(function () {
         'is_api_transferable' => true,
         'max_renew_years' => 10,
     ]);
-    $this->tld->manual_prices = ['register' => 11, 'renew' => 12, 'transfer' => 9, 'restore' => 80];
-    $this->tld->save();
-
     // What the faked Spaceship answers. Tests change these
     $this->operation = 'success';
     $this->expires = '2027-06-01T00:00:00.000Z';
     $this->records = [];
     $this->create_status = 202;
+    $this->prices = spaceshipPrices();
+    $this->price_class = 'standard';
+    $this->price_status = 200;
 
     Http::preventStrayRequests();
     Http::fake(['spaceship.test/*' => function (Request $request) {
@@ -54,6 +55,15 @@ beforeEach(function () {
             str_contains($path, '/v1/dns/records/') => $request->method() === 'GET'
                 ? Http::response(['items' => $this->records, 'total' => count($this->records)])
                 : Http::response(null, 204),
+            str_ends_with($path, '/v1/tlds/pricing') => Http::response([
+                'items' => [['tld' => 'com', 'prices' => $this->prices], ['tld' => 'id', 'prices' => spaceshipPrices(transfer: null)]],
+                'total' => 2,
+            ]),
+            str_contains($path, '/v1/tlds/') => Http::response(['tld' => 'com', 'prices' => $this->prices], $this->price_status),
+            str_ends_with($path, '/pricing') => Http::response(
+                ['domain' => 'lollipops.com', 'priceClass' => $this->price_class, 'prices' => $this->prices],
+                $this->price_status,
+            ),
             str_ends_with($path, '/available') => Http::response([
                 'domain' => 'lollipops.com', 'result' => 'available', 'premiumPricing' => [],
             ]),
@@ -70,6 +80,21 @@ beforeEach(function () {
     }]);
 });
 
+// Registration is on promotion, which is never what gets charged
+function spaceshipPrices(?string $register = '11.00', ?string $renew = '12.00', ?string $transfer = '9.00', string $currency = 'USD'): array
+{
+    return collect(['register' => $register, 'renew' => $renew, 'transfer' => $transfer])
+        ->filter()
+        ->map(fn ($regular) => [[
+            'period' => ['value' => 1, 'unit' => 'y'],
+            'priceInDefaultCurrency' => [
+                'finalPrice' => ['amount' => '1.00', 'currency' => $currency],
+                'regularPrice' => ['amount' => $regular, 'currency' => $currency],
+            ],
+        ]])
+        ->all();
+}
+
 function spaceshipDomain(array $attributes = []): OrgDomain
 {
     return OrgDomain::factory()->create($attributes + [
@@ -78,6 +103,7 @@ function spaceshipDomain(array $attributes = []): OrgDomain
         'type' => 'managed',
         'source' => 'spaceship',
         'status' => 'active',
+        'is_premium' => false,
         'tld_id' => test()->tld->id,
         'first_name' => 'Zoë',
         'last_name' => "O'Brien",
@@ -211,41 +237,96 @@ it('publishes the wanted records and removes only the stale custom ones', functi
         && $request['items'] === [['type' => 'CNAME', 'name' => 'www', 'cname' => 'target.example', 'ttl' => 3600]]);
 });
 
-it('sells at the prices entered on the TLD, and never at none', function () {
+it('sells a new name at the regular price, the first year and then renewals', function () {
     $pricing = (new RegistrarInterface)->pricing($this->tld, 'lollipops.com');
 
-    expect($pricing->registrationPrice(3))->toBe(33.0)
+    expect($pricing->registrationPrice())->toBe(11.0)
+        ->and($pricing->registrationPrice(3))->toBe(35.0)
+        // The page multiplies a term's entry by its years
+        ->and($pricing->registrationPrices()[3] * 3)->toBe(35.0)
+        ->and($pricing->renewPrice(3))->toBe(36.0)
+        // The renewal options add these up
         ->and($pricing->renewPrices()[10])->toBe(12.0)
-        ->and($pricing->reactivatePrice())->toBe(80.0);
-
-    $this->tld->manual_prices = [];
-    expect(fn () => (new RegistrarInterface)->pricing($this->tld, 'lollipops.com')->registrationPrice())
-        ->toThrow(DomainRegistrationException::class);
+        ->and($pricing->transferPrice())->toBe(9.0);
 });
 
-it('asks Spaceship about availability once for repeated checks', function () {
+it('renews at the TLD price, and keeps the last one while Spaceship is down', function () {
+    spaceshipDomain();
+    $pricing = fn () => (new RegistrarInterface)->pricing($this->tld, 'lollipops.com');
+
+    expect($pricing()->renewPrice())->toBe(12.0);
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/v1/tlds/com/pricing'));
+
+    $this->travel(2)->days();
+    $this->price_status = 500;
+
+    expect($pricing()->renewPrice())->toBe(12.0)
+        ->and($pricing()->isOffline())->toBeTrue();
+});
+
+it('sells a premium domain at its own price, a year at a time', function () {
+    $this->price_class = 'premium';
+    $this->prices = spaceshipPrices(register: '999.99', renew: '500.00');
+
+    expect((new RegistrarInterface)->check('lollipops.com'))
+        ->toMatchArray(['is_premium_name' => true, 'premium_registration_price' => 999.99, 'premium_renewal_price' => 500.0]);
+    expect((new RegistrarInterface)->pricing($this->tld, 'lollipops.com')->registrationPrices())->toBe([1 => 999.99]);
+});
+
+it('sells nothing without a price it can charge', function (array $prices) {
+    $this->prices = $prices;
+
+    expect(fn () => (new RegistrarInterface)->pricing($this->tld, 'lollipops.com')->transferPrice())
+        ->toThrow(DomainRegistrationException::class);
+})->with([
+    'an operation the TLD does not have' => fn () => spaceshipPrices(transfer: null),
+    'another currency' => fn () => spaceshipPrices(currency: 'EUR'),
+]);
+
+it('does not offer to restore, having no price for it', function () {
+    $domain = spaceshipDomain(['status' => 'deactivated', 'transfer_id' => 1]);
+    $this->actingAs($this->user);
+
+    expect(Gate::allows('reactivate-domain', $domain))->toBeFalse();
+    expect(fn () => (new RegistrarInterface)->select($domain)->reactivate())->toThrow(DomainRegistrationException::class);
+
+    $domain->source = 'namecheap';
+    expect(Gate::allows('reactivate-domain', $domain))->toBeTrue();
+});
+
+it('asks Spaceship about a name once for repeated checks', function () {
     (new RegistrarInterface)->check('lollipops.com');
     $result = (new RegistrarInterface)->check('lollipops.com');
 
     expect($result['available'])->toBeTrue()
         ->and($result['is_premium_name'])->toBeFalse();
-    Http::assertSentCount(1);
+    // Once for availability, once for its price class
+    Http::assertSentCount(2);
 });
 
-it('lets an administrator move a TLD to Spaceship by giving it prices', function () {
+it('lists the TLDs Spaceship sells, with what each can be used for', function () {
+    $tlds = collect((new RegistrarInterface)->tldList())->keyBy('name');
+
+    expect($tlds->keys()->all())->toBe(['com', 'id'])
+        ->and($tlds['com']['is_api_transferable'])->toBeTrue()
+        ->and($tlds['id']['is_api_transferable'])->toBeFalse()
+        ->and($tlds['id']['is_api_registerable'])->toBeTrue();
+});
+
+it('lets an administrator move a TLD to Spaceship', function () {
     $this->actingAs($this->user);
+    $this->prices = spaceshipPrices(transfer: null);
     $tld = Tld::create(['name' => 'net', 'default_driver' => 'namecheap']);
 
     $this->put("/admin/service/domains/tlds/{$tld->id}", [
         'standard_price' => 0,
         'registration_allowed' => true,
         'registrar' => 'spaceship',
-        'prices' => ['register' => '10.50', 'renew' => '12', 'transfer' => null, 'restore' => null],
     ])->assertSessionHasNoErrors();
 
     $tld->refresh();
     expect($tld->default_driver)->toBe('spaceship')
-        ->and($tld->manual_prices)->toEqual(['register' => 10.5, 'renew' => 12])
         ->and((bool) $tld->is_api_registerable)->toBeTrue()
-        ->and((bool) $tld->is_api_transferable)->toBeFalse();
+        ->and((bool) $tld->is_api_transferable)->toBeFalse()
+        ->and($tld->max_register_years)->toBe(10);
 });

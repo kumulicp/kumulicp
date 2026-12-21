@@ -4,18 +4,18 @@ namespace App\Integrations\Registrars\Spaceship\Interfaces;
 
 use App\Contracts\Registrar\RegistrarPricingContract;
 use App\Exceptions\DomainRegistrationException;
+use App\Integrations\Registrars\Spaceship\API\Pricing;
+use App\Integrations\Registrars\Spaceship\Helpers\PriceList;
 use App\OrgDomain;
 use App\Tld;
 
 /**
- * Spaceship's API has no price list: it only quotes premium domains, when their availability is checked. The
- * prices of everything else are the ones an administrator entered on the TLD (tlds.manual_prices).
+ * Prices come from Spaceship's pricing API: the TLD's for a domain the organization already has, and the name's
+ * own for a premium domain or one that is not registered yet.
  */
 class PricingInterface implements RegistrarPricingContract
 {
     public const MAX_YEARS = 10;
-
-    private ?array $check = null;
 
     private OrgDomain|false|null $domain = null;
 
@@ -27,34 +27,35 @@ class PricingInterface implements RegistrarPricingContract
             return (bool) $domain->is_premium;
         }
 
-        return $this->check()['is_premium_name'];
+        return $this->quote()['priceClass'] !== 'standard';
     }
 
     public function premiumPrice(): float
     {
-        return (float) $this->check()['premium_registration_price'];
+        return $this->isPremium() ? $this->price('register') : 0.0;
     }
 
     public function registrationPrice(int $years = 1): float
     {
-        return $this->isPremium() ? $this->premiumPrice() * $years : $this->price('register') * $years;
+        return $this->termPrice('register', $years);
     }
 
     public function registrationPrices(): array
     {
-        // Only the first year of a premium domain is quoted, so it is sold a year at a time
+        // Only one year of a premium domain is sold at a time
         if ($this->isPremium()) {
-            return [1 => $this->premiumPrice()];
+            return [1 => $this->price('register')];
         }
 
-        return $this->perYear($this->price('register'), $this->tld->max_register_years);
+        // The registration page multiplies a term's entry by its years, so each is that term's yearly average
+        return collect(range(1, $this->tld->max_register_years ?: self::MAX_YEARS))
+            ->mapWithKeys(fn ($years) => [$years => $this->termPrice('register', $years) / $years])
+            ->all();
     }
 
     public function transferPrice(int $years = 1): float
     {
-        $premium = $this->check()['premium_transfer_price'];
-
-        return ($premium > 0 ? $premium : $this->price('transfer')) * $years;
+        return $this->price('transfer') * $years;
     }
 
     public function transferPrices(): array
@@ -65,61 +66,64 @@ class PricingInterface implements RegistrarPricingContract
 
     public function renewPrice(int $years = 1): float
     {
-        return $this->yearlyRenewPrice() * $years;
+        return $this->termPrice('renew', $years);
     }
 
     public function renewPrices(): array
     {
-        return $this->perYear($this->yearlyRenewPrice(), $this->tld->max_renew_years);
+        // The renewal options add the entries up, so each is what one more year adds to the term
+        return collect(range(1, $this->tld->max_renew_years ?: self::MAX_YEARS))
+            ->mapWithKeys(fn ($years) => [
+                $years => round($this->termPrice('renew', $years) - ($years > 1 ? $this->termPrice('renew', $years - 1) : 0), 4),
+            ])
+            ->all();
     }
 
+    // Spaceship's API gives no restore price, so there is nothing to invoice
     public function reactivatePrice(): float
     {
-        $premium = (float) $this->ownedDomain()?->premium_restore_price;
-
-        return $this->ownedDomain()?->is_premium && $premium > 0 ? $premium : $this->price('restore');
+        throw new DomainRegistrationException(__('organization.domain.denied.restore_unavailable', ['domain' => $this->domain_name]));
     }
 
-    // Prices are stored here, so reading them never depends on Spaceship being up
     public function isOffline(): bool
     {
-        return false;
+        return Pricing::isOffline();
     }
 
-    private function yearlyRenewPrice(): float
+    // The price listed for the whole term, or else the first year followed by renewals
+    private function termPrice(string $operation, int $years): float
     {
-        $premium = (float) $this->ownedDomain()?->premium_renewal_price;
-
-        return $this->ownedDomain()?->is_premium && $premium > 0 ? $premium : $this->price('renew');
+        return PriceList::listed($this->prices(), $operation, $years)
+            ?? $this->price($operation) + ($years - 1) * $this->price('renew');
     }
 
-    private function price(string $kind): float
+    // One year's price
+    private function price(string $operation): float
     {
-        $price = (float) ($this->tld->manual_prices[$kind] ?? 0);
-
-        // Never sell at nothing because nobody filled a price in
-        if ($price <= 0) {
-            throw new DomainRegistrationException(__('organization.domain.denied.price_not_set', ['tld' => $this->tld->name]));
-        }
-
-        return $price;
+        // Missing when the TLD doesn't support it, or while Spaceship has it paused
+        return PriceList::listed($this->prices(), $operation)
+            ?? throw new DomainRegistrationException(__('organization.domain.denied.price_unavailable', ['domain' => $this->domain_name]));
     }
 
-    private function perYear(float $price, ?int $max_years): array
+    private function prices(): array
     {
-        return array_fill(1, $max_years ?: self::MAX_YEARS, $price);
+        $domain = $this->ownedDomain();
+
+        return $domain && ! $domain->is_premium
+            ? (new Pricing)->tld($this->tld->name)
+            : $this->quote()['prices'];
     }
 
-    // A domain that is already registered (or on its way) carries what it was quoted
+    private function quote(): array
+    {
+        return (new Pricing)->domain($this->domain_name);
+    }
+
+    // A domain that is already registered, or on its way
     private function ownedDomain(): ?OrgDomain
     {
         $this->domain ??= OrgDomain::where('name', $this->domain_name)->where('status', '!=', 'pending_registration')->first() ?? false;
 
         return $this->domain ?: null;
-    }
-
-    private function check(): array
-    {
-        return $this->check ??= (new RegistrarInterface)->check($this->domain_name);
     }
 }

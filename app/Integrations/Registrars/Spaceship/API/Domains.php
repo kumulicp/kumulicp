@@ -7,7 +7,7 @@ use App\Integrations\Registrars\Spaceship\Spaceship;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Registration, renewal, restore and transfer are asynchronous: they return the id of an operation to follow
+ * Registration, renewal and transfer are asynchronous: they return the id of an operation to follow
  * with AsyncOperations.
  */
 class Domains extends Spaceship
@@ -67,11 +67,6 @@ class Domains extends Spaceship
             'years' => $years,
             'currentExpirationDate' => $expires,
         ]);
-    }
-
-    public function restore(string $domain_name): string
-    {
-        return $this->start($this->domainPath($domain_name, '/restore'));
     }
 
     public function transfer(string $domain_name, string $auth_code, array $contacts, string $privacy_level): string

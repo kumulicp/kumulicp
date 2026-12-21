@@ -18,12 +18,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Finishes what Spaceship had not finished when it was asked for: transfers, and renewals and restores that
- * took longer than a page load. Registrations are followed by their own task.
+ * Finishes what Spaceship had not finished when it was asked for: transfers, and renewals that took longer
+ * than a page load. Registrations are followed by their own task.
  */
 class SyncPendingOperations
 {
-    // A newer renewal or restore may still be waited on by the request that started it, which invoices it itself
+    // A newer renewal may still be waited on by the request that started it, which invoices it itself
     private const REQUEST_MINUTES = 2;
 
     // After this long, a request Spaceship never answered and shows no sign of is taken as never made
@@ -37,7 +37,7 @@ class SyncPendingOperations
             try {
                 match ($domain->registrar_operation['type']) {
                     'transfer' => $this->transfer($domain),
-                    'renew', 'restore' => $this->purchase($domain),
+                    'renew' => $this->renewal($domain),
                     default => null,
                 };
             } catch (RegistrarUnavailableException $e) {
@@ -113,7 +113,7 @@ class SyncPendingOperations
         Log::critical("Spaceship did not transfer {$domain->name}", ['organization_id' => $domain->organization_id]);
     }
 
-    private function purchase(OrgDomain $domain): void
+    private function renewal(OrgDomain $domain): void
     {
         $operation = $domain->registrar_operation;
 
@@ -126,9 +126,7 @@ class SyncPendingOperations
         if ($status === null) {
             // Never answered, or forgotten since, so see whether the domain changed
             $info = (new Domains)->info($domain->name);
-            $done = $operation['type'] === 'renew'
-                ? Carbon::parse($info['expirationDate'])->gt(Carbon::parse($operation['expires']))
-                : $info['lifecycleStatus'] === 'registered';
+            $done = Carbon::parse($info['expirationDate'])->gt(Carbon::parse($operation['expires']));
 
             $status = match (true) {
                 $done => AsyncOperations::SUCCESS,
@@ -142,18 +140,14 @@ class SyncPendingOperations
         }
 
         if ($status !== AsyncOperations::SUCCESS) {
-            Log::critical("Spaceship did not {$operation['type']} {$domain->name}. Nothing was invoiced.", ['organization_id' => $domain->organization_id]);
+            Log::critical("Spaceship did not renew {$domain->name}. Nothing was invoiced.", ['organization_id' => $domain->organization_id]);
 
             return;
         }
 
         (new DomainInterface($domain))->refreshDates();
 
-        $description = $operation['type'] === 'renew'
-            ? __('organization.domain.invoice.renewal', ['domain' => $domain->name])
-            : __('organization.domain.invoice.reactivation', ['domain' => $domain->name]);
-
-        Action::execute(new InvoiceOrganization($domain->organization, $description, (float) $operation['price']));
+        Action::execute(new InvoiceOrganization($domain->organization, __('organization.domain.invoice.renewal', ['domain' => $domain->name]), (float) $operation['price']));
     }
 
     // Only one run may finish an operation, or it would be invoiced twice

@@ -199,6 +199,8 @@ class DomainServiceProvider extends ServiceProvider
 
         Gate::define('reactivate-domain', function (User $user, OrgDomain $domain) {
             return Toggle::active('domain-registrar')
+                // Spaceship's API gives no restore price, so there is nothing to invoice
+                && $domain->source !== 'spaceship'
                 && $user->organization->status !== 'deactivated'
                 && Billing::hasDefaultPaymentMethod()
                 && $domain->transfer_id > 0
