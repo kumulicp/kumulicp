@@ -6,6 +6,7 @@ use App\Actions\Action;
 use App\Actions\Apps\ApplicationDeactivate;
 use App\Notifications\OrganizationDeactivated;
 use App\Organization;
+use App\Services\SubscriptionService;
 use App\Support\Facades\Action as ActionFacade;
 use App\Task;
 
@@ -26,6 +27,14 @@ class DeactivateOrganization extends Action
     {
         $task->organization->status = 'deactivated';
         $task->organization->save();
+
+        // End its subscription now. Without this it is only cancelled if an app
+        // of it happens to be deactivated afterwards, and so not at all for an
+        // organization without apps
+        ActionFacade::execute(
+            new SubscriptionUpdate($task->organization, new SubscriptionService($task->organization), forceBilling: true),
+            background: true,
+        );
 
         $app_tasks = [];
         foreach ($task->organization->app_instances as $app) {

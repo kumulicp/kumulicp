@@ -79,7 +79,10 @@ class SubscriptionUpdate extends Action
         $billing_changed = (bool) Arr::get($task->custom_values, 'force_billing') || $current->billingChanged($previous);
         $access_changed = $current->accessChanged($previous);
 
-        if ($billing_changed) {
+        // A subscription that has to end ends whether or not anything changed
+        // since the last update: an earlier update may have skipped it, and the
+        // snapshot of that update says nothing about what the provider holds
+        if ($billing_changed || Billing::shouldCancel()) {
             Billing::update();
         }
 

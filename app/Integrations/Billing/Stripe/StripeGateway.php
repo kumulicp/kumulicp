@@ -122,13 +122,25 @@ class StripeGateway implements BillingContract
         return true;
     }
 
+    /**
+     * Cancel the subscription at the end of the period it has paid for.
+     *
+     * Safe to ask for again and again: it is asked for by every update of an
+     * organization that has nothing left to bill. Only a subscription that is
+     * still running is cancelled (and reported as cancelled). One that is
+     * already ending, ended, or never got going is left as it is.
+     */
     public function cancel(): bool
     {
-        if (! $this->organization->subscribed('default')) {
+        $subscription = $this->organization->subscription('default');
+
+        if (! $subscription
+            || $subscription->canceled()
+            || in_array($subscription->stripe_status, ['canceled', 'incomplete_expired'], true)) {
             return false;
         }
 
-        $this->organization->subscription('default')->cancel();
+        $subscription->cancel();
 
         return true;
     }

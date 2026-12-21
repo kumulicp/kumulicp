@@ -124,6 +124,8 @@ it('stores what it settled on when a subscription update is done, and does not t
     Queue::fake();
     Bus::fake();
     Billing::shouldReceive('update')->once();
+    // Nothing to cancel, so the unchanged second run has no reason to tell the provider
+    Billing::shouldReceive('shouldCancel')->andReturn(false);
 
     foreach ([1, 2] as $run) {
         $task = Action::execute(new SubscriptionUpdate($organization, new SubscriptionService($organization)));
@@ -135,6 +137,23 @@ it('stores what it settled on when a subscription update is done, and does not t
     expect($drift->states($organization)->keys()->sort()->values()->all())->toBe(['access', 'billing', 'capabilities', 'plans'])
         ->and($drift->drift($organization))->toBe([])
         ->and($organization->setting(OrganizationDrift::LEGACY_SETTING))->toBeNull();
+});
+
+it('tells the billing provider again when the subscription has to end, even though nothing changed', function () {
+    (new TestSupports)->seed();
+    $organization = Organization::find(1);
+    Queue::fake();
+    Bus::fake();
+    // Once for the first run, which has nothing to compare with, and once for the
+    // second, which changed nothing but has a subscription that must be cancelled
+    Billing::shouldReceive('update')->twice();
+    Billing::shouldReceive('shouldCancel')->andReturn(true);
+
+    foreach ([1, 2] as $run) {
+        $task = Action::execute(new SubscriptionUpdate($organization, new SubscriptionService($organization)));
+        SubscriptionUpdate::run($task);
+        $organization = $organization->fresh();
+    }
 });
 
 // Noticing
