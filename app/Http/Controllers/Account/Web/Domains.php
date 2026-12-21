@@ -8,6 +8,7 @@ use App\Actions\Email\AddEmailDomain;
 use App\Actions\Organizations\InvoiceOrganization;
 use App\Exceptions\ConnectionFailedException;
 use App\Exceptions\DomainRegistrationException;
+use App\Exceptions\RegistrarOperationPendingException;
 use App\Http\Controllers\Controller;
 use App\Mail\DomainTransferRequest;
 use App\Organization;
@@ -143,7 +144,8 @@ class Domains extends Controller
                     $max_renewal_years = Domain::registrar($domain)->maxRenewalYears();
                 }
 
-                $pricing = Domain::registrar($tld)->pricing($tld, $domain->name);
+                $registrar = Domain::registrar($domain);
+                $pricing = method_exists($registrar, 'pricing') ? $registrar->pricing() : Domain::registrar($tld)->pricing($tld, $domain->name);
                 $renewal_prices = $this->renewalOptions($pricing->renewPrices(), $max_renewal_years);
                 $registrar_offline = $pricing->isOffline();
             } catch (DomainRegistrationException $e) {
@@ -308,6 +310,8 @@ class Domains extends Controller
         // Nothing is invoiced unless the registrar did the renewal
         try {
             $registrar = Domain::registrar($domain)->renew($validated['years']);
+        } catch (RegistrarOperationPendingException $e) {
+            return redirect('/settings/domains')->with('success', $e->getMessage());
         } catch (DomainRegistrationException|ConnectionException|ConnectionFailedException $e) {
             return $this->registrarUnavailable($domain, $e);
         }
@@ -329,6 +333,8 @@ class Domains extends Controller
 
         try {
             $registrar = Domain::registrar($domain)->reactivate();
+        } catch (RegistrarOperationPendingException $e) {
+            return redirect('/settings/domains')->with('success', $e->getMessage());
         } catch (DomainRegistrationException|ConnectionException|ConnectionFailedException $e) {
             return $this->registrarUnavailable($domain, $e);
         }

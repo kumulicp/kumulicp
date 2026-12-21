@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool|null $provider_api_delete
  * @property bool $registration_disabled
  * @property float $standard_price
+ * @property array|null $manual_prices
  * @property string|null $type
  * @property string|null $sub_type
  * @property string|null $category
@@ -83,5 +84,6 @@ class Tld extends Model
     protected $casts = [
         'registration_disabled' => 'boolean',
         'standard_price' => 'float',
+        'manual_prices' => 'array',
     ];
 }

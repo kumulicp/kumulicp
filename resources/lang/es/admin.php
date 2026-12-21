@@ -475,6 +475,7 @@ return [
     'domains' => [
         'domains' => 'Dominios',
         'tlds' => [
+            'no_list' => 'Este registrador no ofrece una lista de TLD. Añádelos uno a uno.',
             'tlds' => 'TLDs',
             'added' => ':tld agregado',
             'updated' => ':tld actualizado',

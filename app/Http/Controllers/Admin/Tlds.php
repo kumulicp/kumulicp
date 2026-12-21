@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Integrations\Registrars\Spaceship\Interfaces\PricingInterface;
 use App\Support\Facades\Domain;
 use App\Tld;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class Tlds extends Controller
 {
+    // The yearly prices an administrator sets for a registrar with no price API
+    private const PRICES = ['register', 'renew', 'transfer', 'restore'];
+
     public function index()
     {
         $tlds = Tld::paginate(20);
@@ -45,6 +50,10 @@ class Tlds extends Controller
         $organization = auth()->user()->organization;
         $registrar = Domain::registrar(config('domains.default')); // TODO: Need default registrar setting
         $tlds = $registrar->tldList();
+
+        if (! $tlds) {
+            return redirect('/admin/service/domains/tlds')->with('error', __('admin.domains.tlds.no_list'));
+        }
 
         foreach ($tlds as $tld) {
             $flight = Tld::updateOrCreate(
@@ -104,6 +113,8 @@ class Tlds extends Controller
                 'name' => $tld->name,
                 'standard_price' => $tld->standard_price,
                 'registration_allowed' => ! $tld->registration_disabled,
+                'registrar' => $tld->default_driver,
+                'prices' => collect(self::PRICES)->mapWithKeys(fn ($price) => [$price => $tld->manual_prices[$price] ?? null]),
             ],
             'breadcrumbs' => [
                 [
@@ -126,11 +137,20 @@ class Tlds extends Controller
         $validated = $request->validate([
             'standard_price' => 'required|numeric|decimal:0,2',
             'registration_allowed' => 'required|boolean',
+            'registrar' => ['sometimes', Rule::in(['namecheap', 'spaceship', 'default'])],
+            'prices' => ['sometimes', 'array:'.implode(',', self::PRICES)],
+            'prices.*' => 'nullable|numeric|decimal:0,2|min:0.01|max:999999',
         ]);
 
         $tld = Tld::find($id);
         $tld->standard_price = $validated['standard_price'];
         $tld->registration_disabled = ! $validated['registration_allowed'];
+        $tld->default_driver = $validated['registrar'] ?? $tld->default_driver;
+
+        if ($tld->default_driver === 'spaceship') {
+            $this->setManualPrices($tld, $validated['prices'] ?? $tld->manual_prices ?? []);
+        }
+
         $tld->save();
 
         return redirect('/admin/service/domains/tlds')->with('success', __('admin.domains.tlds.updated', ['tld' => $tld->name]));
@@ -142,5 +162,22 @@ class Tlds extends Controller
         $tld = Tld::where('id', $id)->delete();
 
         return redirect('/admin/service/domains/tlds/')->with('success', __('admin.domains.tld.deleted'));
+    }
+
+    // Spaceship's API describes no TLDs, so what can be sold is what has a price
+    private function setManualPrices(Tld $tld, array $prices): void
+    {
+        $prices = array_map('floatval', array_filter($prices));
+
+        $tld->manual_prices = $prices;
+        $tld->is_api_registerable = isset($prices['register']);
+        $tld->is_api_renewable = isset($prices['renew']);
+        $tld->is_api_transferable = isset($prices['transfer']);
+        $tld->min_register_years ??= 1;
+        $tld->max_register_years ??= PricingInterface::MAX_YEARS;
+        $tld->min_renew_years ??= 1;
+        $tld->max_renew_years ??= PricingInterface::MAX_YEARS;
+        $tld->min_transfer_years ??= 1;
+        $tld->max_transfer_years ??= 1;
     }
 }

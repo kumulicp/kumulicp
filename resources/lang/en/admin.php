@@ -580,6 +580,7 @@ return [
     'domains' => [
         'domains' => 'Domains',
         'tlds' => [
+            'no_list' => 'This registrar doesn\'t provide a list of TLDs. Add them one at a time.',
             'tlds' => 'TLDs',
             'added' => ':tld added',
             'updated' => ':tld updated',

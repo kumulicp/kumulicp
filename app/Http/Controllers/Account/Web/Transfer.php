@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Account\Web;
 
 use App\Actions\Domains\TransferDomainName;
+use App\Exceptions\DomainRegistrationException;
 use App\Http\Controllers\Controller;
 use App\Rules\DomainName;
 use App\Support\Facades\Action;
@@ -47,8 +48,15 @@ class Transfer extends Controller
         $tld = Tld::where('name', $domain_tld)->first();
 
         if ($tld) {
-            $registrar_price = Domain::registrar($tld)->pricing($tld, $request->domain_name);
-            $transfer_price = $registrar_price->transferPrices($organization)[1];
+            try {
+                $registrar_price = Domain::registrar($tld)->pricing($tld, $request->domain_name);
+                $transfer_price = $registrar_price->transferPrices($organization)[1];
+            } catch (DomainRegistrationException $e) {
+                return response()->json([
+                    'status' => 'failed_validation',
+                    'messages' => ['domain_name' => [$e->getMessage()]],
+                ]);
+            }
         } else {
             return response()->json([
                 'status' => 'failed_validation',
@@ -77,12 +85,16 @@ class Transfer extends Controller
         $tld = Tld::where('name', $domain_tld)->first();
         $tld_driver = $tld->default_driver ?? config('domains.default');
 
+        try {
+            $registrar_price = Domain::registrar($tld)->pricing($tld, $request->domain_name);
+            $transfer_price = $registrar_price->transferPrice(1);
+        } catch (DomainRegistrationException $e) {
+            return back()->withErrors(['domain_name' => $e->getMessage()]);
+        }
+
         $domain = Domain::add(organization: $organization, name: $validated['domain_name'], source: $tld_driver, type: 'managed', status: 'transferring');
 
-        $registrar_price = Domain::registrar($tld)->pricing($tld, $request->domain_name);
-        $transfer_price = $registrar_price->transferPrices($organization)[1];
-
-        Action::execute(new TransferDomainName($organization, $domain->get(), $validated['epp_code'], $registrar_price->transferPrice(1)));
+        Action::execute(new TransferDomainName($organization, $domain->get(), $validated['epp_code'], $transfer_price));
 
         return redirect('/settings/domains')->with('success', __('organization.domain.transferring', ['domain' => $validated['domain_name']]));
     }

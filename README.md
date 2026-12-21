@@ -17,7 +17,7 @@ The core version (currently 0.5.0) is set in the `VERSION` file and can be read 
 - App management: Version management so you can upgrade all your clients apps automatically
 - Plans: Create plans to provide flexible pricing, feature options and app configurations
 - Billing: Integrate with Stripe for recurring monthly billing
-- Domain registration: Integration with Namecheap built-in
+- Domain registration: Integration with Namecheap and Spaceship built-in
 - LDAP: Built-in integration with LDAP for user and groups management
 - SSO: Add multiple SSO providers
 - Backups/Restore: Basic scheduled backup and restore available for MySQL databases, including restoring a backup to a different database server and migrating an app to a new database server (fresh backup, restore, switch, standard app update, automatic rollback on failure)

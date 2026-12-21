@@ -6,6 +6,7 @@ use App\Actions\Apps\ApplicationUpdate;
 use App\AppInstance;
 use App\Integrations\Registrars\Connect\Interfaces\DomainsInterface;
 use App\Integrations\Registrars\Namecheap\Interfaces\RegistrarInterface;
+use App\Integrations\Registrars\Spaceship\Interfaces\RegistrarInterface as SpaceshipRegistrarInterface;
 use App\Organization;
 use App\OrgDomain;
 use App\OrgSubdomain;
@@ -21,6 +22,7 @@ class DomainService
     private array $drivers = [
         'default' => DomainsInterface::class,
         'namecheap' => RegistrarInterface::class,
+        'spaceship' => SpaceshipRegistrarInterface::class,
     ];
 
     private function driver(string $name)

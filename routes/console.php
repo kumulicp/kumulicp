@@ -22,6 +22,7 @@ use App\Console\Calls\SweepTicketAssignees;
 use App\Console\Calls\SyncApplicationReadiness;
 use App\Console\Calls\SyncAppMonitors;
 use App\Integrations\Registrars\Namecheap\Jobs\UpdateTransferStatus;
+use App\Integrations\Registrars\Spaceship\Jobs\SyncPendingOperations;
 use App\Services\VersionTesting\VersionTestRunner;
 use Illuminate\Support\Facades\Schedule;
 use OffloadProject\Toggle\Facades\Toggle;
@@ -47,6 +48,8 @@ Schedule::call(new DispatchTasks)->name('task-dispatcher')->everyMinute()->witho
 Schedule::call(fn () => app(VersionTestRunner::class)->syncProvisioning())->name('version-test-sync')->everyMinute()->withoutOverlapping(5);
 Schedule::call(new RecurringBackups)->everyMinute();
 Schedule::call(new UpdateTransferStatus)->everyMinute()->when(fn () => Toggle::active('domain-registrar'));
+// Every five minutes: Spaceship allows 5 transfer status requests per domain in that time
+Schedule::call(new SyncPendingOperations)->name('spaceship-pending-operations')->everyFiveMinutes()->withoutOverlapping(10)->onOneServer()->when(fn () => Toggle::active('domain-registrar'));
 Schedule::call(new NextcloudStorageChecks)->daily();
 // How full each app's volumes are, for the admin's page (docs/volume-sizing-plan.md). One call a node.
 Schedule::call(new CheckVolumeUsage)->name('check-volume-usage')->everyFifteenMinutes()->withoutOverlapping(10)->onOneServer();

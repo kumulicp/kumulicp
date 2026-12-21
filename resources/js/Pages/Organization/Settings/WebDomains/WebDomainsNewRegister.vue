@@ -186,7 +186,7 @@ import { countries } from '@/data/country_phone_codes.json'
               :error-messages="$page.props.errors.accept_terms"
             >
               <template #label>
-                <span v-html="$t('organization.webDomains.namecheapTerms')"></span>
+                <span v-html="$t(registrar === 'spaceship' ? 'organization.webDomains.spaceshipTerms' : 'organization.webDomains.namecheapTerms')"></span>
               </template>
             </va-checkbox>
           </settings-section>
@@ -223,6 +223,7 @@ export default {
     registration_price: Number,
     is_premium: Boolean,
     tld: String,
+    registrar: String,
     errors: Object
   },
   data () {
