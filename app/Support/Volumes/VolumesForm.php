@@ -43,6 +43,36 @@ final class VolumesForm
     }
 
     /**
+     * The size an admin can have the volume made with its app stopped, or null when that is not on offer: the app is
+     * active, the volume follows the quota and is low on space, and the cluster refused to grow the claim while it
+     * ran (CheckVolumeUsage), which is what a storage class that can only be expanded detached does. The size is what
+     * the growth would have been given: not worked out again from anything but what was read of the volume then.
+     */
+    public static function resizeOffline(AppInstance $app_instance, string $name, Volume $volume, ?int $ceiling = null): ?int
+    {
+        if (! self::canChangeSizing($app_instance, $volume) || self::resizing($app_instance)) {
+            return null;
+        }
+
+        $used = Arr::get($app_instance->settings ?? [], "volumes.{$name}.".ClaimGrowth::USED);
+        $capacity = (int) Arr::get($app_instance->settings ?? [], "volumes.{$name}.".ClaimGrowth::CAPACITY);
+
+        if (Arr::get($app_instance->settings ?? [], "volumes.{$name}.".ClaimGrowth::GROWTH_PROBLEM) !== 'refused' || $used === null || $capacity <= 0) {
+            return null;
+        }
+
+        $storage = Application::instance($app_instance)->storage();
+
+        return VolumeSizing::fromConfig()->target((float) $used, $capacity, $storage->guaranteedStorage(), $ceiling ?? $storage->calculateTotalAppStorage());
+    }
+
+    /** Whether the app is being stopped, or has been, to resize a volume */
+    private static function resizing(AppInstance $app_instance): bool
+    {
+        return $app_instance->tasks()->where('action_slug', 'application_volume_resize')->whereIn('status', ['pending', 'ready', 'queued', 'in_progress'])->exists();
+    }
+
+    /**
      * Why the claim can't be given to the app, or null when it can: it has to be there, in the app's namespace on
      * its web server, and bound, else the next release leaves the app's pod waiting for it.
      */
@@ -100,6 +130,8 @@ final class VolumesForm
             'locked' => self::locked($volume),
             'can_change_claim' => self::canChangeClaim($app_instance, $volume),
             'can_change_sizing' => self::canChangeSizing($app_instance, $volume),
+            // The size it can be made with its app stopped
+            'resize_offline' => self::resizeOffline($app_instance, $name, $volume, $ceiling),
             // Blank follows the plan
             'own' => Arr::only(Arr::get($settings, "volumes.{$name}", []), ['enabled', 'size', 'storage_class', 'access_mode', 'sizing']),
             'effective' => [

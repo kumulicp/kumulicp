@@ -17,6 +17,8 @@ return [
         'growth_at_ceiling' => 'Usa :used de :size Gi y no puede crecer: el plan permite :ceiling Gi. Aumenta el almacenamiento del plan para darle más.',
         'growth_refused' => 'Usa :used de :size Gi y el clúster no quiso ampliar el reclamo. Puede que su clase de almacenamiento no permita la expansión.',
         'sizing_not_allowed' => 'El dimensionado solo se puede cambiar mientras la aplicación está activa',
+        'resize_offline_started' => 'Se está deteniendo :app para dejar el volumen en :size Gi. Se inicia de nuevo al terminar.',
+        'resize_offline_not_allowed' => 'El volumen solo se puede redimensionar sin conexión mientras la aplicación está activa, el volumen tiene poco espacio y el clúster rechazó ampliarlo',
         'updated' => 'Volúmenes de :app actualizados',
         'locked' => 'Los ajustes de un volumen en uso no se pueden cambiar',
         'claim_not_allowed' => 'El reclamo solo se puede cambiar mientras la aplicación está activa',

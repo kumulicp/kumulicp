@@ -2,6 +2,7 @@
 
 namespace App\Support\InstanceSettings;
 
+use App\Actions\Apps\ApplicationVolumeResize;
 use App\Actions\Apps\ApplicationWebMove;
 use App\AppInstance;
 use App\Services\AppInstance\PendingAppChanges;
@@ -66,6 +67,7 @@ final class InstanceSettings
         'maintenance' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         PendingAppChanges::SETTING => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         ApplicationWebMove::QUIESCE_SETTING => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
+        ApplicationVolumeResize::STOP_SETTING => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         'managed_externally' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         'storage_quota' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM]],
         'expand_storage' => ['kind' => self::SYSTEM, 'owners' => [self::SYSTEM], 'legacy' => true],

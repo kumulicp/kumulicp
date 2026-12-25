@@ -162,10 +162,11 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
           <div v-for="volume in volumes" :key="volume.name">
             <VolumeCard :volume="volume" id-prefix="volume-" :quota-text="$t(volume.sized_by_usage ? 'admin.volumes.usage_value' : 'admin.volumes.quota_value', { size: volume.effective.size })">
               <template v-if="volume.locked" #notice>{{ $t('admin.volumes.locked') }}</template>
-              <template v-if="!volume.locked || volume.can_change_claim || volume.can_change_sizing" #actions>
+              <template v-if="!volume.locked || volume.can_change_claim || volume.can_change_sizing || volume.resize_offline" #actions>
                 <va-button v-if="!volume.locked" :id="'set-up-' + volume.name" size="small" @click="openVolume(volume)">{{ $t('admin.volumes.set_up') }}</va-button>
                 <va-button v-if="volume.can_change_claim" :id="'change-claim-' + volume.name" size="small" preset="secondary" @click="openClaim(volume)">{{ $t('admin.volumes.change_claim') }}</va-button>
                 <va-button v-if="volume.locked && volume.can_change_sizing" :id="'change-sizing-' + volume.name" size="small" preset="secondary" @click="openSizing(volume)">{{ $t('admin.volumes.change_sizing') }}</va-button>
+                <va-button v-if="volume.resize_offline" :id="'resize-offline-' + volume.name" size="small" preset="secondary" @click="openResizeOffline(volume)">{{ $t('admin.volumes.resize_offline') }}</va-button>
               </template>
             </VolumeCard>
           </div>
@@ -199,6 +200,13 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
       <template #footer>
         <va-button preset="secondary" @click="showSizingModal = false">{{ $t('common.cancel') }}</va-button>
         <va-button id="saveSizing" :disabled="sizingForm.processing" @click="submitSizing">{{ $t('common.save') }}</va-button>
+      </template>
+    </va-modal>
+    <va-modal v-model="showResizeModal" hide-default-actions size="small" :title="$t('admin.volumes.resize_offline')">
+      <p v-if="editingVolume" class="va-text-secondary">{{ $t('admin.volumes.resize_offline_warning', { size: editingVolume.resize_offline }) }}</p>
+      <template #footer>
+        <va-button preset="secondary" @click="showResizeModal = false">{{ $t('common.cancel') }}</va-button>
+        <va-button id="confirmResizeOffline" color="danger" :disabled="resizeForm.processing" @click="submitResizeOffline">{{ $t('admin.volumes.resize_offline_confirm') }}</va-button>
       </template>
     </va-modal>
     <va-modal v-model="showClaimModal" hide-default-actions size="small" :title="$t('admin.volumes.change_claim')">
@@ -583,6 +591,8 @@ export default {
       volumeForm: useForm({ enabled: true, size: null, storage_class: null, access_mode: null, sizing: null }),
       claimForm: useForm({ claim: '' }),
       showSizingModal: false,
+      showResizeModal: false,
+      resizeForm: useForm({}),
       sizingForm: useForm({ sizing: null }),
       showRepair: false,
       confirmRepair: false,
@@ -669,6 +679,13 @@ export default {
     },
     submitSizing () {
       this.sizingForm.put(this.volumeUrl() + '/sizing', { onSuccess: () => { this.showSizingModal = false } })
+    },
+    submitResizeOffline () {
+      this.resizeForm.post(this.volumeUrl() + '/resize-offline', { onSuccess: () => { this.showResizeModal = false } })
+    },
+    openResizeOffline (volume) {
+      this.editingVolume = volume
+      this.showResizeModal = true
     },
     openSizing (volume) {
       this.editingVolume = volume

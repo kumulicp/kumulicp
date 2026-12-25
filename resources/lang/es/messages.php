@@ -47,6 +47,15 @@ return [
         'rollback_failed' => 'La migración de la base de datos falló (:reason) y también falló devolver la aplicación a su base de datos anterior: :error. Revisa el servidor de base de datos de la aplicación y ejecuta una actualización.',
         'migrated' => ':app ahora usa el servidor de base de datos :server',
     ],
+    // Ampliar un volumen con su aplicación detenida; ver ApplicationVolumeResize
+    'volume_resize' => [
+        'rolled_back' => 'No se pudo redimensionar el volumen y la aplicación se inició de nuevo: :reason',
+        'stop_failed' => 'No se pudo detener la aplicación',
+        'start_failed' => 'No se pudo iniciar la aplicación de nuevo',
+        'claim_unknown' => 'No se encontró el reclamo del volumen :volume',
+        'refused' => 'El clúster no quiso dejar el reclamo :claim en :size Gi',
+        'not_grown' => 'El clúster no dejó el volumen :volume en :size Gi a tiempo',
+    ],
     // Mover el servidor de base de datos, de aplicación (web) o SSO (:type) de una aplicación
     'web_move' => [
         'rolled_back' => 'El traslado de la aplicación a otro servidor falló y se devolvió a :server: :reason',
