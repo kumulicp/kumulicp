@@ -8,8 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Support\ExampleAppInstance;
 use App\Support\Facades\Application as ApplicationFacade;
 use App\Support\InstanceSettings\ConfigurationDefinition;
+use App\Support\InstanceSettings\DraftPlanStore;
+use App\Support\InstanceSettings\LivePlanStore;
 use App\Support\InstanceSettings\PlanChartSettings;
 use App\Support\InstanceSettings\PlanSettingsForm;
+use App\Support\InstanceSettings\PlanSettingsStore;
+use App\Support\PlanHistory\PlanDrafts;
 use App\Support\InstanceSettings\PredefinedValues;
 use App\Support\PlanBreadcrumbs;
 use App\Support\PlanValuesPreview;
@@ -19,22 +23,31 @@ use Illuminate\Support\Arr;
 
 class Configurations extends Controller
 {
-    public function edit(Application $app, AppPlan $plan)
+    public function edit(Request $request, Application $app, AppPlan $plan, PlanDrafts $drafts)
     {
         abort_unless($plan->hasFullSettings(), 404);
 
-        $configs = ApplicationFacade::configurations($app, $plan, true);
+        // A link to a draft that has since been published or discarded shows the plan
+        if ($request->query('for') === 'draft' && ! $plan->draft()->exists()) {
+            return redirect()->route('app.plans.configurations.edit', [$app, $plan]);
+        }
+
+        $store = $this->store($request, $plan);
+        // The copy being edited: the live plan or its draft
+        $copy = $store->plan();
+
+        $configs = ApplicationFacade::configurations($app, $copy, true);
         // A setting the plan added for itself is given a label and a group like the ones the profile declares
         $additionalConfigs = array_map(
             fn (array $config) => ConfigurationDefinition::normalize((string) $config['name'], $config, ConfigurationDefinition::PLAN),
-            $plan->additionalConfigs(),
+            $copy->additionalConfigs(),
         );
         $configs = array_merge($configs, $additionalConfigs);
 
         // What the plan says of who may change each of the profile's: its own choice, else the profile's
         foreach ($configs as $name => $config) {
             if (empty($config['additional'])) {
-                $configs[$name]['customer_editable'] = ConfigurationDefinition::personalized($config, $plan, (string) $name);
+                $configs[$name]['customer_editable'] = ConfigurationDefinition::personalized($config, $copy, (string) $name);
             }
         }
 
@@ -51,6 +64,8 @@ class Configurations extends Controller
                 'full_settings' => $plan->hasFullSettings(),
                 'tabs' => $plan->tabs(),
             ],
+            'copy' => $store instanceof DraftPlanStore ? 'draft' : 'live',
+            'drafts' => $drafts->summary($plan),
             'configs' => $configs,
             'groups' => PlanSettingsForm::groups($configs),
             'keeping' => PlanSettingsForm::keeping($plan, array_keys($configs)),
@@ -72,11 +87,14 @@ class Configurations extends Controller
 
     // The settings of the plan's chart it doesn't have yet, for the box that adds one. Read when the box is opened,
     // as it can mean downloading the chart.
-    public function chartSettings(Application $app, AppPlan $plan, PlanChartSettings $chart_settings)
+    public function chartSettings(Request $request, Application $app, AppPlan $plan, PlanChartSettings $chart_settings)
     {
         abort_unless($plan->hasFullSettings() && $plan->application_id === $app->id, 404);
 
-        return response()->json($chart_settings->forPlans([$plan]));
+        $store = $this->store($request, $plan);
+
+        // A draft's settings are the ones of the chart of the version it is for
+        return response()->json($chart_settings->forPlans([$store->plan()], $store instanceof DraftPlanStore ? $store->draft()->targetVersion : null));
     }
 
     public function updateVolume(Request $request, Application $app, AppPlan $plan, string $volume)
@@ -133,10 +151,13 @@ class Configurations extends Controller
     {
         abort_unless($plan->hasFullSettings(), 404);
 
+        $store = $this->store($request, $plan);
+        $copy = $store->plan();
+
         $configurations = (array) $request->input('configurations', []);
         $input = (array) $request->input('additionalConfigs', []);
 
-        $validated = $request->validate(PlanSettingsForm::rules($plan, $configurations, $input) + [
+        $validated = $request->validate(PlanSettingsForm::rules($copy, $configurations, $input) + [
             'customerEditable' => ['nullable', 'array'],
             'customerEditable.*' => ['boolean'],
         ]);
@@ -144,10 +165,27 @@ class Configurations extends Controller
         PlanSettingsForm::apply(
             $plan,
             (array) Arr::get($validated, 'configurations', []),
-            PlanSettingsForm::additional($plan, $configurations, $input),
-            PlanSettingsForm::editable($plan, $request->has('customerEditable') ? (array) $request->input('customerEditable') : null),
+            PlanSettingsForm::additional($copy, $configurations, $input),
+            PlanSettingsForm::editable($copy, $request->has('customerEditable') ? (array) $request->input('customerEditable') : null),
+            $store,
         );
 
-        return redirect("/admin/apps/{$app->slug}/plans/{$plan->id}/configurations")->with('success', __('admin.applications.plans.configurations_updated', ['plan' => $plan->name]));
+        return redirect("/admin/apps/{$app->slug}/plans/{$plan->id}/configurations".($store instanceof DraftPlanStore ? '?for=draft' : ''))->with('success', __('admin.applications.plans.configurations_updated', ['plan' => $plan->name]));
+    }
+
+    /**
+     * The copy of the plan the request is for: the live plan, or with `for=draft` its draft, which must exist so that
+     * a save meant for a draft that is gone never lands on the live plan.
+     */
+    private function store(Request $request, AppPlan $plan): PlanSettingsStore
+    {
+        if ($request->input('for') !== 'draft') {
+            return new LivePlanStore($plan);
+        }
+
+        $draft = $plan->draft;
+        abort_unless($draft, 404);
+
+        return new DraftPlanStore($draft);
     }
 }

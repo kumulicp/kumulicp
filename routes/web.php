@@ -96,6 +96,12 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                         Route::get('history/{revision}', 'Admin\Applications\Plans\History@show')->name('app.plans.history.show');
                         Route::get('history/{revision}/restore', 'Admin\Applications\Plans\History@restorePreview')->name('app.plans.history.restore.preview');
                         Route::post('history/{revision}/restore', 'Admin\Applications\Plans\History@restore')->name('app.plans.history.restore');
+                        Route::get('draft', 'Admin\Applications\Plans\Drafts@show')->name('app.plans.draft');
+                        Route::post('draft', 'Admin\Applications\Plans\Drafts@store')->name('app.plans.draft.store');
+                        Route::put('draft', 'Admin\Applications\Plans\Drafts@update')->name('app.plans.draft.update');
+                        Route::delete('draft', 'Admin\Applications\Plans\Drafts@destroy')->name('app.plans.draft.destroy');
+                        Route::post('draft/rebase', 'Admin\Applications\Plans\Drafts@rebase')->name('app.plans.draft.rebase');
+                        Route::post('draft/publish', 'Admin\Applications\Plans\Drafts@publish')->name('app.plans.draft.publish');
                         Route::get('secrets', 'Admin\Applications\Plans\Secrets@edit')->name('app.plans.secrets.edit');
                         Route::put('secrets', 'Admin\Applications\Plans\Secrets@update')->name('app.plans.secrets.update');
                         Route::post('secrets/reveal', 'Admin\Applications\Plans\Secrets@reveal')->name('app.plans.secrets.reveal');

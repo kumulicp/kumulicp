@@ -168,6 +168,9 @@ return [
             'draft_behind' => 'The plan changed since the draft was made: rebase it first',
             'draft_version_not_enabled' => "The draft's version is not enabled yet; it is published when the version is enabled",
             'draft_published' => 'Draft for version :version published',
+            'draft_created' => 'Draft for version :version created',
+            'draft_retargeted' => 'Draft now for version :version',
+            'draft_discarded' => 'Draft discarded',
             'denied' => [
                 'delete' => "Plan can't be deleted as organizations are currently subscribed to it. Please consider archiving for now.",
             ],

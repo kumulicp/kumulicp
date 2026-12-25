@@ -41,15 +41,17 @@ final class PlanChartSettings
      * `unavailable` when a plan has no chart to read or it can't be read, so the box falls back to a typed name.
      *
      * @param  iterable<int, AppPlan>  $plans
+     * @param  AppVersion|null  $version  the version whose chart to read, instead of the plans' enabled one: the
+     *                                    version a draft is for
      * @return array{status: string, settings: array<int, array<string, mixed>>}
      */
-    public function forPlans(iterable $plans): array
+    public function forPlans(iterable $plans, ?AppVersion $version = null): array
     {
         $common = null;
         $taken = [];
 
         foreach ($plans as $plan) {
-            $settings = ($version = $plan->activeVersion()) ? $this->forVersion($version) : null;
+            $settings = ($chart_version = $version ?? $plan->activeVersion()) ? $this->forVersion($chart_version) : null;
 
             if ($settings === null) {
                 return $this->unavailable();
