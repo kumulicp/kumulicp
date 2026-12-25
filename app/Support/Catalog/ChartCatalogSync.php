@@ -38,6 +38,19 @@ class ChartCatalogSync
      */
     public function sync(ChartSource $source): array
     {
+        try {
+            return $this->syncSource($source);
+        } finally {
+            // Whatever the outcome, a sync an admin asked for has now run
+            $source->update(['sync_queued_at' => null]);
+        }
+    }
+
+    /**
+     * @return array{created: array<int, string>, updated: array<int, string>, skipped: array<string, string>, failed: array<string, string>, limited: array<string, array<int, string>>, error: string|null}
+     */
+    private function syncSource(ChartSource $source): array
+    {
         $report = ['created' => [], 'updated' => [], 'skipped' => [], 'failed' => [], 'limited' => [], 'error' => null];
         $secret = $source->helmRepoSecret?->requiresAuth() ? $source->helmRepoSecret : null;
 

@@ -356,6 +356,11 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
             });
             Route::get('features', 'Admin\Settings\FeatureSettings@index')->name('settings.features');
             Route::put('features', 'Admin\Settings\FeatureSettings@update')->name('settings.features.update');
+            Route::prefix('app-catalogs')->group(function () {
+                Route::get('', 'Admin\Settings\AppCatalogs@index')->name('settings.app_catalogs');
+                Route::put('{chart_source}', 'Admin\Settings\AppCatalogs@update')->name('settings.app_catalogs.update');
+                Route::post('{chart_source}/sync', 'Admin\Settings\AppCatalogs@sync')->name('settings.app_catalogs.sync');
+            });
             Route::get('security-tools', 'Admin\Settings\SecurityToolSettings@index')->name('settings.security_tools');
             Route::put('security-tools', 'Admin\Settings\SecurityToolSettings@update')->name('settings.security_tools.update');
             Route::prefix('sso-providers')->group(function () {

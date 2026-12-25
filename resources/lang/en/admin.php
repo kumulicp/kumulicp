@@ -344,6 +344,15 @@ return [
         'ldap_attribute_not_unique' => 'This attribute is already used for the :other mapping. It needs an attribute of its own.',
         'invoice_settings' => 'Invoice Settings',
         'system_checks_settings' => 'System Checks',
+        'app_catalogs' => [
+            'app_catalogs' => 'App Catalogs',
+            'enabled' => ':name is on. Its apps are imported by the daily sync.',
+            'disabled' => ':name is off. Its repository is no longer fetched; apps already imported stay as they are.',
+            'sync_queued' => 'Syncing :name. Its new apps and versions will appear in a few minutes.',
+            'sync_disabled' => ':name is off. Turn it on to sync it.',
+            'sync_unsupported' => ':name cannot be synced: no app profile supports its charts yet.',
+            'feature_off' => 'Turn on HelmForge under Settings → Features to sync app catalogs.',
+        ],
         'features' => [
             'features' => 'Features',
             'flags' => [
