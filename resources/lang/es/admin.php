@@ -153,6 +153,8 @@ return [
             'image_override_incomplete' => 'La imagen :key se define en los valores del chart, así que necesita la ruta donde se define y una etiqueta o digest',
             'updates_checked' => 'Se buscaron imágenes y charts más recientes',
             'mass_upgrade_not_enabled' => 'Solo la versión habilitada se puede desplegar en las aplicaciones existentes.',
+            'drafts_behind' => 'Los borradores de plan de esta versión están desactualizados respecto a sus planes en vivo: :plans. Haga rebase primero.',
+            'enabled_with_drafts' => 'La versión :version se estableció como predeterminada; :count borrador de plan publicado|La versión :version se estableció como predeterminada; :count borradores de plan publicados',
             'mass_upgrade_none' => 'Todas las aplicaciones ya están en esta versión.',
             'group_move_enabled' => 'Una versión habilitada no puede cambiar de grupo: deshabilítala primero.',
             'mass_upgrade_started' => 'Actualizando a :version todas las aplicaciones que usan una versión anterior',

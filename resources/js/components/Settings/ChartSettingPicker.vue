@@ -74,7 +74,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 
@@ -102,7 +102,10 @@ const options = computed(() => settings.value.map(setting => ({ value: setting.n
 const types = computed(() => ['string', 'int', 'bool', 'password', 'textarea', ...(props.modelValue.type === 'enum' ? ['enum'] : [])]
   .map(value => ({ value, text: typeLabel(value) })))
 
-onMounted(async () => {
+// Read again when the url changes, as when the plan's copy is switched to its draft, whose version has its own chart
+async function load () {
+  loading.value = true
+
   try {
     const { data } = await axios.get(props.url)
     settings.value = data.status === 'available' ? data.settings : []
@@ -112,7 +115,10 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(load)
+watch(() => props.url, load)
 
 function typeLabel (type) {
   return t('admin.plans.configTypes.' + type)

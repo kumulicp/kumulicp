@@ -32,6 +32,16 @@ class PlanDrafts
     }
 
     /**
+     * The drafts that wait for the version to be enabled, with their plans.
+     *
+     * @return Collection<int, AppPlanDraft>
+     */
+    public function forVersion(AppVersion $version): Collection
+    {
+        return AppPlanDraft::query()->where('target_version_id', $version->id)->with('plan')->orderBy('app_plan_id')->get();
+    }
+
+    /**
      * Cuts a draft from the plan as it is now.
      */
     public function create(AppPlan $plan, AppVersion $version, ?string $note = null): AppPlanDraft
