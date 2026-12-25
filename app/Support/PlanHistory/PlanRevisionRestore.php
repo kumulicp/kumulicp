@@ -26,7 +26,7 @@ class PlanRevisionRestore
      */
     public function preview(AppPlan $plan, AppPlanRevision $revision, PlanRevisionDiff $diff): array
     {
-        $target = $this->target($plan, $revision);
+        $target = $this->target($plan, $revision->snapshot);
 
         return [
             'rows' => $diff->rows($plan, PlanSnapshot::of($plan), $target),
@@ -40,13 +40,24 @@ class PlanRevisionRestore
      */
     public function restore(AppPlan $plan, AppPlanRevision $revision): bool
     {
-        $target = $this->target($plan, $revision);
+        return $this->apply($plan, $revision->snapshot, PlanRevisions::REVERT, __('admin.applications.plans.history_restored', ['plan' => $plan->name, 'number' => $revision->number]));
+    }
+
+    /**
+     * Writes a snapshot to the live plan as a revision of its own, under the source and note given. Whether the plan
+     * changed: it does not when it already is as the snapshot has it.
+     *
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function apply(AppPlan $plan, array $snapshot, string $source, ?string $note): bool
+    {
+        $target = $this->target($plan, $snapshot);
 
         if (PlanSnapshot::changed(PlanSnapshot::of($plan), $target) === []) {
             return false;
         }
 
-        PlanRevisions::as(PlanRevisions::REVERT, function () use ($plan, $target) {
+        PlanRevisions::as($source, function () use ($plan, $target) {
             $plan->settings = PlanSnapshot::withKept((array) $plan->settings, $target['settings']);
             $plan->features = $target['features'];
 
@@ -55,19 +66,20 @@ class PlanRevisionRestore
             }
 
             $plan->save();
-        }, __('admin.applications.plans.history_restored', ['plan' => $plan->name, 'number' => $revision->number]));
+        }, $note);
 
         return true;
     }
 
     /**
-     * The revision's snapshot, with a server that no longer exists left as the plan has it.
+     * The snapshot, with a server that no longer exists left as the plan has it.
      *
+     * @param  array<string, mixed>  $snapshot
      * @return array<string, mixed>
      */
-    private function target(AppPlan $plan, AppPlanRevision $revision): array
+    private function target(AppPlan $plan, array $snapshot): array
     {
-        $target = $revision->snapshot;
+        $target = $snapshot;
 
         foreach (['web_server_id', 'database_server_id', 'sso_server_id'] as $column) {
             $id = $target[$column] ?? null;

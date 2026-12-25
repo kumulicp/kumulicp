@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int $number
  * @property array<string, mixed> $snapshot
  * @property array<int, string>|null $changed
- * @property string $source created, baseline, edit, bulk_edit, revert or system
+ * @property string $source created, baseline, edit, bulk_edit, revert, publish or system
  * @property int|null $user_id
  * @property string|null $note
  * @property Carbon $created_at

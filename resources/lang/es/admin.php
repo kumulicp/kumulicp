@@ -101,6 +101,12 @@ return [
             'secret_value_required' => 'Un secreto nuevo necesita un valor',
             'history_restored' => 'Plan :plan restaurado a la revisión n.º :number',
             'history_unchanged' => 'El plan :plan ya coincide con la revisión n.º :number',
+            'draft_not_for_plan' => 'La versión no está en el grupo de versiones de este plan',
+            'draft_version_enabled' => 'La versión ya está habilitada: cambie el propio plan',
+            'draft_exists' => 'El plan ya tiene un borrador',
+            'draft_behind' => 'El plan cambió desde que se hizo el borrador: rebase el borrador primero',
+            'draft_version_not_enabled' => 'La versión del borrador aún no está habilitada; se publica al habilitar la versión',
+            'draft_published' => 'Borrador de la versión :version publicado',
             'denied' => [
                 'delete' => 'El plan no se puede eliminar porque hay organizaciones actualmente suscritas a él. Por favor, considera archivarlo por ahora.',
             ],

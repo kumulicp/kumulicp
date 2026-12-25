@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
@@ -97,6 +98,16 @@ class AppPlan extends Model
     public function subscribers()
     {
         return $this->hasMany('App\AppInstance', 'plan_id');
+    }
+
+    /**
+     * The settings the plan will have with its next version, while they are being prepared.
+     *
+     * @return HasOne<AppPlanDraft, $this>
+     */
+    public function draft(): HasOne
+    {
+        return $this->hasOne(AppPlanDraft::class, 'app_plan_id');
     }
 
     /**
