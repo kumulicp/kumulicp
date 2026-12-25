@@ -155,6 +155,7 @@ import { Link, useForm } from '@inertiajs/vue3'
       />
       <va-select v-model="form.default_backup_server"
         :label="$t('admin.servers.defaultBackupServer')"
+        :messages="$t('admin.servers.defaultBackupServerHelp')"
         id="defaultBackupServer"
         :options="backup_servers"
         immediateValidation
@@ -166,6 +167,7 @@ import { Link, useForm } from '@inertiajs/vue3'
       />
       <va-checkbox v-model="form.is_backup_server"
         :label="$t('admin.servers.isBackupServer')"
+        :messages="$t('admin.servers.isBackupServerHelp')"
         id="isBackupServer"
         immediateValidation
         :error="$page.props.errors.is_backup_server"
