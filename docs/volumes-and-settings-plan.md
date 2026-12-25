@@ -411,7 +411,7 @@ non-nullsafe, so one instance with no plan does the same. Each plan and instance
 failures said at the end, and the exit code non-zero. The copy migration logs it and goes on; the cleanup
 refuses to run after it.
 
-**R19. Shared children and externally managed apps have no volumes to show.** The edit page's Volumes card is
+**R19. Shared children and externally managed apps have no volumes to show.** *Done: `VolumesForm::available()`.* The edit page's Volumes card is
 given to every app. A shared app's child is deployed by the release of the app it lives in, and an externally
 managed app is not deployed at all, so there is nothing to set, and the endpoints should refuse too.
 

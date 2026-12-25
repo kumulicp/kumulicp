@@ -43,7 +43,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class Applications extends Controller
 {
@@ -214,7 +213,7 @@ class Applications extends Controller
                 'deployed' => AdminAppDomain::isDeployed($app),
                 ...AdminAppDomain::options($app),
             ],
-            'volumes' => VolumesForm::fields($app, Volumes::for($app)),
+            'volumes' => VolumesForm::available($app) ? VolumesForm::fields($app, Volumes::for($app)) : [],
             'maintenance' => [
                 'enabled' => $app->inMaintenance(),
                 // Whether the app is deployed in a way that can have a maintenance page
@@ -426,6 +425,9 @@ class Applications extends Controller
     private function volumeFor(Organization $organization, AppInstance $app, string $name): array
     {
         abort_unless($app->organization_id === $organization->id, 404);
+
+        // A child, or an app managed elsewhere, has no volumes of its own to change
+        abort_unless(VolumesForm::available($app), 404);
 
         $volumes = Volumes::for($app);
         abort_unless($volumes->has($name), 404);
