@@ -148,7 +148,7 @@ class OrganizationService
 
     public function countGroups()
     {
-        return AccountManager::groups()->count();
+        return AccountManager::account($this->organization)->groups()->count();
     }
 
     public function countStorage()
