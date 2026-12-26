@@ -230,6 +230,9 @@ class Organizations extends Controller
         $organization = Organization::where('slug', $organizationid)->first();
         if ($organization) {
             $organization->deactivate();
+
+            // Its subscription ends with it
+            Action::execute(new SubscriptionUpdate($organization, new SubscriptionService($organization), forceBilling: true), background: true);
         }
 
         return redirect('/admin/organizations/'.$organizationid)->with('success', __('admin.organizations.deactivated'));

@@ -71,6 +71,19 @@ it('deactivates the organization and all of its app instances', function () {
     Notification::assertSentTo($admin, OrganizationDeactivated::class);
 });
 
+it('queues an update of the subscription so it ends, even for an organization without apps', function () {
+    (new TestSupports)->seed();
+    $org = Organization::find(1);
+    $org->app_instances()->delete();
+
+    Action::execute(new DeactivateOrganization($org));
+
+    $update = Task::where('action_slug', 'subscription_update')->where('organization_id', $org->id)->first();
+
+    expect($update)->not->toBeNull();
+    expect($update->custom_values['force_billing'])->toBeTrue();
+});
+
 it('fans out a deactivate task for every app instance the organization has', function () {
     $support = new TestSupports;
     $support->seed();

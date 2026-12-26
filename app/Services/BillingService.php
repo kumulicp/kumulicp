@@ -10,6 +10,7 @@ use App\Notifications\NewOrganizationSubscription;
 use App\Notifications\OrganizationCancelledSubscription;
 use App\Organization;
 use App\Services\Billing\SubscriptionRequestBuilder;
+use App\Support\Billing\SubscriptionRequest;
 use App\Support\Facades\Organization as OrganizationFacade;
 use Illuminate\Support\Arr;
 
@@ -96,10 +97,15 @@ class BillingService
             return;
         }
 
-        $request = app(SubscriptionRequestBuilder::class)
-            ->build($this->organization ?? OrganizationFacade::account());
+        $request = $this->request();
 
-        if ($request->organization->status === 'deactivated' || $request->lines->isEmpty()) {
+        // Nothing left to bill, or nobody left to bill it to: the subscription
+        // ends. This is never skipped -- leaving it alone would keep charging.
+        if ($this->mustCancel($request)) {
+            // The organization that is billed, which is the parent when a child
+            // is invoiced with it
+            (new self($request->organization))->cancel();
+
             return;
         }
 
@@ -108,6 +114,45 @@ class BillingService
         if ($created && $request->firstSubscription) {
             Organization::where('type', 'superaccount')->first()?->notifyAdmins(new NewOrganizationSubscription);
         }
+    }
+
+    /**
+     * Whether the organization's subscription has to be cancelled rather than
+     * brought in line with its plans: it is deactivated, or there is nothing
+     * left on its plans to bill.
+     *
+     * Asked on its own by callers that only run update() when something changed,
+     * so a subscription that should have ended is cancelled even when nothing
+     * changed since the last update.
+     */
+    public function shouldCancel(): bool
+    {
+        if (! $this->driver() instanceof SubscriptionGateway) {
+            return false;
+        }
+
+        // Working out the request makes a parent the current organization when
+        // a child is invoiced with it. Only asking, so leave things as they were.
+        $account = OrganizationFacade::account();
+
+        try {
+            return $this->mustCancel($this->request());
+        } finally {
+            if ($account) {
+                OrganizationFacade::setOrganization($account);
+            }
+        }
+    }
+
+    private function request(): SubscriptionRequest
+    {
+        return app(SubscriptionRequestBuilder::class)
+            ->build($this->organization ?? OrganizationFacade::account());
+    }
+
+    private function mustCancel(SubscriptionRequest $request): bool
+    {
+        return $request->organization->status === 'deactivated' || $request->lines->isEmpty();
     }
 
     /**

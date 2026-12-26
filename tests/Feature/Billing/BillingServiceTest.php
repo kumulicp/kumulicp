@@ -4,6 +4,8 @@ use App\Notifications\NewOrganizationSubscription;
 use App\Notifications\OrganizationCancelledSubscription;
 use App\Organization;
 use App\Services\Billing\SubscriptionRequestBuilder;
+use App\Support\Billing\SubscriptionLine;
+use App\Support\Billing\SubscriptionRequest;
 use App\Support\Facades\Billing;
 use App\Support\Facades\Organization as OrganizationFacade;
 use App\User;
@@ -30,6 +32,14 @@ function paidPackageOrganization(): Organization
     OrganizationFacade::setOrganization($admin->organization);
 
     return $admin->organization;
+}
+
+/**
+ * Makes the organization's plans work out to nothing to bill.
+ */
+function emptyRequestFor(Organization $organization): void
+{
+    test()->mock(SubscriptionRequestBuilder::class, fn ($mock) => $mock->shouldReceive('build')->andReturn(new SubscriptionRequest($organization, collect())));
 }
 
 beforeEach(function () {
@@ -113,7 +123,7 @@ describe('BillingService::update', function () {
         expect(RecordingSubscriptionGateway::$requests)->toBe([]);
     });
 
-    it('does not bill a deactivated organization', function () {
+    it('cancels the subscription of a deactivated organization instead of billing it', function () {
         $organization = paidPackageOrganization();
         config(['billing.default' => 'recording']);
         $organization->status = 'deactivated';
@@ -122,6 +132,68 @@ describe('BillingService::update', function () {
         Billing::update();
 
         expect(RecordingSubscriptionGateway::$requests)->toBe([]);
+        expect(RecordingSubscriptionGateway::$cancelCalls)->toBe(1);
+    });
+
+    it('cancels the subscription when nothing is left to bill', function () {
+        $organization = paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+        emptyRequestFor($organization);
+
+        Billing::update();
+
+        expect(RecordingSubscriptionGateway::$requests)->toBe([]);
+        expect(RecordingSubscriptionGateway::$cancelCalls)->toBe(1);
+    });
+
+    it('tells the superaccount admins when it cancelled a subscription', function () {
+        $organization = paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+        emptyRequestFor($organization);
+        RecordingSubscriptionGateway::$cancels = true;
+        Notification::fake();
+
+        Billing::update();
+
+        $superaccount = Organization::where('type', 'superaccount')->first();
+        Notification::assertSentTimes(OrganizationCancelledSubscription::class, count($superaccount->admins()));
+    });
+
+    it('cancels without a payment method on file', function () {
+        $organization = paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+        $organization->status = 'deactivated';
+        $organization->save();
+
+        // The recording driver takes no payment methods in the app, so none is ever on file
+        Billing::update();
+
+        expect(RecordingSubscriptionGateway::$cancelCalls)->toBe(1);
+    });
+
+    it('cancels the subscription that is billed, not the child that was invoiced with it', function () {
+        $parent = paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+        $parent->status = 'deactivated';
+        $parent->save();
+        $child = Organization::factory()->create();
+        $request = new SubscriptionRequest($parent, collect(), null, 0, false);
+        test()->mock(SubscriptionRequestBuilder::class, fn ($mock) => $mock->shouldReceive('build')->with($child)->andReturn($request));
+
+        Billing::organization($child)->update();
+
+        expect(RecordingSubscriptionGateway::$cancelCalls)->toBe(1);
+        expect(RecordingSubscriptionGateway::$requests)->toBe([]);
+    });
+
+    it('still bills an organization that has lines', function () {
+        paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+
+        Billing::update();
+
+        expect(RecordingSubscriptionGateway::$cancelCalls)->toBe(0);
+        expect(RecordingSubscriptionGateway::$requests)->toHaveCount(1);
     });
 
     it('tells the superaccount admins when the first subscription is created', function () {
@@ -162,6 +234,61 @@ describe('BillingService::update', function () {
         Billing::update();
 
         Notification::assertNothingSent();
+    });
+});
+
+describe('BillingService::shouldCancel', function () {
+    beforeEach(function () {
+        Billing::register('recording', RecordingSubscriptionGateway::class);
+    });
+
+    it('is true for a deactivated organization', function () {
+        $organization = paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+        $organization->status = 'deactivated';
+        $organization->save();
+
+        expect(Billing::shouldCancel())->toBeTrue();
+    });
+
+    it('is true when nothing is left to bill', function () {
+        $organization = paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+        emptyRequestFor($organization);
+
+        expect(Billing::shouldCancel())->toBeTrue();
+    });
+
+    it('is false for an organization with something to bill', function () {
+        paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+
+        expect(Billing::shouldCancel())->toBeFalse();
+    });
+
+    it('is false when no billing driver is configured', function () {
+        paidPackageOrganization();
+        config(['billing.default' => null]);
+
+        expect(Billing::shouldCancel())->toBeFalse();
+    });
+
+    it('leaves the current organization as it was', function () {
+        $organization = paidPackageOrganization();
+        config(['billing.default' => 'recording']);
+        $parent = Organization::factory()->create();
+        test()->mock(SubscriptionRequestBuilder::class, function ($mock) use ($parent) {
+            $mock->shouldReceive('build')->andReturnUsing(function () use ($parent) {
+                // What the real builder does for a child invoiced with its parent
+                OrganizationFacade::setOrganization($parent);
+
+                return new SubscriptionRequest($parent, collect([new SubscriptionLine('price_x', 1, 'base')]));
+            });
+        });
+
+        Billing::shouldCancel();
+
+        expect(OrganizationFacade::account()->is($organization))->toBeTrue();
     });
 });
 
