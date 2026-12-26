@@ -10,9 +10,12 @@ import stores from './stores'
 import 'vuestic-ui/styles/essential.css'
 import 'vuestic-ui/styles/typography.css'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { keepSelectedTabVisible } from './services/tab-scroll'
 
 const modulePages = import.meta.glob('../../modules/**/Resources/js/Pages/**/*.vue')
 const corePages = import.meta.glob('./Pages/**/*.vue')
+
+keepSelectedTabVisible()
 
 createInertiaApp({
   resolve: (name) => {
