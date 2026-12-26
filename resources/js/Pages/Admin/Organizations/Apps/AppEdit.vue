@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
-import { Link, useForm } from '@inertiajs/vue3'
+import { Link, router, useForm } from '@inertiajs/vue3'
 import AppsLayout from './AppsLayout.vue'
 import AppDomainFields from '@/components/AppDomainFields.vue'
 import ChangeSummary from '@/components/updates/ChangeSummary.vue'
@@ -50,7 +50,7 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
       <settings-section icon="bolt" :title="$t('admin.apps.actions')" :description="$t('admin.apps.actionsDescription')">
         <div class="app-edit__buttons">
           <va-button id="updateApp" preset="secondary" icon="sync" @click="showUpdateAppModal = true">{{ $t('admin.apps.update') }}</va-button>
-          <va-button id="upgradeApp" preset="secondary" icon="upgrade" @click="showUpgradeAppModal = true">{{ $t('admin.apps.upgrade') }}</va-button>
+          <va-button v-if="versions.length > 0" id="upgradeApp" preset="secondary" icon="upgrade" @click="showUpgradeAppModal = true">{{ $t('admin.apps.upgrade') }}</va-button>
           <va-button
             v-if="maintenance.available"
             id="toggleMaintenance"
@@ -286,9 +286,7 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
         <va-card-content class="m-0">
             {{ $t('admin.apps.upgradeModal') }}
 
-            <va-radio v-model="upgradeType" class="mt-3" :options="upgradeTypes" value-by="value" />
             <va-select
-              v-if="upgradeType === 'version'"
               v-model="upgradeVersionId"
               class="mt-3"
               :label="$t('admin.apps.upgradeVersion')"
@@ -300,7 +298,7 @@ import SystemSettings from '@/components/Settings/SystemSettings.vue'
         </va-card-content>
         <va-card-actions align="right" class="">
             <va-button color="textInverted" @click="ok">{{ $t('common.cancel') }}</va-button>
-            <Link :href="upgradeUrl"><va-button type="submit" id="submit" class="mr-2" :disabled="upgradeType === 'version' && !upgradeVersionId">{{ $t('common.yes') }}</va-button></Link>
+            <va-button id="submit" class="mr-2" :disabled="!upgradeVersionId" @click="upgradeApp">{{ $t('common.yes') }}</va-button>
         </va-card-actions>
       </template>
     </va-modal>
@@ -556,27 +554,11 @@ export default {
     },
     versionOptions () {
       return this.versions.map(version => ({ text: version.version, value: version.id }))
-    },
-    upgradeUrl () {
-      const versionId = this.upgradeType === 'version' ? this.upgradeVersionId : this.app.version.id
-
-      return '/admin/organizations/' + this.organization.id + '/apps/' + this.app.id + '/upgrade/' + versionId
     }
   },
   data () {
     return {
-      upgradeType: 'current',
       upgradeVersionId: null,
-      upgradeTypes: [
-        {
-          text: this.$t('admin.apps.upgradeCurrent'),
-          value: 'current'
-        },
-        {
-          text: this.$t('admin.apps.upgradeNewVersion'),
-          value: 'version'
-        }
-      ],
       editingVolume: null,
       showVolumeModal: false,
       showClaimModal: false,
@@ -647,6 +629,9 @@ export default {
     }
   },
   methods: {
+    upgradeApp () {
+      router.visit('/admin/organizations/' + this.organization.id + '/apps/' + this.app.id + '/upgrade/' + this.upgradeVersionId)
+    },
     volumeUrl () {
       return '/admin/organizations/' + this.organization.id + '/apps/' + this.app.id + '/volumes/' + this.editingVolume.name
     },

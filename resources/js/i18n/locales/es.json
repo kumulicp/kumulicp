@@ -1146,8 +1146,6 @@
       "ignoredImageSetting": "{setting} es {value}, pero {image} ejecuta {used}.",
       "updateOutOfDate": "Desactualizado",
       "upgradeModal": "Esto mejorará las configuraciones del servidor de esta aplicación, lo que puede causar una interrupción temporal. ¿Estás seguro de que quieres continuar?",
-      "upgradeCurrent": "Mejorar la configuración del chart de la versión actual",
-      "upgradeNewVersion": "Mejorar a una nueva versión",
       "upgradeVersion": "Versión",
       "deleteModal": "Esto eliminará permanentemente esta aplicación. ¿Estás seguro de que quieres continuar?",
       "name": "Nombre",
