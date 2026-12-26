@@ -317,11 +317,8 @@ export default {
     }
   },
   mounted () {
-    if (this.plan.type === 'app') {
-      Object.values(this.permissions).forEach((app) => {
-        this.updateRoleOptions(app)
-      })
-    } else if (this.plan.type === 'package') {
+    // An app plan has nothing to filter: its switches list every role, grouped by access type
+    if (this.plan.type === 'package') {
       this.updateAllRoleOptions()
     }
     this.form.defaults()
