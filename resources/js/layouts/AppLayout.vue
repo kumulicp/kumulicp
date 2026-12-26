@@ -115,7 +115,7 @@ onResize()
             </div>
           </div>
         </div>
-        <va-breadcrumbs class="mb-3" v-if="$page.props.breadcrumbs"
+        <va-breadcrumbs class="app-breadcrumbs mb-3" v-if="$page.props.breadcrumbs"
             active-color="secondary"
             color="primary">
           <va-breadcrumbs-item v-for="(breadcrumb, index) in $page.props.breadcrumbs" :label="breadcrumb.label"
@@ -197,5 +197,13 @@ export default {
 
   .va-layout {
     min-height: 100vh
+  }
+
+  // Room around the breadcrumbs on phones, where they sit tight under the top bar
+  @media (max-width: $mobileBreakPointPX) {
+    .app-breadcrumbs {
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+    }
   }
 </style>
