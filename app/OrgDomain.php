@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $name
  * @property string|null $status
  * @property bool $registered
+ * @property array|null $registrar_operation
  * @property string|null $expires_at
  * @property string|null $registered_at
  * @property int|null $tld_id
@@ -43,6 +44,7 @@ class OrgDomain extends Model
 
     protected $casts = [
         'registered' => 'boolean',
+        'registrar_operation' => 'array',
     ];
 
     /**

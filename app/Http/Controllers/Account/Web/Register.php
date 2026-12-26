@@ -86,6 +86,7 @@ class Register extends Controller
             'registration_price' => $price,
             'is_premium' => $is_premium,
             'tld' => $tld->name,
+            'registrar' => $tld->default_driver,
             'breadcrumbs' => [
                 [
                     'url' => '/settings/domains',

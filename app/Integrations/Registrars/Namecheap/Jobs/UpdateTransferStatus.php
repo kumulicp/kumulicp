@@ -17,7 +17,7 @@ class UpdateTransferStatus
     public function __invoke()
     {
         $organization = Organization::where('type', 'superaccount')->first();
-        $domains_transferring = OrgDomain::where('status', 'transferring')->whereNotNull('transfer_id')->get();
+        $domains_transferring = OrgDomain::where('source', 'namecheap')->where('status', 'transferring')->whereNotNull('transfer_id')->get();
 
         if (count($domains_transferring) > 0) {
             $domains_transfer = new DomainsTransfer($organization);

@@ -36,7 +36,7 @@ import { Link } from '@inertiajs/vue3'
           <th class="text-center">{{ $t('admin.domains.autoRenew') }}</th>
           <th class="text-center">{{ $t('admin.domains.whoisGuard') }}</th>
           <th class="text-center">{{ $t('admin.domains.isPremium') }}</th>
-          <th class="text-center">{{ $t('admin.domains.isNamecheapDns') }}</th>
+          <th class="text-center">{{ $t('admin.domains.isRegistrarDns') }}</th>
           <th class="data-table__shrink"><span class="sr-only">{{ $t('organization.apps.actions') }}</span></th>
         </tr>
       </thead>

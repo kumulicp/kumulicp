@@ -11,5 +11,10 @@ return [
             'username' => env('NC_USERNAME'),
             'client_ip' => env('NC_CLIENT_IP'),
         ],
+        'spaceship' => [
+            'url' => env('SPACESHIP_URL'),
+            'api_key' => env('SPACESHIP_API_KEY'),
+            'api_secret' => env('SPACESHIP_API_SECRET'),
+        ],
     ],
 ];

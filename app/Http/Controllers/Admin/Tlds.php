@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\DomainRegistrationException;
 use App\Http\Controllers\Controller;
+use App\Integrations\Registrars\Spaceship\API\Pricing;
+use App\Integrations\Registrars\Spaceship\Interfaces\RegistrarInterface as SpaceshipRegistrar;
 use App\Support\Facades\Domain;
 use App\Tld;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class Tlds extends Controller
 {
@@ -44,7 +48,12 @@ class Tlds extends Controller
     {
         $organization = auth()->user()->organization;
         $registrar = Domain::registrar(config('domains.default')); // TODO: Need default registrar setting
-        $tlds = $registrar->tldList();
+
+        try {
+            $tlds = $registrar->tldList();
+        } catch (DomainRegistrationException $e) {
+            return redirect('/admin/service/domains/tlds')->with('error', $e->getMessage());
+        }
 
         foreach ($tlds as $tld) {
             $flight = Tld::updateOrCreate(
@@ -104,6 +113,7 @@ class Tlds extends Controller
                 'name' => $tld->name,
                 'standard_price' => $tld->standard_price,
                 'registration_allowed' => ! $tld->registration_disabled,
+                'registrar' => $tld->default_driver,
             ],
             'breadcrumbs' => [
                 [
@@ -126,11 +136,22 @@ class Tlds extends Controller
         $validated = $request->validate([
             'standard_price' => 'required|numeric|decimal:0,2',
             'registration_allowed' => 'required|boolean',
+            'registrar' => ['sometimes', Rule::in(['namecheap', 'spaceship', 'default'])],
         ]);
 
         $tld = Tld::find($id);
         $tld->standard_price = $validated['standard_price'];
         $tld->registration_disabled = ! $validated['registration_allowed'];
+        $tld->default_driver = $validated['registrar'] ?? $tld->default_driver;
+
+        if ($tld->default_driver === 'spaceship') {
+            try {
+                $this->readSpaceshipOperations($tld);
+            } catch (DomainRegistrationException $e) {
+                return back()->withErrors(['registrar' => $e->getMessage()]);
+            }
+        }
+
         $tld->save();
 
         return redirect('/admin/service/domains/tlds')->with('success', __('admin.domains.tlds.updated', ['tld' => $tld->name]));
@@ -142,5 +163,17 @@ class Tlds extends Controller
         $tld = Tld::where('id', $id)->delete();
 
         return redirect('/admin/service/domains/tlds/')->with('success', __('admin.domains.tld.deleted'));
+    }
+
+    // What can be sold on the TLD is what Spaceship has a price for
+    private function readSpaceshipOperations(Tld $tld): void
+    {
+        foreach (SpaceshipRegistrar::tldAttributes((new Pricing)->tld($tld->name)) as $attribute => $value) {
+            if (str_starts_with($attribute, 'is_api_')) {
+                $tld->$attribute = $value;
+            } elseif (str_ends_with($attribute, '_years')) {
+                $tld->$attribute ??= $value;
+            }
+        }
     }
 }

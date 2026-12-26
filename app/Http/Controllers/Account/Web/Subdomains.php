@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Account\Web;
 
 use App\AppInstance;
 use App\Http\Controllers\Controller;
+use App\Integrations\Registrars\Spaceship\Helpers\ZoneRecords;
 use App\OrgDomain;
 use App\OrgSubdomain;
 use App\Rules\HostLabel;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Fluent;
+use Illuminate\Validation\Rule;
 
 class Subdomains extends Controller
 {
@@ -110,7 +112,10 @@ class Subdomains extends Controller
 
         $validated = $request->validate([
             'host' => ['string', 'required', 'lowercase', new HostLabel($request->input('type') !== 'app'), new SubdomainNotExists($domain, $subdomain)],
-            'type' => ['in:A,AAAA,ALIAS,CAA,CNAME,MX,MXE,NS,TXT,URL,URL301,FRAME,app'],
+            'type' => [
+                'in:A,AAAA,ALIAS,CAA,CNAME,MX,MXE,NS,TXT,URL,URL301,FRAME,app',
+                Rule::notIn($domain->source === 'spaceship' ? ZoneRecords::UNSUPPORTED_TYPES : []),
+            ],
             'value' => ['required_unless:type,app'],
             'ttl' => ['exclude_if:type,app', 'numeric', 'required'],
         ]);

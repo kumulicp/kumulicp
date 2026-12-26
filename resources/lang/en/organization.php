@@ -108,7 +108,12 @@ return [
             'reactivation' => 'Domain Reactivation Fee for :domain',
             'transfer' => 'Domain Transfer Fee for :domain',
         ],
+        'pending' => ':domain is still being processed by the registrar. It will be updated, and invoiced, once that is done.',
         'denied' => [
+            'contact_incomplete' => 'The registrar needs a contact\'s :field. Please complete the contact details and try again.',
+            'price_unavailable' => 'The registrar has no price for :domain right now',
+            'restore_unavailable' => ':domain can\'t be restored from here. Restore it with the registrar.',
+            'premium_years' => ':domain is a premium domain and can only be registered for one year at a time',
             'access' => 'You do not have permission to access domains',
             'add' => "Domains can't be added",
             'registrar_disabled' => "Domain registration and transfers aren't available. You can still connect a domain you already own",

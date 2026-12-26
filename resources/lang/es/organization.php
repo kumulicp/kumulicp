@@ -106,7 +106,12 @@ return [
             'reactivation' => 'Tarifa de reactivación de dominio para :domain',
             'transfer' => 'Tarifa de transferencia de dominio para :domain',
         ],
+        'pending' => 'El registrador todavía está procesando :domain. Se actualizará, y se facturará, cuando termine.',
         'denied' => [
+            'contact_incomplete' => 'El registrador necesita el campo :field del contacto. Completa los datos de contacto e inténtalo de nuevo.',
+            'price_unavailable' => 'El registrador no tiene ahora un precio para :domain',
+            'restore_unavailable' => ':domain no se puede restaurar desde aquí. Restáuralo con el registrador.',
+            'premium_years' => ':domain es un dominio premium y solo se puede registrar por un año cada vez',
             'access' => 'No tienes permiso para acceder a los dominios',
             'add' => 'No se pueden agregar dominios',
             'registrar_disabled' => 'El registro y la transferencia de dominios no están disponibles. Aún puedes conectar un dominio que ya posees',
