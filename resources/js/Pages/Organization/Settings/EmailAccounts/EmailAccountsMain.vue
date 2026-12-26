@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeTab } from '@/composables/activeTab'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link } from '@inertiajs/vue3'
 
@@ -14,7 +15,7 @@ import { Link } from '@inertiajs/vue3'
       icon="mail"
     />
     <va-card-content>
-      <va-tabs v-model="value" hide-slider>
+      <va-tabs :model-value="value" hide-slider>
         <template #tabs>
           <Link v-for="(tab, index) in tabs" :href="tab.url" :key="index"><va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab></Link>
         </template>
@@ -27,31 +28,24 @@ import { Link } from '@inertiajs/vue3'
 
 <script lang="ts">
 export default {
-  data () {
-    const pathname = (new URL(window.location.href)).pathname
-    const tabs = [
-      {
-        title: this.$t('organization.emailAccounts.accounts'),
-        url: '/settings/email/accounts'
-      },
-      {
-        title: this.$t('organization.emailAccounts.forwarders'),
-        url: '/settings/email/forwarders'
-      }
-    ]
-    let value = this.$t('organization.emailAccounts.accounts')
-    Object.values(tabs).forEach((tab) => {
-      if (tab.url === pathname) {
-        value = tab.title
-      }
-    })
-
-    return {
-      tabs,
-      value
-    }
-  },
   computed: {
+    tabs () {
+      const tabs = [
+        {
+          title: this.$t('organization.emailAccounts.accounts'),
+          url: '/settings/email/accounts'
+        },
+        {
+          title: this.$t('organization.emailAccounts.forwarders'),
+          url: '/settings/email/forwarders'
+        }
+      ]
+
+      return tabs
+    },
+    value () {
+      return (activeTab(this.tabs, this.$page.url) ?? this.tabs[0]).title
+    },
     // How many there are of what the open tab lists, read from the page itself
     subtitle () {
       const props = this.$page.props

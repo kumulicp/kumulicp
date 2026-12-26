@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeTab } from '@/composables/activeTab'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link } from '@inertiajs/vue3'
 
@@ -7,7 +8,7 @@ import { Link } from '@inertiajs/vue3'
   <va-card class="mb-4">
     <settings-header :title="$t('admin.backups.backups')" icon="backup" />
     <va-card-content>
-      <va-tabs v-model="value" hide-slider>
+      <va-tabs :model-value="value" hide-slider>
         <template #tabs>
           <Link v-for="(tab, index) in tabs" :href="tab.url" :key="index"><va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab></Link>
         </template>
@@ -21,30 +22,24 @@ import { Link } from '@inertiajs/vue3'
 <script lang="ts">
 
 export default {
-  data () {
-    const pathname = (new URL(window.location.href)).pathname
-    const basePath = '/admin/server/backup_scheduler'
-    const tabs = [
-      {
-        title: this.$t('admin.backups.pastUpcoming'),
-        url: basePath
-      },
-      {
-        title: this.$t('admin.backups.recurringSettings'),
-        url: basePath + '/recurring'
-      }
-    ]
+  computed: {
+    tabs () {
+      const basePath = '/admin/server/backup_scheduler'
+      const tabs = [
+        {
+          title: this.$t('admin.backups.pastUpcoming'),
+          url: basePath
+        },
+        {
+          title: this.$t('admin.backups.recurringSettings'),
+          url: basePath + '/recurring'
+        }
+      ]
 
-    let value = this.$t('admin.backups.pastUpcoming')
-    Object.values(tabs).forEach((tab) => {
-      if (tab.url === pathname) {
-        value = tab.title
-      }
-    })
-
-    return {
-      tabs,
-      value
+      return tabs
+    },
+    value () {
+      return (activeTab(this.tabs, this.$page.url) ?? this.tabs[0]).title
     }
   }
 }

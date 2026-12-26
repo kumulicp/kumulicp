@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeTab } from '@/composables/activeTab'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link } from '@inertiajs/vue3'
 
@@ -11,7 +12,7 @@ import { Link } from '@inertiajs/vue3'
       :image="'/images/' + $page.props.app.slug + '.png'"
     />
     <va-card-content>
-      <va-tabs v-model="value" hide-slider>
+      <va-tabs :model-value="value" hide-slider>
         <template #tabs>
           <Link v-for="(tab, index) in tabs" :href="tab.url" :key="index"><va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab></Link>
         </template>
@@ -25,15 +26,12 @@ import { Link } from '@inertiajs/vue3'
 <script lang="ts">
 
 export default {
-  data () {
-    const app = this.$page.props.app
-    const pathname = (new URL(window.location.href)).pathname
-    const basePath = '/admin/apps/' + app.slug
+  computed: {
+    tabs () {
+      const app = this.$page.props.app
+      const basePath = '/admin/apps/' + app.slug
 
-    return {
-      pathname,
-      value: pathname,
-      tabs: [
+      return [
         { title: this.$t('common.view'), url: basePath },
         { title: this.$t('common.edit'), url: basePath + '/edit' },
         { title: this.$t('admin.charts.charts'), url: basePath + '/charts' },
@@ -41,6 +39,9 @@ export default {
         { title: this.$t('admin.plans.plan'), url: basePath + '/plans' },
         { title: this.$t('admin.roles.roles'), url: basePath + '/roles' }
       ]
+    },
+    value () {
+      return (activeTab(this.tabs, this.$page.url) ?? this.tabs[0]).title
     }
   }
 }
