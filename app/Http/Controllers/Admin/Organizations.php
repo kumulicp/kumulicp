@@ -256,6 +256,21 @@ class Organizations extends Controller
     }
 
     /**
+     * Brings the organization's subscription up to date whether or not anything is
+     * known to have changed: the billing provider is told, and the groups of its
+     * apps are updated, as if the subscription had never been updated before. For
+     * the cases nothing else notices, like something changed on the billing
+     * provider's side.
+     */
+    public function force_update_subscription(Organization $organization)
+    {
+        $subscription = (new SubscriptionService($organization))->all();
+        Action::execute(new SubscriptionUpdate($organization, $subscription, force: true), background: true);
+
+        return redirect("/admin/organizations/{$organization->id}")->with('success', __('admin.organizations.subscription_updating'));
+    }
+
+    /**
      * The admin override: an organization can be moved to any plan at all --
      * hidden and archived plans, plans of other organization types, and plans
      * whose limits the organization has outgrown. The only things refused are

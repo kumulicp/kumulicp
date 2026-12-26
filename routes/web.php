@@ -237,6 +237,7 @@ Route::middleware(['auth', 'verified'])->namespace('App\Http\Controllers')->grou
                     Route::get('reactivate', 'Admin\Organizations@reactivate')->name('organizations.reactivate');
                     Route::get('deactivate', 'Admin\Organizations@deactivate')->name('organizations.deactivate');
                     Route::post('update_subscription', 'Admin\Organizations@update_subscription')->name('organizations.update_subscription');
+                    Route::post('force_update_subscription', 'Admin\Organizations@force_update_subscription')->name('organizations.force_update_subscription');
                     Route::post('change_plan', 'Admin\Organizations@change_plan')->name('organizations.change_plan');
                     Route::post('schedule_deletion', 'Admin\Organizations@schedule_deletion')->name('organizations.schedule_deletion');
                     Route::post('notify_deletion', 'Admin\Organizations@notify_deletion')->name('organizations.notify_deletion');

@@ -30,4 +30,17 @@ class AdminAccessTest extends TestCase
             ->get('/admin/service/plans')
             ->assertForbidden();
     }
+
+    public function test_user_without_admin_access_cannot_force_a_subscription_update(): void
+    {
+        $support = new TestSupports;
+        $support->seed();
+
+        $user = User::find(1);
+        AccountManager::users()->find('demo')->permissions()->removeControlPanelAdminAccess();
+
+        $this->actingAs($user)
+            ->post('/admin/organizations/1/force_update_subscription')
+            ->assertForbidden();
+    }
 }

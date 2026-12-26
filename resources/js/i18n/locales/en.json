@@ -1309,7 +1309,9 @@
       "time": "Time",
       "addDiscountCode": "Add Discount Code",
       "editDiscountCode": "Edit Discount Code",
-      "discountCodeDescription": "The discount code applies to the whole subscription of {name}. Leave it empty to remove the current discount."
+      "discountCodeDescription": "The discount code applies to the whole subscription of {name}. Leave it empty to remove the current discount.",
+      "forceUpdateSubscription": "Force Subscription Update",
+      "confirmForceUpdateSubscription": "Update the subscription of {name} now, even if nothing is known to have changed? The billing provider is told what {name} should be billed for, and the groups of its apps are updated."
     },
     "tasks": {
       "taskCount": "{n} task | {n} tasks",

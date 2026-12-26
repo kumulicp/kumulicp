@@ -137,6 +137,50 @@ it('stores what it settled on when a subscription update is done, and does not t
         ->and($organization->setting(OrganizationDrift::LEGACY_SETTING))->toBeNull();
 });
 
+it('does all of the update when it is forced, even though nothing changed', function () {
+    (new TestSupports)->seed();
+    $organization = Organization::find(1);
+    Queue::fake();
+    Bus::fake();
+    // Once for the first run, which has nothing to compare with, and once for the forced one:
+    // the second run, which is not forced, finds nothing changed and leaves it
+    Billing::shouldReceive('update')->twice();
+    Billing::shouldReceive('shouldCancel')->andReturn(false);
+
+    foreach ([false, false, true] as $force) {
+        $task = Action::execute(new SubscriptionUpdate($organization, new SubscriptionService($organization), force: $force));
+        SubscriptionUpdate::run($task);
+        $organization = $organization->fresh();
+    }
+
+    $drift = app(OrganizationDrift::class);
+    expect($drift->drift($organization))->toBe([])
+        ->and(Task::where('action_slug', 'subscription_update')->get()->pluck('custom_values.force')->all())->toBe([false, false, true]);
+});
+
+it('keeps that it was forced when the update is tried again', function () {
+    $organization = subscribedOrganization();
+    Queue::fake();
+    $task = Action::execute(new SubscriptionUpdate($organization, new SubscriptionService($organization), force: true));
+
+    expect(SubscriptionUpdate::retry($task)->customValues())->toMatchArray(['force' => true]);
+});
+
+it('starts a forced subscription update from the organization page, whether or not it is out of date', function () {
+    $organization = subscribedOrganization();
+    Queue::fake();
+
+    expect(outOfDateSubscription($organization))->toBe([]);
+
+    $this->actingAs(User::find(1))
+        ->post("/admin/organizations/{$organization->id}/force_update_subscription")
+        ->assertRedirect("/admin/organizations/{$organization->id}");
+
+    $task = Task::where('action_slug', 'subscription_update')->where('organization_id', $organization->id)->sole();
+    expect($task->custom_values['force'])->toBeTrue()
+        ->and($task->background)->toBeTrue();
+});
+
 // Noticing
 
 it('notes an edit to the plan an organization is on, and what it put out of date', function () {
