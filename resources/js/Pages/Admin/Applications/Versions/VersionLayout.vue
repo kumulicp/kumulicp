@@ -11,7 +11,7 @@ import { Link } from '@inertiajs/vue3'
       :image="'/images/' + $page.props.app.slug + '.png'"
     />
     <va-card-content>
-      <va-tabs v-model="value" hide-slider>
+      <va-tabs :model-value="value" hide-slider>
         <template #tabs>
           <Link v-for="(tab, index) in tabs" :href="tab.url" :key="index"><va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab></Link>
         </template>
@@ -52,7 +52,9 @@ export default {
       ]
     },
     value () {
-      const pathname = (new URL(window.location.href)).pathname
+      // From Inertia's page, not window.location: the layout stays mounted between tabs, so this has to
+      // follow the page as it changes
+      const pathname = this.$page.url.split('?')[0]
       // A test run is a page under the tests tab
       const active = this.tabs.find((tab) => tab.url === pathname) || this.tabs.find((tab) => pathname.startsWith(tab.url + '/') && tab.url !== this.basePath)
       return active ? active.title : this.$t('common.edit')
