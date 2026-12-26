@@ -42,8 +42,8 @@ import SettingsSection from '@/components/SettingsSection.vue'
       </settings-section>
 
       <settings-section stacked icon="apps" :title="$t('admin.organizations.appsAndPlans')" :description="$t('admin.organizations.appsAndPlansDescription')">
-        <div class="data-table-box">
-          <table class="data-table" id="appsAndPlans">
+        <va-scroll-container class="data-table-box" horizontal>
+          <table class="data-table data-table--fit" id="appsAndPlans">
             <thead>
               <tr>
                 <th>{{ $t('admin.organizations.app') }}</th>
@@ -72,7 +72,7 @@ import SettingsSection from '@/components/SettingsSection.vue'
               </tr>
             </tbody>
           </table>
-        </div>
+        </va-scroll-container>
       </settings-section>
 
       <settings-section
@@ -93,7 +93,7 @@ import SettingsSection from '@/components/SettingsSection.vue'
             <h3 class="subscription-stats__title">{{ item.name }}</h3>
             <p v-if="item.notice" class="trial-notice">{{ item.notice }}</p>
           </div>
-          <div class="data-table-box">
+          <va-scroll-container class="data-table-box" horizontal>
             <table class="data-table">
               <thead>
                 <tr>
@@ -114,7 +114,7 @@ import SettingsSection from '@/components/SettingsSection.vue'
                 </tr>
               </tbody>
             </table>
-          </div>
+          </va-scroll-container>
         </div>
         <p v-if="subscription_stats.length === 0" class="data-table-empty">{{ $t('admin.organizations.noSubscription') }}</p>
       </settings-section>
@@ -437,6 +437,7 @@ export default {
   }
 
   .subscription-stats {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
