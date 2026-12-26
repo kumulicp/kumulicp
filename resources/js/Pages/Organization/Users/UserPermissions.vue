@@ -481,9 +481,18 @@ export default {
       this.showAppPermissionsModal = true
     },
     resetPermissions () {
-      this.filteredPermissions = JSON.parse(JSON.stringify(this.permissions))
       this.form.reset()
       this.form.user.access_type = this.currentAccessType
+      // The access type column is worked out from the switches as they change, so put it back too
+      Object.values(this.permissions).forEach((app) => {
+        this.appAccessType[app.id] = app.access_type
+        this.appAccessTypeFiltered[app.id] = app.access_type
+      })
+      this.filteredPermissions = JSON.parse(JSON.stringify(this.permissions))
+      // Filtered again, as on load, by the access type just put back
+      if (this.plan.type === 'package') {
+        this.updateAllRoleOptions()
+      }
     }
   }
 }
