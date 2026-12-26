@@ -15,6 +15,18 @@ class ActivateBackup
             ->get();
 
         foreach ($backups as $backup) {
+            // The app was deleted after this was scheduled. Some types (email) never have an app.
+            if ($backup->app_instance_id && ! $backup->app_instance) {
+                Log::info(__('messages.backups.cancelled_app_deleted', [
+                    'action' => $backup->action,
+                    'id' => $backup->id,
+                ]), ['organization_id' => $backup->organization_id]);
+
+                $backup->delete();
+
+                continue;
+            }
+
             if (! Backup::driverExists($backup->org_server)) {
                 $backup->status = 'no_driver';
                 $backup->save();

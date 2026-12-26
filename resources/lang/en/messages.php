@@ -70,6 +70,7 @@ return [
     ],
     'backups' => [
         'recurring_unsupported' => 'The recurring backup of :server (:type) was turned off: there is no backup driver for :type',
+        'cancelled_app_deleted' => 'The scheduled :action #:id was cancelled: its app has been deleted',
         'skipped_no_driver' => 'No backup of :app was scheduled: its backup server (:server) has no backup driver',
     ],
     'database_migration' => [

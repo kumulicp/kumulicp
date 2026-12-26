@@ -4,6 +4,7 @@ use App\Actions\Apps\ApplicationDelete;
 use App\AppInstance;
 use App\Enums\TaskStatus;
 use App\Organization;
+use App\OrgBackup;
 use App\Services\Tasks\TaskRunner;
 use App\Support\Facades\Action;
 use Tests\Support\Applications\DemoAppProfile;
@@ -37,6 +38,15 @@ it('is deleted once its drop-site job is done, though the release it lives in is
     $instance = $this->runActivate($plan, Organization::find(1), $app);
     $instance_id = $instance->id;
 
+    [$scheduled, $completed] = collect(['scheduled', 'completed'])->map(fn (string $status) => OrgBackup::create([
+        'organization_id' => $instance->organization_id,
+        'app_instance_id' => $instance_id,
+        'action' => 'backup',
+        'type' => 'database',
+        'status' => $status,
+        'scheduled_at' => now()->addDay(),
+    ]))->all();
+
     // Past handle(): the drop-site job it waited for is complete
     $task = Action::execute(new ApplicationDelete($instance));
     $task->status = TaskStatus::IN_PROGRESS;
@@ -49,4 +59,8 @@ it('is deleted once its drop-site job is done, though the release it lives in is
     app(TaskRunner::class)->poll($task);
 
     expect(AppInstance::find($instance_id))->toBeNull();
+
+    // What was still to be backed up goes with the app; what already was stays
+    expect($scheduled->fresh())->toBeNull()
+        ->and($completed->fresh())->not->toBeNull();
 });

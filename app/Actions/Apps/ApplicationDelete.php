@@ -209,6 +209,10 @@ class ApplicationDelete extends NativeAction
             $app_instance->tasks()->delete();
             $app_instance->additional_storage()->delete();
 
+            // Backups are scheduled up to a month ahead: those still waiting have nothing left to
+            // work on. The ones already taken stay, until DeleteBackups removes them.
+            $app_instance->backups()->where('status', 'scheduled')->delete();
+
             $app_instance->delete();
 
             $subscription = (new SubscriptionService($organization))->all();

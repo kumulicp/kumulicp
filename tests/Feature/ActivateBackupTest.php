@@ -39,6 +39,17 @@ it('leaves a backup nothing can run as no_driver without trying to connect', fun
     expect($backup->fresh()->status)->toBe('no_driver');
 });
 
+it('cancels what was scheduled for an app that has since been deleted', function (string $action) {
+    $backup = scheduledBackup($action);
+    $backup->update(['app_instance_id' => 999999]);
+
+    Backup::shouldReceive('connect')->never();
+
+    (new ActivateBackup)();
+
+    expect($backup->fresh())->toBeNull();
+})->with(['backup', 'restore']);
+
 it('saves the job and status a driver returns, and when a finished one completed', function () {
     $backup = scheduledBackup();
 
