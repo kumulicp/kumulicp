@@ -65,17 +65,18 @@ table.va-table td {
  * tab, and it has no swipe of its own. services/tab-scroll.js brings the selected tab into view.
  */
 @media (max-width: 767.98px), (pointer: coarse) {
-    .va-tabs .va-tabs__pagination {
+    /* :root, because Vuestic's own rules can load after these */
+    :root .va-tabs .va-tabs__pagination {
         display: none;
     }
 
-    .va-tabs .va-tabs__container {
+    :root .va-tabs .va-tabs__container {
         overflow-x: auto;
         scrollbar-width: none;
     }
 
     /* Vuestic moves the list with an inline style */
-    .va-tabs .va-tabs__tabs {
+    :root .va-tabs .va-tabs__tabs {
         position: static !important;
         transform: none !important;
     }
