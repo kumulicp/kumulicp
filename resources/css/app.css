@@ -59,3 +59,24 @@ table.va-table th,
 table.va-table td {
     vertical-align: middle;
 }
+
+/*
+ * Tab lists on phones and tablets scroll by swiping. Vuestic's arrows jump straight back to the selected
+ * tab, and it has no swipe of its own. services/tab-scroll.js brings the selected tab into view.
+ */
+@media (max-width: 767.98px), (pointer: coarse) {
+    .va-tabs .va-tabs__pagination {
+        display: none;
+    }
+
+    .va-tabs .va-tabs__container {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    /* Vuestic moves the list with an inline style */
+    .va-tabs .va-tabs__tabs {
+        position: static !important;
+        transform: none !important;
+    }
+}
