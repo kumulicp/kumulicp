@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeTab } from '@/composables/activeTab'
 import { Link } from '@inertiajs/vue3'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 
@@ -17,7 +18,7 @@ import SettingsHeader from '@/components/SettingsHeader.vue'
       </template>
     </settings-header>
     <va-card-content>
-      <va-tabs v-model="value" hide-slider>
+      <va-tabs :model-value="value" hide-slider>
         <template #tabs>
           <Link v-for="(tab, index) in tabs" :href="tab.url" :key="index">
             <va-tab :key="tab.title" :name="tab.title">{{ tab.title }}</va-tab>
@@ -32,42 +33,42 @@ import SettingsHeader from '@/components/SettingsHeader.vue'
 
 <script lang="ts">
 export default {
-  data () {
-    const app = this.$page.props.app
-    const planIds: number[] = this.$page.props.plan_ids ?? []
-    const queryString = planIds.map((id: number) => `plans[]=${id}`).join('&')
-    const basePath = '/admin/apps/' + app.slug + '/plans/bulk-edit'
-    const pathname = (new URL(window.location.href)).pathname
+  computed: {
+    tabs () {
+      const app = this.$page.props.app
+      const planIds: number[] = this.$page.props.plan_ids ?? []
+      const queryString = planIds.map((id: number) => `plans[]=${id}`).join('&')
+      const basePath = '/admin/apps/' + app.slug + '/plans/bulk-edit'
 
-    const tabs = [
-      {
-        title: this.$t('common.view'),
-        url: basePath + '?' + queryString
-      },
-      {
-        title: this.$t('admin.plans.settings'),
-        url: basePath + '/edit?' + queryString
-      },
-      // Which features are on is chosen when the app is activated in a single-organization install
-      ...(this.$page.props.tenancy.single
-        ? []
-        : [{
-            title: this.$t('admin.plans.features'),
-            url: basePath + '/features?' + queryString
-          }]),
-      {
-        title: this.$t('admin.plans.helmChartValues'),
-        url: basePath + '/configurations?' + queryString
-      }
-    ]
+      const tabs = [
+        {
+          title: this.$t('common.view'),
+          url: basePath + '?' + queryString
+        },
+        {
+          title: this.$t('admin.plans.settings'),
+          url: basePath + '/edit?' + queryString
+        },
+        // Which features are on is chosen when the app is activated in a single-organization install
+        ...(this.$page.props.tenancy.single
+          ? []
+          : [{
+              title: this.$t('admin.plans.features'),
+              url: basePath + '/features?' + queryString
+            }]),
+        {
+          title: this.$t('admin.plans.helmChartValues'),
+          url: basePath + '/configurations?' + queryString
+        }
+      ]
 
-    // Every tab's address starts with the View tab's, so compare the whole path
-    const value = tabs.find(tab => tab.url.split('?')[0] === pathname)?.title ?? this.$t('common.view')
-
-    return {
-      tabs,
-      value,
-      planCount: planIds.length
+      return tabs
+    },
+    value () {
+      return (activeTab(this.tabs, this.$page.url) ?? this.tabs[0]).title
+    },
+    planCount () {
+      return (this.$page.props.plan_ids ?? []).length
     }
   }
 }
