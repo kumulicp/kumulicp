@@ -57,7 +57,8 @@ class DefinitionChanges
     /**
      * When an admin made the edit in the control panel, says how many instances or
      * organizations use what was edited, so it isn't a surprise that they are being
-     * looked at.
+     * looked at. Instances come first: an app's plan is used by both, and the
+     * instances are what it is about.
      */
     private function tellAdmin(DefinitionChange $change, int $instances, int $organizations): void
     {
@@ -65,9 +66,9 @@ class DefinitionChanges
             return;
         }
 
-        session()->flash('warning', $organizations > 0
-            ? __('admin.updates.edit_impact_organizations', ['subject' => $change->subject_label, 'count' => $organizations])
-            : __('admin.updates.edit_impact', ['subject' => $change->subject_label, 'count' => $instances]));
+        session()->flash('warning', $instances > 0
+            ? __('admin.updates.edit_impact', ['subject' => $change->subject_label, 'count' => $instances])
+            : __('admin.updates.edit_impact_organizations', ['subject' => $change->subject_label, 'count' => $organizations]));
     }
 
     private function label(Model $subject): string
