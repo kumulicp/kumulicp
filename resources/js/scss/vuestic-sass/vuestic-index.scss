@@ -32,3 +32,22 @@
   --va-message-list-color: var(--va-text-secondary);
   --va-input-wrapper-counter-color: var(--va-text-secondary);
 }
+
+// Pills keep their text on one line. A small chip has a fixed height, so wrapped
+// text spilled out of it. One wider than the space it has ends in an ellipsis.
+:root .va-chip {
+  max-width: 100%;
+  min-width: 0;
+}
+
+:root .va-chip__inner,
+:root .va-chip__content {
+  min-width: 0;
+}
+
+:root .va-chip__content {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
