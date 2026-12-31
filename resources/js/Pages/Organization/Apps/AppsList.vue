@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppStatusIcon from '@/components/App/AppStatusIcon.vue'
 import EntityTile from '@/components/EntityTile.vue'
+import OrganizationFilterControl from '@/components/OrganizationFilterControl.vue'
 import SettingsHeader from '@/components/SettingsHeader.vue'
 import { Link, useForm, router } from '@inertiajs/vue3'
 
@@ -17,13 +18,18 @@ import { Link, useForm, router } from '@inertiajs/vue3'
       :subtitle="$t('organization.apps.appCount', apps.length)"
       icon="apps"
     >
-      <template v-if="$page.props.auth.status !== 'deactivated'" #actions>
-        <Link href="/discover"><va-button icon="explore">{{ $t('organization.apps.discoverMore') }}</va-button></Link>
+      <template #actions>
+        <organization-filter-control :selected="organization_filter" />
+        <Link v-if="$page.props.auth.status !== 'deactivated'" href="/discover"><va-button icon="explore">{{ $t('organization.apps.discoverMore') }}</va-button></Link>
       </template>
     </settings-header>
 
     <va-card-content>
-      <va-scroll-container class="data-table-box" horizontal>
+      <div v-if="apps.length === 0" class="data-table-empty">
+        <va-icon name="apps" size="2rem" />
+        <div>{{ $t('organization.apps.noAppsInOrganization') }}</div>
+      </div>
+      <va-scroll-container v-else class="data-table-box" horizontal>
         <table class="data-table data-table--hoverable">
           <thead>
             <tr>
@@ -129,7 +135,8 @@ export default {
   layout: (h, page) => h(AppLayout, [page]),
   props: {
     apps: Object,
-    multiple_orgs: Boolean
+    multiple_orgs: Boolean,
+    organization_filter: Number
   },
   data () {
     return {

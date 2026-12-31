@@ -11,6 +11,7 @@ use App\OrgDomain;
 use App\OrgSubdomain;
 use App\Rules\HostLabel;
 use App\Rules\OrgSubdomainAvailable;
+use App\Services\Organization\OrganizationFilter;
 use App\Support\Facades\Action;
 use App\Support\Facades\Application;
 use App\Support\Facades\Billing;
@@ -26,14 +27,17 @@ use Illuminate\Support\Facades\Gate;
 
 class Applications extends Controller
 {
-    public function index()
+    public function index(Request $request, OrganizationFilter $filter)
     {
         $organization = Organization::account();
-        $apps = Organization::apps(['organization', 'version', 'application']);
+        $family_apps = Organization::apps(['organization', 'version', 'application']);
+        // Narrowed to one organization by the filter, or the page's own filter, when there is one
+        $apps = $family_apps->whereIn('organization_id', $filter->ids($request->user(), $request))->values();
         // An admin of a single-organization install manages an app from the same list
         $can_manage = Tenancy::isSingle() && Gate::allows('admin');
 
-        if (! $apps->isEmpty()) {
+        // A family with no apps at all is sent to find some. One narrowed to an organization without any isn't
+        if (! $family_apps->isEmpty()) {
             return inertia('Organization/Apps/AppsList', [
                 'apps' => $apps->map(function ($app) use ($can_manage) {
                     $tasks = $app->tasks()->where('background', 0)->whereIn('status', TaskStatus::openValues())->get();
@@ -67,6 +71,7 @@ class Applications extends Controller
                     ];
                 }),
                 'multiple_orgs' => $organization->suborganizations()->count() > 0,
+                'organization_filter' => $filter->page($request->user(), $request)?->id,
             ]);
         }
 
