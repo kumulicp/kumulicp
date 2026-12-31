@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Organization;
 use App\Support\Facades\AccountManager;
 use Illuminate\Contracts\Validation\Rule;
 
@@ -12,7 +13,7 @@ class GroupNameNotUsed implements Rule
      *
      * @return void
      */
-    public function __construct()
+    public function __construct(private ?Organization $organization = null)
     {
         //
     }
@@ -26,10 +27,10 @@ class GroupNameNotUsed implements Rule
      */
     public function passes($attribute, $value)
     {
-        $organization = auth()->user()->organization;
+        // The same name can be used in another organization, so only the one the group is for counts
+        $groups = $this->organization ? AccountManager::account($this->organization)->groups() : AccountManager::groups();
 
-        return is_null(AccountManager::groups()->find($value));
-
+        return is_null($groups->find($value));
     }
 
     /**

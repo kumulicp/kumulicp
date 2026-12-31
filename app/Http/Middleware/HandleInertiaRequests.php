@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Organization;
 use App\Services\Email\RecoveryEmailService;
+use App\Services\Organization\OrganizationFilter;
 use App\Support\Billing\BillingSyncState;
 use App\Support\Facades\FastCache;
 use App\Support\Facades\Menu;
@@ -159,6 +160,8 @@ class HandleInertiaRequests extends Middleware
                 'status' => $request->user()?->organization?->status,
             ],
             'step' => $request->user()?->organization->setting('step') ?? 0,
+            // The organizations the user can narrow their lists to, and the one they have chosen for every page
+            'org_filter' => fn () => $request->user() ? app(OrganizationFilter::class)->shared($request->user(), $request) : null,
             // Whether to remind the user to add a recovery email (they have an organization address and no usable one)
             'recovery_reminder' => fn () => $request->user() ? app(RecoveryEmailService::class)->needsReminder($request->user()->username) : false,
             // Set on every page of a shared app, whichever controller draws it, for the shared app layout
