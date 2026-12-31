@@ -54,14 +54,17 @@ class Groups
         return $categories;
     }
 
+    /**
+     * The organization's groups in a category, or in all of them when none is given, like the LDAP driver.
+     */
     public function collect(?string $category = null)
     {
-        return $this->organization->groups()->where('category', $category)->get();
+        return $this->organization->groups()->when($category, fn ($query) => $query->where('category', $category))->get();
     }
 
     public function count(?string $category = null)
     {
-        return $this->organization->groups()->where('category', $category)->count();
+        return $this->organization->groups()->when($category, fn ($query) => $query->where('category', $category))->count();
     }
 
     public function categories()
