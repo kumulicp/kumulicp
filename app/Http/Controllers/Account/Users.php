@@ -24,6 +24,7 @@ use App\Services\AdditionalStorageService;
 use App\Services\Email\MailboxAliasService;
 use App\Services\Email\MailboxException;
 use App\Services\Email\MailboxService;
+use App\Services\Organization\OrganizationFilter;
 use App\SuborgUser;
 use App\Support\Email\UserEmails;
 use App\Support\Facades\AccountManager;
@@ -41,7 +42,7 @@ use Illuminate\Support\Str;
 
 class Users extends Controller
 {
-    public function index()
+    public function index(Request $request, OrganizationFilter $filter)
     {
         $organization = auth()->user()->organization;
         $plan = Subscription::base();
@@ -52,7 +53,11 @@ class Users extends Controller
             'none' => __('labels.deactivated'),
         ];
 
-        $users = AccountManager::users()->collect();
+        // Narrowed to one organization by the filter, or the page's own filter, when there is one
+        $in_scope = $filter->ids($request->user(), $request);
+        $users = AccountManager::users()->collect()
+            ->filter(fn ($user) => in_array($user->organization()?->id, $in_scope))
+            ->values();
         $emails = UserEmails::lookup(
             $users->map(fn ($user) => $user->attribute('username'))->all(),
             $users->mapWithKeys(fn ($user) => [$user->attribute('username') => $user->attribute('email')])->all(),
@@ -63,6 +68,7 @@ class Users extends Controller
                 return [
                     'id' => $user->attribute('username'),
                     'name' => $user->attribute('name'),
+                    'organization' => $user->organization()?->name,
                     'personal_email' => $emails[$user->attribute('username')]['personal_email'],
                     'org_email' => $emails[$user->attribute('username')]['org_email'],
                     'recovery_missing' => $emails[$user->attribute('username')]['recovery_missing'],
@@ -78,6 +84,8 @@ class Users extends Controller
                     ],
                 ];
             }),
+            'multiple_orgs' => $organization->suborganizations()->exists(),
+            'organization_filter' => $filter->page($request->user(), $request)?->id,
             'breadcrumbs' => [
                 [
                     'label' => 'Users',
