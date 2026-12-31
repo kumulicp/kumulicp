@@ -7,6 +7,7 @@ use App\Application;
 use App\Http\Controllers\Controller;
 use App\Notifications\SubscriptionCancelled;
 use App\Plan;
+use App\Services\Organization\OrganizationFilter;
 use App\Services\SubscriptionService;
 use App\Support\Facades\Action;
 use App\Support\Facades\Billing;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Gate;
 
 class Subscription extends Controller
 {
-    public function index()
+    public function index(Request $request, OrganizationFilter $filter)
     {
         Gate::authorize('has-billing-account');
         $organization = Organization::account();
@@ -29,9 +30,13 @@ class Subscription extends Controller
 
         $subscription = (new SubscriptionService($organization))->all();
 
+        // Narrowed to one organization by the filter, or the page's own filter, when there is one. The invoices
+        // below are the parent's, whatever is shown
+        $in_scope = $filter->ids($request->user(), $request);
+
         $suborganizations = [];
 
-        foreach ($organization->suborganizations as $suborganization) {
+        foreach ($organization->suborganizations->whereIn('id', $in_scope) as $suborganization) {
             $suborg_subscription = (new SubscriptionService($suborganization))->all();
             $suborganizations[] = [
                 'id' => $suborganization->id,
@@ -42,11 +47,12 @@ class Subscription extends Controller
         }
 
         return inertia('Organization/Subscription/SubscriptionOverview', [
-            'organizations' => collect(([[
+            'organizations' => collect(in_array($organization->id, $in_scope) ? [[
                 'id' => $organization->id,
                 'name' => $organization->name,
                 'total' => $subscription->totalPrice(),
-            ]]))->merge($suborganizations),
+            ]] : [])->merge($suborganizations)->values(),
+            'organization_filter' => $filter->page($request->user(), $request)?->id,
             'invoices' => Billing::invoices(),
             'upcoming_invoice' => Billing::upcomingInvoice(),
             'breadcrumbs' => [
@@ -149,12 +155,15 @@ class Subscription extends Controller
         ]);
     }
 
-    public function plans()
+    public function plans(Request $request, OrganizationFilter $filter)
     {
         $organization = auth()->user()->organization;
 
+        // Narrowed to one organization by the filter, or the page's own filter, when there is one
+        $in_scope = $filter->ids($request->user(), $request);
+
         $suborgs = collect();
-        foreach ($organization->suborganizations as $suborganization) {
+        foreach ($organization->suborganizations->whereIn('id', $in_scope) as $suborganization) {
             $suborgs->push([
                 'info' => $suborganization,
                 'subscription' => new SubscriptionService($suborganization),
@@ -173,6 +182,8 @@ class Subscription extends Controller
                 'id' => $organization->id,
                 'name' => $organization->name,
             ],
+            'show_organization' => in_array($organization->id, $in_scope),
+            'organization_filter' => $filter->page($request->user(), $request)?->id,
             'plans' => collect([[
                 'id' => $base_plan->id,
                 'name' => $base_plan->name,
