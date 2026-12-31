@@ -45,7 +45,7 @@ jobs:
       TELESCOPE_ENABLED: false
       OCTANE_SERVER: frankenphp
     steps:
-    - uses: shivammathur/setup-php@e8d43d139fbfbe401c32ef3a3a32e14075f20122
+    - uses: shivammathur/setup-php@8caa14ce02b2d34d99ef1f2b2e75487c10ba1b69
       with:
         php-version: '8.4'
         ini-values: memory_limit=512M
